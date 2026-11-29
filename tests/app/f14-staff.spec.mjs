@@ -12,7 +12,7 @@ let app, page, dir;
 
 async function launch({ who = "Cara Demo", fresh = true } = {}) {
   if (fresh || !dir) dir = fs.mkdtempSync(path.join(os.tmpdir(), "md-test-"));
-  app = await electron.launch({ args: [path.join(ROOT, "apps/desktop")], env: { ...process.env, TZ: "UTC", MD_TEST: "1", MD_USER_DATA: dir } });
+  app = await electron.launch({ args: [path.join(ROOT, "apps/desktop"), "-ApplePersistenceIgnoreState", "YES"], env: { ...process.env, TZ: "UTC", MD_TEST: "1", MD_USER_DATA: dir } });
   page = await app.firstWindow();
   await page.clock.install({ time: new Date(Date.UTC(2026, 10, 27, 20, 0)) });
   await page.reload();
@@ -156,7 +156,7 @@ test("F14.5 a profile shows training, details and this week's duties; search ope
   await page.getByLabel("Search staff and inventory").fill("Dina");
   await page.locator(".results .r", { hasText: "Dina Test" }).click();
   await expect(page.getByTestId("prof-name")).toHaveText("Dina Test");
-  await expect(page.getByTestId("prof-email")).toHaveText("dina@example.org");
+  await expect(page.getByTestId("prof-email")).toHaveCount(0);                    // B171 (Q61 = A): a Work-level nurse doesn't see others' email
   await expect(page.getByTestId("prof-office")).toHaveText("Medics");
   await expect(page.getByTestId("prof-training")).toContainText("BLS (basic life support)");
   await expect(page.getByTestId("prof-duties")).toContainText("roster (F16, release 2)");

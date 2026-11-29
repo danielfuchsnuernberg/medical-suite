@@ -7,12 +7,12 @@ import { stockStatus, csvCell, type StockLine } from "./readiness";
 export interface CatalogueItem { id: string; itemNo?: unknown; name?: unknown; categoryId?: unknown; unit?: unknown; controlled?: unknown; state?: unknown }
 /** "below": the total is under zero (two computers offline); "out": nothing on hand anywhere; "low": some line is under its
  *  required amount or reorder level; "none": no line has an amount set; "ok": every line with an amount set has it. */
-export type ItemStatus = "below" | "out" | "low" | "none" | "ok";
+export type ItemStatus = "below" | "out" | "expired" | "partExpired" | "low" | "none" | "ok";
 export interface ItemRow { id: string; itemNo: string; name: string; categoryId: string | null; unit: string; controlled: boolean; archived: boolean;
   total: number; places: number; nextExpiry: CalendarDate | null; status: ItemStatus }
 
 /** `lines`: the active lines in active places. `isStore(locationId)` tells the Store (reorder level) from a bag (required amount). */
-export function itemRows(items: CatalogueItem[], lines: StockLine[], isStore: (locationId: string) => boolean): ItemRow[] {
+export function itemRows(items: CatalogueItem[], lines: StockLine[], isStore: (locationId: string) => boolean, today?: CalendarDate): ItemRow[] {
   const by = new Map<string, StockLine[]>();
   for (const l of lines) { const a = by.get(l.itemId); if (a) a.push(l); else by.set(l.itemId, [l]); }
   return items.map(it => {
@@ -21,7 +21,12 @@ export function itemRows(items: CatalogueItem[], lines: StockLine[], isStore: (l
     const places = new Set(ls.filter(l => Number(l.qty) !== 0 || l.required !== null && l.required !== undefined).map(l => l.locationId)).size;
     const dated = ls.filter(l => Number(l.qty) > 0 && l.expiry).map(l => String(l.expiry)).sort();
     const st = ls.map(l => stockStatus(l, { store: isStore(l.locationId) }));
-    const status: ItemStatus = total < 0 ? "below" : total === 0 ? "out" : st.some(s => s === "low" || s === "out") ? "low" : st.every(s => s === "none") ? "none" : "ok";
+    // B112: any place below zero shows (not hidden by the others); stock that is all expired says so
+    const held = ls.filter(l => Number(l.qty) > 0);
+    const isOld = (l: StockLine) => !!today && !!l.expiry && String(l.expiry) < today;
+    const allExpired = !!today && held.length > 0 && held.every(isOld);
+    const someExpired = held.some(isOld);   // B147: a lot that has expired never shows as plain "In stock"
+    const status: ItemStatus = ls.some(l => Number(l.qty) < 0) ? "below" : total <= 0 ? "out" : allExpired ? "expired" : someExpired ? "partExpired" : st.some(s => s === "low" || s === "out") ? "low" : st.every(s => s === "none") ? "none" : "ok";
     return { id: it.id, itemNo: String(it.itemNo ?? ""), name: String(it.name ?? ""), categoryId: it.categoryId ? String(it.categoryId) : null, unit: String(it.unit ?? ""),
       controlled: it.controlled === true, archived: it.state !== undefined && it.state !== "Active", total, places, nextExpiry: (dated[0] as CalendarDate) ?? null, status };
   });
@@ -36,7 +41,7 @@ export function filterItems(rows: ItemRow[], f: ItemFilter): ItemRow[] {
     .sort((a, b) => a.name.localeCompare(b.name) || a.itemNo.localeCompare(b.itemNo));
 }
 
-export const ITEM_STATUS_WORD: Record<ItemStatus, string> = { below: "Below zero: count it", out: "Out of stock", low: "Short somewhere", none: "No amount set", ok: "In stock" };
+export const ITEM_STATUS_WORD: Record<ItemStatus, string> = { below: "Below zero somewhere: count it", out: "Out of stock", expired: "Expired", partExpired: "In stock, some expired", low: "Short somewhere", none: "No amount set", ok: "In stock" };
 export const ITEMS_CSV_HEADER = ["Item no.", "Item", "Category", "Unit", "Controlled drug", "Total on hand", "Places", "Next expiry", "Stock", "Archived"];
 
 /** The CSV of exactly the rows shown, in that order (same guards as the lines CSV: formulas never run, Excel reads × and –). */

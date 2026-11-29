@@ -22,9 +22,10 @@ describe("backup and restore (F13)", () => {
   });
   it("F13.1 one backup a day on this computer, the last 30 kept", async () => {
     const { bk, files } = await open();
+    // B172: older backups are the ones made earlier (pruning goes by the order they were made, not by their names)
+    for (let d = 1; d <= 40; d++) await files.save(`medical-suite-backup-2026-${String(Math.ceil(d / 28) + 9).padStart(2, "0")}-${String(((d - 1) % 28) + 1).padStart(2, "0")}.json`, "{}");
     expect(await bk.nightly()).toBe("medical-suite-backup-2026-11-28.json");
     expect(await bk.nightly()).toBeNull();                                               // once a day
-    for (let d = 1; d <= 40; d++) await files.save(`medical-suite-backup-2026-${String(Math.ceil(d / 28) + 9).padStart(2, "0")}-${String(((d - 1) % 28) + 1).padStart(2, "0")}.json`, "{}");
     await files.save("medical-suite-backup-2026-11-28-before-restore-101500.json", "{}");
     const names = (await files.list()).map(f => f.name);
     expect(names.filter(n => !n.includes("before")).length).toBe(KEEP);

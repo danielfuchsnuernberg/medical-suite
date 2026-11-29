@@ -34,14 +34,14 @@ export const validMonthsOf = (c: Course | undefined): number | null => {
 /** The expiry for a course done on `completedOn`, or null when the course never expires. */
 export function expiryFor(completedOn: CalendarDate, course: Course | undefined): CalendarDate | null {
   const m = validMonthsOf(course);
-  return m === null ? null : addMonths(completedOn, m);
+  return m === null || !isCalendarDate(completedOn) ? null : addMonths(completedOn, m);   // B156: never throws
 }
 
 /** F15.1 */
 export function trainingStatus(r: Rec, today: CalendarDate): TrainingStatus {
   if (r.status === "required") return { kind: "required", label: "Required", days: null };
   if (r.status === "in progress") return { kind: "inprogress", label: "In progress", days: null };
-  if (!isCalendarDate(r.expires)) return { kind: "done", label: "Done", days: null };
+  if (!isCalendarDate(r.expires) || !isCalendarDate(today)) return { kind: "done", label: "Done", days: null };   // B156: never throws
   const d = daysBetween(today, r.expires);
   if (d < 0) return { kind: "expired", label: "Expired", days: d };
   if (d <= DUE_DAYS) return { kind: "soon", label: d === 0 ? "Expires today" : d === 1 ? "Expires tomorrow" : `Expires in ${d} days`, days: d };
@@ -60,6 +60,7 @@ export function personTrainingSummary(recs: Rec[], today: CalendarDate): { kind:
 /** F15.5: why this completion date can't be saved, or null. */
 export function completionProblem(date: unknown, today: CalendarDate): string | null {
   if (!isCalendarDate(date)) return "Pick the date it was done.";
+  if (!isCalendarDate(today)) return "Today's date can't be worked out on this computer. Check the base's time zone in Settings.";   // B156
   if (daysBetween(today, date) > 0) return "A completion date can't be in the future.";
   if (daysBetween(date, today) > 366 * 50) return "That date is too long ago.";
   return null;

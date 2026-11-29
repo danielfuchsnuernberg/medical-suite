@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { itemRows, filterItems, itemsCsv, ITEM_STATUS_WORD, can, mayChangeStock, stockRefusal, csvFileName } from "@md/core";
+import { itemRows, filterItems, itemsCsv, ITEM_STATUS_WORD, can, mayChangeStock, csvFileName, shownNumbers } from "@md/core";
+import { stockWhy } from "../state/stockWhy.js";
 import Icon from "../components/Icon.jsx";
 import ExpiryBadge from "../components/ExpiryBadge.jsx";
 import { AddItem } from "./StockList.jsx";
@@ -8,7 +9,7 @@ import { AddItem } from "./StockList.jsx";
 // Store and bags shows the lines (one per item, place and lot); this shows the catalogue EDP will share (same item numbers).
 // A row opens the item page; Back comes back here with the search kept.
 
-const STATUS_BADGE = { below: "b-danger", out: "b-danger", low: "b-warning", none: "b-muted nodot", ok: "b-success" };
+const STATUS_BADGE = { below: "b-danger", out: "b-danger", expired: "b-danger", partExpired: "b-warning", low: "b-warning", none: "b-muted nodot", ok: "b-success" };
 
 export default function ItemList({ inv, door, me, today, dateStyle, openItem, store, toast, tick, filter, setFilter }) {
   const [adding, setAdding] = useState(false);
@@ -17,12 +18,17 @@ export default function ItemList({ inv, door, me, today, dateStyle, openItem, st
   const f = filter || {};
   const set = (k, v) => setFilter({ ...f, [k]: v || undefined });
   const isStore = (id) => inv.locs.get(id)?.kind === "store";
-  const rows = itemRows(door.records("item"), inv.lines, isStore);
+  const rows = itemRows(door.records("item"), inv.lines, isStore, today);
+  const nos = shownNumbers(door.records("item"), "itemNo");   // B221: a number two computers gave twice shows as I-0004 and I-0004-2
   const shown = filterItems(rows, f);
   const catName = (id) => String(inv.categories.find(c => c.id === id)?.name ?? inv.categoryName(id));
   const usedCats = new Set(rows.map(r => r.categoryId).filter(Boolean));
   const cats = inv.categories.filter(c => usedCats.has(c.id) || c.id === f.categoryId);
+  // B112 / B147: a category that was archived still shows by name, and can be picked, while items use it (or it is chosen)
+  for (const id of new Set([...usedCats, ...(f.categoryId ? [f.categoryId] : [])])) if (!cats.some(c => c.id === id)) cats.push({ id, name: `${inv.categoryName(id) || "a category"} (archived)` });
+  cats.sort((a, b) => String(a.name).localeCompare(String(b.name)));
   const active = rows.filter(r => !r.archived).length;
+  const outOf = f.archived ? rows.length : active;                          // B112: “11 of 9” never again
 
   const exportCsv = () => {
     const a = document.createElement("a");
@@ -43,10 +49,10 @@ export default function ItemList({ inv, door, me, today, dateStyle, openItem, st
         <label className="check inline small"><input type="checkbox" checked={!!f.archived} onChange={e => set("archived", e.target.checked)} /><span>Show archived</span></label>
         {f.q || f.categoryId ? <button type="button" className="btn small" onClick={() => setFilter({ archived: f.archived })}>Clear filters</button> : null}
       </div>
-      {!work && can(me.level, "changeStock") ? <p className="lockm" data-testid="not-clinical">{stockRefusal(me)}</p> : null}
+      {!work && can(me.level, "changeStock") ? <p className="lockm" data-testid="not-clinical">{stockWhy(me)}</p> : null}
       <section className="panel">
         <div className="panel-head">
-          <div><h2>All items</h2><p className="muted" data-testid="count">{shown.length} of {active} {active === 1 ? "item" : "items"} · totals over the Store and every bag</p></div>
+          <div><h2>All items</h2><p className="muted" data-testid="count">{shown.length} of {outOf} {outOf === 1 ? "item" : "items"}{f.archived ? " (archived ones too)" : ""} · totals over the Store and every bag</p></div>
           <div className="acts">
             <button type="button" className="btn small" onClick={exportCsv} disabled={shown.length === 0}><Icon name="download" width={14} stroke={2} />Export CSV</button>
             {work ? <button type="button" className="btn small primary" onClick={() => setAdding(true)}><Icon name="plus" width={14} stroke={2.2} />Add item</button> : null}
@@ -58,7 +64,7 @@ export default function ItemList({ inv, door, me, today, dateStyle, openItem, st
             <tbody>
               {shown.map(r => (
                 <tr key={r.id} data-item={r.id} className={`click${r.archived ? " archived" : ""}`} onClick={() => openItem(r.id)}>
-                  <td className="muted">{r.itemNo || "—"}</td>
+                  <td className="muted">{nos.get(r.id) || r.itemNo || "—"}</td>
                   <td><button type="button" className="rowlink" onClick={(e) => { e.stopPropagation(); openItem(r.id); }}>{r.name}</button>
                     {r.controlled ? <span className="badge b-danger nodot arch" title="Controlled drug">CD</span> : null}
                     {r.archived ? <span className="badge b-muted nodot arch">Archived</span> : null}</td>

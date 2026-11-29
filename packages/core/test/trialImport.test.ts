@@ -28,7 +28,8 @@ describe("B76 trial reading", () => {
     const c = checkStockList([sheet], { trial: true });
     expect(c.blocking).toBe(0);
     const row = (n: string) => c.sheets[0].rows.filter(r => r.tidied === n);
-    expect(row("Gauze swabs")[0].counts).toEqual([3, 3]);                                  // 2 pkt → 2, then row 11 (1) added
+    expect(row("Gauze swabs")[0].counts).toEqual([3, 2]);                                  // 2 pkt → 2
+    expect(row("Gauze swabs")[0].add).toBe(1);                                             // B102: row 11's own newest amount (1) added
     expect(row("Gauze swabs")[0].check!.join(" | ")).toMatch(/“2 pkt” in SOH MAR read as 2.*row 11 .*added to this one/);
     expect(row("Gauze swabs")[1].skip).toBe(true);                                         // the second line went into the first
     expect(row("Gloves M")[0].counts[1]).toBe(3);

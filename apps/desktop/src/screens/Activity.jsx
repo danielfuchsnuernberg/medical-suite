@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { todayIn, formatCalendarDate, formatTimeIn, isCalendarDate } from "@md/core";
+import { todayIn, formatCalendarDate, formatTimeIn, isCalendarDate, visibleFields, mayseePinAlerts, PRIVATE_PERSON_FIELDS } from "@md/core";
 import Icon from "../components/Icon.jsx";
 
 // F4 — Activity: one log for all REACH apps, newest first, old → new, read-only.
@@ -14,11 +14,30 @@ const FIELD = { qty: "quantity", required: "required", expiry: "expiry", lot: "l
   profession: "profession", medicalCode: "medical code", headDoctor: "Head Doctor", controlledNote: "reason", status: "status", completedOn: "completed on", expires: "expires", courseId: "course", personId: "person" };
 const PAGE = 100;
 
-export default function Activity({ door, tick, timeZone, dateStyle }) {
+// B171 (Q61 = A): email, phone, staff number and medical code only for Manage level and the person themself; PIN alerts only for
+// the doctor concerned and the Head Doctor; a person deleted as a mistake keeps only the name ("details removed")
+const PRIVATE = new Set(PRIVATE_PERSON_FIELDS);
+const PIN_EVENTS = new Set(["wrong PIN", "PIN approval paused", "PIN reset", "PIN reset seen"]);
+const HIDDEN = "(only Manage level and the person see this)";
+export function privateView(all, me, heads) {
+  if (!me) return all;
+  return all.filter(e => !(e.recordType === "event" && PIN_EVENTS.has(String(e.data?.what)) && !mayseePinAlerts(me, String(e.data?.personId ?? ""), heads)))
+    .map(e => {
+      if (e.recordType !== "person") return e;
+      const sees = visibleFields(me, { id: e.recordId });
+      let x = e;
+      if (e.changes.some(c => PRIVATE.has(c.field) && !sees.has(c.field))) x = { ...x, changes: x.changes.map(c => PRIVATE.has(c.field) && !sees.has(c.field) ? { ...c, from: HIDDEN, to: HIDDEN } : c) };
+      if (e.op === "delete" && e.was) x = { ...x, was: { ...(e.was.name !== undefined ? { name: e.was.name } : {}), details: "removed" } };
+      return x;
+    });
+}
+
+export default function Activity({ door, tick, timeZone, dateStyle, me = null, register = null }) {
   const [area, setArea] = useState("all");
   const [rec, setRec] = useState(null);          // { type, id }: the history of one record (follows the ID, F4.2)
   const [shown, setShown] = useState(PAGE);
-  const all = useMemo(() => door.log(), [door, tick]);
+  const heads = register ? register.heads().map(p => p.id) : [];
+  const all = useMemo(() => privateView(door.log(), me, heads), [door, tick, me, heads.join("|")]);   // eslint-disable-line react-hooks/exhaustive-deps
   const entries = all.filter(e => (area === "all" || e.area === area) && (!rec || (e.recordType === rec.type && e.recordId === rec.id)));
   const w = useMemo(() => words(door, all, dateStyle), [door, all, dateStyle]);
   const when = (at) => `${formatCalendarDate(todayIn(timeZone, at), dateStyle === "short" ? "short" : "long")}, ${formatTimeIn(at, timeZone)}`;
@@ -118,6 +137,12 @@ export function words(door, log, dateStyle = "long") {
       const about = e.data.personId ? name("person", String(e.data.personId)) : "";
       if (e.data.what === "one-time password given") return <>gave {about} a one-time password on this computer</>;
       if (e.data.what === "this computer set up") return <>set up this computer</>;
+      // B325: the doctor started setting a new PIN here; without a "PIN set" / "PIN changed" after it the PIN was not stored
+      if (e.data.what === "PIN being set") {
+        const who = String(e.data.personId ?? e.by);
+        const done = door.messages().some(m => m.messageId !== e.messageId && m.recordType === "event" && (m.data?.what === "PIN set" || m.data?.what === "PIN changed") && String(m.data?.personId ?? m.by) === who && m.device === e.device && Number(m.at) >= Number(e.at));
+        return <>started setting a new PIN (on {e.device && e.device === door.device() ? "this computer" : "that computer"}){done ? "" : <span data-testid="pin-not-stored">: it wasn't finished, so the new PIN was not stored</span>}</>;
+      }
       if (e.data.what === "restored a backup") return <>restored the backup made {String(e.data.made ?? "")}: {Number(e.data.records)} {Number(e.data.records) === 1 ? "record" : "records"} set back; every earlier entry is still here</>;
       if (e.data.what === "imported a stock list") return <>imported the stock list {String(e.data.file)}: {Number(e.data.lines)} {Number(e.data.lines) === 1 ? "line" : "lines"} loaded, {Number(e.data.waiting)} waiting for the Head Doctor</>;
       return <>{String(e.data.what)}{about ? ` (${about})` : ""}</>;
@@ -175,7 +200,8 @@ export function words(door, log, dateStyle = "long") {
       case "count": return e.changes.some(c => c.field === "qty") ? <>counted {link}</> : <>counted {link}: the same as before</>;
       case "archive": return <>archived {kind}{link}</>;
       case "restore": return <>restored {kind}{link}</>;
-      case "delete": return <>deleted {kind}{link} for good{e.data.reason === "mistake" ? " (a mistake, within 24 hours)" : ""}</>;
+      // B209: a delete the rules turned into an archive (the person is named in the data, e.g. on a register line): she is kept
+      case "delete": return door.get(e.recordType, e.recordId) ? <>archived {kind}{link} <span className="muted" data-testid="was-delete">(was a delete: kept, because the data names this person)</span></> : <>deleted {kind}{link} for good{e.data.reason === "mistake" ? " (a mistake, within 24 hours)" : ""}</>;
       default: return <>{e.op} {kind}{link}</>;
     }
   };

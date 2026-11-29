@@ -15,7 +15,7 @@ async function launch({ fresh = true, offline = false, empty = false } = {}) {
   const env = { ...process.env, TZ: "Pacific/Port_Moresby", MD_USER_DATA: dir, MD_TEST: "1" };
   if (offline) env.MD_TEST_OFFLINE = "1"; else delete env.MD_TEST_OFFLINE;
   if (empty) env.MD_TEST_EMPTY = "1"; else delete env.MD_TEST_EMPTY;
-  app = await electron.launch({ args: [path.join(ROOT, "apps/desktop")], env });
+  app = await electron.launch({ args: [path.join(ROOT, "apps/desktop"), ...(env.MD_TEST === "1" ? ["-ApplePersistenceIgnoreState", "YES"] : [])], env });
   page = await app.firstWindow();
   await page.waitForSelector('.shell, [data-testid="signin"], [data-testid="setup"]');
 }
@@ -146,8 +146,9 @@ test("F2.5 nobody can archive themselves (B23); archiving someone else works and
   await launch();
   await signIn(page, "Cara Demo");
   await openSettings();
-  await row("Cara Demo").getByRole("button", { name: "Archive" }).click();
-  await expect(page.getByTestId("refusal")).toHaveText("Nobody can archive themselves. Ask another Manage-level person.");
+  // B266 (round 5): the button isn't offered on your own row any more (the store still refuses it: tested in packages/store)
+  await expect(row("Cara Demo").getByRole("button", { name: "Archive" })).toHaveCount(0);
+  await expect(page.evaluate(() => window.__mdTest.accounts.archive(window.__mdTest.door.get("person", "demo-p3"), "demo-p3").then(() => "archived", e => e.message))).resolves.toBe("Nobody can archive themselves. Ask another Manage-level person.");
   expect(await page.evaluate(() => window.__mdTest.door.get("person", "demo-p3").state)).toBe("Active");
   await row("Dina Test").getByRole("button", { name: "Archive" }).click();
   await expect(row("Dina Test")).toHaveCount(0);
@@ -191,6 +192,7 @@ test("F2.7 delete for good: only a mistake within 24 hours, by Manage level, log
   await page.getByLabel("New person's name").fill("Typo Persn");
   await page.getByTestId("people-access").getByRole("button", { name: "Add", exact: true }).click();
   await row("Typo Persn").getByRole("button", { name: "Delete (mistake)" }).click();
+  await page.getByTestId("delete-person").getByRole("button", { name: "Delete Typo Persn" }).click();   // B126: it asks first
   await expect(row("Typo Persn")).toHaveCount(0);
   const ops = await page.evaluate(() => window.__mdTest.door.messages().filter(m => m.recordType === "person" && m.data.name === "Typo Persn" || m.op === "delete").map(m => m.op));
   expect(ops).toEqual(["create", "delete"]);                                // the log keeps both

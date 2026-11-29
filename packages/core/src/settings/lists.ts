@@ -18,6 +18,7 @@ const norm = (s: unknown) => String(s ?? "").trim().replace(/\s+/g, " ");
 export function checkListName(kind: ListKind, entries: StoredRecord[], name: string, selfId?: string): Check {
   const n = norm(name);
   if (!n) return { ok: false, why: `Type a name for the ${LIST_WORD[kind]}.` };
+  if (n.length > 200) return { ok: false, why: "A name of at most 200 characters, please." };   // B92
   const clash = entries.find(e => e.id !== selfId && norm(e.name).toLowerCase() === n.toLowerCase());
   if (clash) return { ok: false, why: `“${clash.name}” is already there${clash.state === "Archived" ? " (archived)" : ""}.` };
   return { ok: true };
@@ -39,10 +40,10 @@ export function describeUses(uses: Use[]): string {
 }
 
 /** F5.4: in use (archived records count too) → can't be deleted; otherwise the delete-for-good rule (F2.7). */
-export function checkListDelete(kind: ListKind, entry: StoredRecord, uses: Use[], actor: StoredRecord, now: number): Check {
+export function checkListDelete(kind: ListKind, entry: StoredRecord, uses: Use[], actor: StoredRecord, now: number, arrivedAt?: () => number | null | undefined): Check {
   if (!can(actor.level, "changeSettings")) return { ok: false, why: "Only Manage level changes settings." };
   if (uses.length) return { ok: false, why: `“${entry.name}” is still used by ${describeUses(uses)}, so it can't be deleted. Archive it instead: it disappears from the lists, and those records keep it.` };
-  return checkDelete(LIST_STORE[kind].recordType, entry, actor, now);
+  return checkDelete(LIST_STORE[kind].recordType, entry, actor, now, arrivedAt);   // B283
 }
 
 /** A bag with stock in it can't be archived: its lines would have nowhere to be shown. Moving lines comes with F7 (B24). */

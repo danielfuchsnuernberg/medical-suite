@@ -1,0 +1,308 @@
+<title>Hostile Pass Findings</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Hostile pass (B81–B114): findings, proposed fixes, five questions. Answers save to db collection "hunt". */
+:root{--bg:#F4F4F6;--surface:#FFFFFF;--surface-2:#FAFAFB;--border:#E4E4EA;--border-strong:#D2D2DA;--text:#1B1B23;--muted:#6B6B78;--faint:#9B9BA6;--accent:#0E7490;--accent-soft:#E3F2F5;--accent-border:#A9D6DF;--on-accent:#FFFFFF;--ok:#1E9E62;--ok-soft:#E7F5EE;--warn:#C77A12;--warn-soft:#F8EFDF;--bad:#D14343;--bad-soft:#FAEAEA;
+  --sans:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#121218;--surface:#1B1B23;--surface-2:#20202A;--border:#2C2C38;--border-strong:#3A3A48;--text:#ECECF2;--muted:#A3A3B2;--faint:#76768A;--accent:#4FB3C8;--accent-soft:#143038;--accent-border:#2A5966;--on-accent:#121218;--ok:#4CC48A;--ok-soft:#173326;--warn:#E0A247;--warn-soft:#352812;--bad:#EE7474;--bad-soft:#3A1C1C;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121218;--surface:#1B1B23;--surface-2:#20202A;--border:#2C2C38;--border-strong:#3A3A48;--text:#ECECF2;--muted:#A3A3B2;--faint:#76768A;--accent:#4FB3C8;--accent-soft:#143038;--accent-border:#2A5966;--on-accent:#121218;--ok:#4CC48A;--ok-soft:#173326;--warn:#E0A247;--warn-soft:#352812;--bad:#EE7474;--bad-soft:#3A1C1C;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:15px;line-height:1.55;margin:0;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-bottom:64px}
+.wrap{max-width:1080px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+h1,h2,h3{text-wrap:balance;line-height:1.2;margin:0} h1{font-size:27px;font-weight:700;letter-spacing:-.4px} h2{font-size:19px;font-weight:700}
+p{margin:0;max-width:72ch}
+.eyebrow{font-size:12px;font-weight:600;color:var(--accent)}
+.muted{color:var(--muted)}
+header{padding-top:32px;display:flex;flex-direction:column;gap:10px}
+.why{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media (max-width:780px){.why{grid-template-columns:1fr}}
+.box{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:5px;font-size:14px;min-width:0}
+.k{font-size:12px;font-weight:700;color:var(--accent)}
+.risk{border-color:var(--bad);background:var(--bad-soft)} .risk .k{color:var(--bad)}
+.qgrid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:880px){.qgrid{grid-template-columns:1fr}}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:3px;padding:12px 14px;border-radius:12px;border:1px solid var(--border-strong);background:var(--surface)}
+.opt:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.opt[aria-pressed="true"]{border:2px solid var(--accent);background:var(--accent-soft);padding:11px 13px}
+.opt .l{font-weight:600;font-size:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.opt .d{font-size:13px;color:var(--muted)}
+.opt .cons{font-size:12.5px;display:flex;flex-direction:column;gap:2px;margin-top:3px}
+.opt .cons span::before{content:"+ ";color:var(--ok);font-weight:700} .opt .cons span.minus::before{content:"− ";color:var(--bad)}
+.prop{font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px;background:var(--ok);color:#fff}
+.ans{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:12px;background:var(--surface-2);border:1px dashed var(--border-strong)}
+.ans .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13.5px}
+.ans button{font:inherit;font-size:13px;padding:6px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--surface);color:var(--text);cursor:pointer}
+.ans button[aria-pressed="true"]{background:var(--warn);border-color:var(--warn);color:#fff}
+.ans textarea{min-height:54px;font:inherit;font-size:13.5px;padding:8px 10px;border-radius:8px;border:1px solid var(--border-strong);background:var(--surface);color:var(--text);resize:vertical}
+.ans .state{font-size:12px;color:var(--faint)}
+.note{font-size:13px;padding:10px 12px;border-radius:10px;background:var(--surface);border:1px solid var(--border);display:flex;flex-direction:column;gap:3px}
+.steps{display:flex;gap:6px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:13px;font-weight:600;padding:6px 12px;border-radius:999px;border:1px solid var(--border-strong);background:var(--surface);color:var(--text);cursor:pointer}
+.steps button[aria-current="step"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.steps button .done{color:var(--ok);margin-left:4px}
+.steps button[aria-current="step"] .done{color:var(--on-accent)}
+.navrow{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.navrow button{font:inherit;font-size:13.5px;font-weight:600;padding:8px 14px;border-radius:9px;border:1px solid var(--border-strong);background:var(--surface);color:var(--text);cursor:pointer}
+.navrow button.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.navrow button:disabled{opacity:.45;cursor:default}
+.saved{font-weight:600;color:var(--ok)}
+.go{display:flex;flex-direction:column;gap:8px;padding:14px;border-radius:12px;border:2px solid var(--accent);background:var(--surface)}
+.go .row{display:flex;gap:8px;flex-wrap:wrap}
+.go button{font:inherit;font-size:14px;font-weight:600;padding:8px 14px;border-radius:9px;border:1px solid var(--border-strong);background:var(--surface);color:var(--text);cursor:pointer}
+.go button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+footer{padding-top:18px;font-size:12.5px;color:var(--faint)}
+/* ---- mock screens: always light, like the program ---- */
+.m{--mA:#4F46E5;--mAs:#EEEDFD;--mLbl:uppercase;--mLs:.8px;--mFs:12px;color-scheme:light;background:#F4F4F6;color:#1B1B23;border:1px solid #D2D2DA;border-radius:12px;overflow:hidden;font-size:var(--mFs);line-height:1.4;font-family:var(--sans)}
+.m .cap{font-size:10.5px;font-weight:700;color:#6B6B78;padding:6px 10px;background:#ECECEF;border-bottom:1px solid #E4E4EA}
+.m .body{padding:10px;display:flex;flex-direction:column;gap:8px}
+.m .card{background:#fff;border:1px solid #E4E4EA;border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.m .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.m .lbl{font-size:9.5px;font-weight:600;letter-spacing:var(--mLs);text-transform:var(--mLbl);color:#9B9BA6}
+.m .btn{font-weight:600;font-size:11px;padding:5px 10px;border-radius:6px;background:var(--mA);color:#fff;border:1px solid var(--mA)}
+.m .gh{font-weight:600;font-size:11px;padding:4px 9px;border-radius:6px;background:#fff;color:#1B1B23;border:1px solid #D2D2DA;display:inline-flex;gap:5px;align-items:center}
+.m .inp{border:1px solid #D2D2DA;border-radius:6px;padding:5px 8px;background:#fff;color:#6B6B78;font-size:11px;min-width:110px}
+/* the computer's own drop-down (before) */
+.m .nsel{font-size:10.5px;padding:1px 18px 1px 7px;border-radius:5px;border:1px solid #B9B9C2;background:linear-gradient(#fff,#ECECEF);box-shadow:0 1px 1px rgba(0,0,0,.08);position:relative;color:#1B1B23;line-height:1.5}
+.m .nsel::after{content:"⌃⌄";position:absolute;right:4px;top:-1px;font-size:7px;line-height:.9;writing-mode:vertical-lr;color:#444}
+/* the program's own drop-down (after) */
+.m .psel{font-size:11px;padding:5px 26px 5px 8px;border-radius:6px;border:1px solid #D2D2DA;background:#fff;position:relative;color:#1B1B23;min-width:96px}
+.m .psel::after{content:"";position:absolute;right:9px;top:50%;width:6px;height:6px;border-right:1.6px solid #6B6B78;border-bottom:1.6px solid #6B6B78;transform:translateY(-70%) rotate(45deg)}
+.m .plist{position:absolute;left:0;top:calc(100% + 4px);background:#fff;border:1px solid #D2D2DA;border-radius:8px;box-shadow:0 10px 26px -10px rgba(20,20,35,.3);padding:4px;display:flex;flex-direction:column;min-width:140px;z-index:2}
+.m .plist span{padding:4px 8px;border-radius:5px} .m .plist span.on{background:var(--mAs);color:var(--mA);font-weight:600}
+.m .shell{display:grid;grid-template-columns:var(--sw,150px) 1fr;min-height:200px;transition:grid-template-columns .25s}
+.m .side{background:#F0F0F3;border-right:1px solid #E4E4EA;padding:8px 6px;display:flex;flex-direction:column;gap:2px;overflow:hidden;position:relative}
+.m .side .it{display:flex;gap:8px;align-items:center;padding:5px 7px;border-radius:6px;color:#6B6B78;white-space:nowrap;font-size:11.5px}
+.m .side .it svg{flex:none}
+.m .side .it.on{background:var(--mAs);color:var(--mA);font-weight:600}
+.m .side .grp{padding:7px 7px 2px}
+.m .grip{position:absolute;right:-3px;top:0;bottom:0;width:6px;cursor:col-resize}
+.m .grip::after{content:"";position:absolute;left:2px;top:40%;height:28px;width:2px;border-radius:2px;background:var(--mA)}
+.m .main{padding:10px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.m .tbl{display:grid;font-size:11px;background:#fff;border:1px solid #E4E4EA;border-radius:8px;overflow:hidden}
+.m .tbl > span{padding:5px 7px;border-bottom:1px solid #F0F0F3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m .tbl > span.h{font-weight:600;color:#6B6B78;background:#FAFAFB;font-size:10px}
+.m .tag{font-size:9.5px;font-weight:700;border-radius:4px;padding:1px 5px;white-space:nowrap}
+.m .t-ok{background:#E7F5EE;color:#14663f} .m .t-w{background:#F8EFDF;color:#8a5208} .m .t-r{background:#FAEAEA;color:#B23434} .m .t-g{background:#EDEDF1;color:#6B6B78} .m .t-a{background:var(--mA);color:#fff}
+.m .hl{outline:2px dashed #D14343;outline-offset:2px;border-radius:6px}
+.m .hlg{outline:2px solid #1E9E62;outline-offset:2px;border-radius:6px}
+.m .back{display:inline-flex;gap:5px;align-items:center;font-weight:600;font-size:11px;padding:4px 9px;border-radius:6px;border:1px solid #D2D2DA;background:#fff;align-self:flex-start}
+.m .crumb{font-size:10px;color:#9B9BA6}
+.m h4{margin:0;font-size:14px}
+.m .ic{display:grid;grid-template-columns:1fr 26px 26px;gap:4px 8px;align-items:center;font-size:11.5px}
+.m .ic .bad{color:#D14343}
+.m .mono{font-family:ui-monospace,Menlo,monospace;font-size:10.5px;background:#FAFAFB;border:1px solid #E4E4EA;border-radius:4px;padding:0 4px}
+.m .arrow{color:#9B9BA6}
+.trail{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12px}
+.trail b{background:#fff;border:1px solid #D2D2DA;border-radius:6px;padding:3px 8px;font-weight:600}
+.trail i{font-style:normal;color:#9B9BA6}
+.swatches{display:flex;gap:8px}
+.swatches span{width:22px;height:22px;border-radius:6px;display:inline-block}
+.pickfrom{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:13px}
+.pickfrom button{font:inherit;font-size:12.5px;padding:5px 10px;border-radius:8px;border:1px solid var(--border-strong);background:var(--surface);color:var(--text);cursor:pointer}
+.pickfrom button[aria-pressed="true"]{border:2px solid var(--accent);padding:4px 9px;font-weight:600}
+.buglist{display:flex;flex-direction:column;gap:8px}
+.bl{display:flex;flex-direction:column;border:1px solid var(--border);border-radius:12px;overflow:hidden;background:var(--surface)}
+.br{display:grid;grid-template-columns:62px 110px minmax(0,1.3fr) minmax(0,1fr);gap:10px;padding:9px 12px;border-bottom:1px solid var(--border);font-size:13px;align-items:start}
+.br:last-child{border-bottom:0}
+.br .bid{font-weight:700}
+.br .fix{color:var(--muted)}
+.sv{font-size:11px;font-weight:700;border-radius:5px;padding:1px 6px;display:inline-block}
+.sv.t-r{background:var(--bad-soft);color:var(--bad)} .sv.t-w{background:var(--warn-soft);color:var(--warn)} .sv.t-g{background:var(--surface-2);color:var(--muted);border:1px solid var(--border)}
+@media (max-width:760px){.br{grid-template-columns:52px 1fr}.br > span:nth-child(3),.br > span:nth-child(4){grid-column:1 / -1}}
+</style>
+<div class="wrap">
+<header>
+  <div class="eyebrow">REACH Medical Suite · hostile pass before installing on two Macs · 28 Nov · Workflow B, shown before fixing</div>
+  <h1>34 bugs found before real data goes in</h1>
+  <p class="muted">You asked me to break the program again before installing it. Five testers attacked it from five sides; I reproduced every finding myself. The most serious: one broken line in the shared folder could stop the program from opening on both Macs, and changes arriving through the folder skip the rules. Nothing is fixed yet. Below: the full list with the fix I propose, then five questions, one at a time, then GO.</p>
+</header>
+<section class="buglist"><h2>What the five testers found: 34 bugs, all reproduced by me</h2><p class="muted">About 140 fake scenarios: sharing between Macs, rights and people, the real-data loading, the new screens, the program's protections. Red: security, data loss or safety. Amber: wrong data or broken. Grey: minor or looks. Five need your answer (questions below); every other one has one obvious fix, in the right column.</p>
+<div class="bl"><div class="br"><span class="bid">B81</span><span><span class="sv t-r">data loss</span></span><span>One broken line in the shared folder (a message with no data) and the program never opens again, on every Mac (“couldn't open its data”); removing the file doesn't help</span><span class="fix">Skip any line that can't be used; check every message fully before storing; a Mac that already stored a bad one still opens and sets it aside.</span></div><div class="br"><span class="bid">B82 Q</span><span><span class="sv t-r">security</span></span><span>Anyone who can write into the shared folder can make any person Manage, Doctor or Head Doctor, archive or delete people and stock, under anyone's name; a forged “demo” mark makes “demo” a working password on the real side and 1234 a working PIN</span><span class="fix">Question 1.</span></div><div class="br"><span class="bid">B83</span><span><span class="sv t-w">wrong data (register)</span></span><span>A frozen stock take or a controlled-drug register line can be replaced by a forged earlier “create”, or by a copy of a real message with changed contents; then the Macs disagree without a warning</span><span class="fix">A record that exists is never replaced by another “create”; the same message id with other contents is refused and reported.</span></div><div class="br"><span class="bid">B84</span><span><span class="sv t-w">wrong data</span></span><span>A Mac whose clock is ahead wins over later edits from a correct Mac (the save says OK, the value stays wrong); a far-future time wins forever; after a restart a Mac's own new edits can lose to its older future-dated ones (B80 incomplete)</span><span class="fix">Times more than 10 minutes ahead are capped and marked; each new change on a Mac is always after everything it has seen.</span></div><div class="br"><span class="bid">B85 Q</span><span><span class="sv t-r">security</span></span><span>On a new Mac joining the folder, anyone can pick any Management name (Dr L.'s too), set “her” password, type a made-up medical code and act as her; the log can't tell</span><span class="fix">Question 2.</span></div><div class="br"><span class="bid">B86</span><span><span class="sv t-w">broken</span></span><span>“Pick another folder…” (or Stop sharing, then a new folder) leaves all history behind: a Mac joining the new folder finds nobody, and later changes refer to records it never got</span><span class="fix">Picking a folder writes this Mac's whole history into its file there, so a new folder is complete.</span></div><div class="br"><span class="bid">B87</span><span><span class="sv t-r">data loss</span></span><span>If this Mac's file loses its last line ending (crash, full disk, iCloud restoring an older copy), the next change is glued to it and never reaches the other Mac; a file starting with a byte-order mark loses its first change; two syncs at once write every change twice</span><span class="fix">Each write starts on a new line; a byte-order mark is ignored; only one sync at a time.</span></div><div class="br"><span class="bid">B88</span><span><span class="sv t-r">security</span></span><span>A link (symlink) put in the shared folder in place of this Mac's file makes the program write (and read) outside the folder</span><span class="fix">Links in the folder are refused, never followed.</span></div><div class="br"><span class="bid">B89 Q</span><span><span class="sv t-r">security / broken</span></span><span>A restore on one Mac archives everyone added since the backup, on every Mac (Dr L. locked out of her own Mac); a DEMO backup is accepted on the real side (DEMO people with “demo” passwords come back and travel); an edited backup lets Management make itself doctor and Head Doctor</span><span class="fix">Question 3.</span></div><div class="br"><span class="bid">B90</span><span><span class="sv t-w">wrong data</span></span><span>A Mac set up on its own (or set up “new” before the folder downloaded) and then shared doubles people, bags and lines (two Dr L., two Danny, staff numbers clash)</span><span class="fix">A Mac that already has data can't start sharing into a folder with another computer's data; set-up offers “Joining?” first and waits for the folder.</span></div><div class="br"><span class="bid">B91</span><span><span class="sv t-r">security</span></span><span>In the installed program, View › Toggle Developer Tools is on: with it anyone at the keyboard signs in as anyone without a password and can push forged changes to the other Mac; the test switches (MD_TEST etc.) also work in the installed program</span><span class="fix">Developer Tools and test switches off in the installed program; “stay signed in” tied to this computer with a secret.</span></div><div class="br"><span class="bid">B92</span><span><span class="sv t-g">minor</span></span><span>No size limits: a 1 MB item name, department, label or drug-register reason (a register reason can never be removed), 20 MB through the folder</span><span class="fix">Limits: names 200, notes and reasons 2,000 characters; a line in the folder at most 1 MB.</span></div><div class="br"><span class="bid">B93</span><span><span class="sv t-g">known limit</span></span><span>A 4-digit PIN gives no protection if someone copies the data folder (all 10,000 tried in minutes); the 5-try pause lives in the same folder</span><span class="fix">Known limit, covered by FileVault (your Q5); written in the handover.</span></div><div class="br"><span class="bid">B94</span><span><span class="sv t-r">security</span></span><span>Management that isn't a doctor or nurse (Danny's role) can set its own profession to Nurse or Doctor and then change stock; with a made-up code, archiving the only doctor and naming itself first doctor it becomes Head Doctor</span><span class="fix">Nobody changes their own profession; the first-doctor route can't name yourself.</span></div><div class="br"><span class="bid">B95 Q</span><span><span class="sv t-w">rights</span></span><span>Management that isn't a doctor or nurse can still receive, move and take out (even “emergency”) controlled drugs in the register</span><span class="fix">Question 4.</span></div><div class="br"><span class="bid">B96</span><span><span class="sv t-r">security</span></span><span>A doctor lowered to View level still approves take-outs with the PIN; a Head Doctor at View blocks everyone (no alert, nobody can tick); Management can lower the only doctor to View</span><span class="fix">A doctor at View level doesn't approve; Management can't lower the only doctor to View.</span></div><div class="br"><span class="bid">B97</span><span><span class="sv t-w">rights</span></span><span>After two Macs each name a Head Doctor offline, both stay named and any unrelated edit to either person flips who is Head; after a Head Doctor loses the right or is archived and comes back, they are Head again without Management</span><span class="fix">The Head Doctor is the one named last (by naming time, not any edit); losing the right or being archived clears the mark.</span></div><div class="br"><span class="bid">B98 Q</span><span><span class="sv t-w">rights</span></span><span>A doctor who hasn't typed a medical code yet already changes stock</span><span class="fix">Question 5.</span></div><div class="br"><span class="bid">B99</span><span><span class="sv t-w">wrong data (real)</span></span><span>Real files: 5 numeric batch numbers are turned into dates; one becomes the expiry and the line loads as already expired</span><span class="fix">Numbers in the batch column stay numbers (kept as the lot).</span></div><div class="br"><span class="bid">B100</span><span><span class="sv t-w">wrong data (real)</span></span><span>Real files: 6 readable expiry dates are dropped (“1/05/2027 /”, “03/2027 (2 boxes)”, “Mar 2027”, one good of two); two ISO dates in one cell load as 2001</span><span class="fix">Any one readable date in a cell is used, marked; ISO dates read as ISO; “Mar 2027” read as 1 Mar 2027.</span></div><div class="br"><span class="bid">B101</span><span><span class="sv t-w">wrong data (register)</span></span><span>A controlled-drug row whose amount was guessed reaches the Head Doctor without the “to check” note</span><span class="fix">The “to check” note travels with a waiting controlled-drug row to the Head Doctor.</span></div><div class="br"><span class="bid">B102</span><span><span class="sv t-w">wrong data</span></span><span>Duplicate rows: counts are lost when the twins' newest month differs; after a left-out twin the next two make two lines with no mark; the second row's guess text is lost</span><span class="fix">Duplicates added month by month correctly; a left-out twin never blocks the others; every guess text kept.</span></div><div class="br"><span class="bid">B103</span><span><span class="sv t-w">wrong data</span></span><span>Any word after a number is read as stock (“5 expired” → 5, “Half = 3” → 3); a 20-digit count loads as written; “FULL” with required 0 loads 0</span><span class="fix">Only known unit words (pack, pk, box, roll, pairs, set, dose, pcs, tube, bag …); anything else left out and listed; amounts checked like typed ones.</span></div><div class="br"><span class="bid">B104</span><span><span class="sv t-w">wrong data</span></span><span>Two sheets going to the same place: the second overwrites the first's count, or makes two lines (release-1 path too)</span><span class="fix">Lines made earlier in the same loading are matched too.</span></div><div class="br"><span class="bid">B105</span><span><span class="sv t-w">wrong data</span></span><span>June people: “Dr. Ben” next to an existing “Dr Ben” becomes a second person; a title-only “Dr” becomes a person; “Doctor's Assistant” becomes a Doctor; some quoting drops people silently</span><span class="fix">Titles compared without the dot; “Dr” alone skipped; profession only from clear job words; nobody doubled.</span></div><div class="br"><span class="bid">B106</span><span><span class="sv t-g">minor</span></span><span>The load preview shows neither the “to check” guesses nor the rows left out; after loading, left-out rows leave no trace; reloading a corrected file keeps the old “to check”</span><span class="fix">The preview shows each guess and each left-out row; a later clean row clears the old mark.</span></div><div class="br"><span class="bid">B107</span><span><span class="sv t-r">safety (controlled drugs)</span></span><span>A controlled drug written slightly differently (“Morphine 10mg/ml” vs “10 mg/ml”) is not recognised in an Excel list and loads as ordinary stock, outside the register (release 1)</span><span class="fix">Names compared without spaces and punctuation (10mg/ml = 10 mg/ml), so a controlled drug is always recognised.</span></div><div class="br"><span class="bid">B108</span><span><span class="sv t-w">broken</span></span><span>Escape, or a click beside the box, on an open drop-down inside a box (e.g. Add item) closes the whole box and loses what was typed</span><span class="fix">Escape and a click beside close only the open list.</span></div><div class="br"><span class="bid">B109</span><span><span class="sv t-w">broken</span></span><span>An open drop-down list stays floating after its screen changed (⌘[, folding the menu)</span><span class="fix">The list closes whenever the screen or the menu changes.</span></div><div class="br"><span class="bid">B110</span><span><span class="sv t-w">broken</span></span><span>⌘[ (Back) works while a box is open and throws the box and its typed amount away; on Windows Alt+← would fire inside text fields</span><span class="fix">Back does nothing while a box is open or while typing in a field.</span></div><div class="br"><span class="bid">B111</span><span><span class="sv t-g">minor</span></span><span>Opening the menu drawer at phone width, then widening the window, leaves the program greyed out until clicked; ⌘\ at phone width silently changes the fold</span><span class="fix">The drawer closes when the window widens; ⌘\ does nothing at phone width.</span></div><div class="br"><span class="bid">B112</span><span><span class="sv t-w">wrong data</span></span><span>Item list: “11 of 9 items” with Show archived; an archived category shows “All categories” while still filtering; a bag below zero is hidden in the total (7 and −5 show “2, Short somewhere”); an item whose only stock is expired shows “In stock”</span><span class="fix">Correct count; archived category still named; a place below zero always flagged; expired-only stock shows “Expired”.</span></div><div class="br"><span class="bid">B113</span><span><span class="sv t-g">accessibility</span></span><span>Low contrast (below the 4.5 : 1 reading minimum): status badges (In stock, Short somewhere, Expires today) 3.0–3.9, “Later” tags and “Fold the menu” 2.4, DEMO mark 2.5; drop-down list not announced to screen readers; the menu width handle not reachable by keyboard</span><span class="fix">Badges, tags and small grey text darkened to at least 4.5 : 1; the list announced to screen readers; the width handle movable with arrow keys.</span></div><div class="br"><span class="bid">B114</span><span><span class="sv t-g">minor</span></span><span>The menu marks Item list while an item is open after a detour through Staff; Stop sharing happens on one click with no question</span><span class="fix">The menu marks where you came from last; Stop sharing asks first.</span></div></div></section>
+<div class="steps" id="steps" role="tablist" aria-label="Questions"></div>
+<div id="part"></div>
+<div class="go" id="go"></div>
+<footer>REACH Medical Suite · hostile pass B81–B114 (BUGS.md) · source <code>docs/requests/hostile-pass.html</code> · answers saved for Claude in collection “hunt”. Names in the pictures are examples.</footer>
+</div>
+<script>
+(function(){
+"use strict";
+const esc = s => String(s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+// ---- icons: June set (before) and the proposed set (Lucide, ISC licence) ----
+const OLD = {
+  home:'<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',
+  box:'<path d="M21 8V21H3V8"/><rect x="1" y="3" width="22" height="5" rx="1"/><path d="M10 12h4"/>',
+  filter:'<path d="M3 6h18M6 12h12M9 18h6"/>',
+  file:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6M9 17h6"/>',
+  count:'<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>',
+  clock:'<path d="M12 8v4l3 2"/><circle cx="12" cy="12" r="9"/>',
+  pill:'<rect x="2" y="8" width="20" height="8" rx="4"/><path d="M12 8v8"/>',
+  users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+  roster:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18M8 2v4M16 2v4M7 14h3v3H7z"/>',
+  settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',
+};
+const NEW = {
+  home:'<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  overview:'<rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/>',
+  bag:'<path d="M12 11v4"/><path d="M14 13h-4"/><path d="M16 6V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/><path d="M18 6v14"/><path d="M6 6v14"/><rect width="20" height="14" x="2" y="6" rx="2"/>',
+  list:'<path d="M3 12h.01"/><path d="M3 18h.01"/><path d="M3 6h.01"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M8 6h13"/>',
+  count:'<rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/>',
+  takes:'<rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/>',
+  pill:'<path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/>',
+  history:'<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>',
+  users:OLD.users,
+  roster:'<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/><path d="M8 18h.01"/><path d="M12 18h.01"/>',
+  folder:'<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/><path d="M12 10v6M9 13h6"/>',
+  settings:'<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
+  fold:'<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="m16 15-3-3 3-3"/>',
+  back:'<path d="M19 12H5M12 19l-7-7 7-7"/>',
+};
+const svg = (p, w=15) => `<svg viewBox="0 0 24 24" width="${w}" height="${w}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+// menu: label, June icon, proposed icon
+const MENU = [["Home","home","home"],["Overview","box","overview"],["Store and bags","filter","bag"],["Item list","file","list"],["Count a bag","count","count"],["Stock takes","clock","takes"],["Controlled drugs","pill","pill"],["Activity","clock","history"],["Staff and training","users","users"],["Roster","roster","roster"],["Patient Archive","file","folder"],["Settings","settings","settings"]];
+const ACCENTS = { A:["#0E7490","#E3F2F5","Teal"], B:["#3B5A78","#E6ECF2","Slate blue"], C:["#4F46E5","#EEEDFD","Indigo (today)"] };
+// the mocks follow your answers to the look questions, so every later picture shows the look you picked
+function look(){
+  const dir = answers.look || "A";
+  const acc = dir === "A" ? (ACCENTS[answers.accent] || ACCENTS.A) : ACCENTS.C;
+  const fresh = dir !== "C";
+  const icons = (answers.icons || "A") === "A" && dir !== "C";
+  return { acc, fresh, icons, style:`--mA:${acc[0]};--mAs:${acc[1]};${dir==="A"?"--mLbl:none;--mLs:0;--mFs:12.5px;":""}` };
+}
+const sel = (txt, open) => { const L = look(); return L.fresh ? `<span class="psel" style="position:relative">${esc(txt)}${open?`<span class="plist"><span class="on">${esc(txt)}</span><span>Store</span><span>Bag 1 (example)</span><span>Bag 2 (example)</span></span>`:""}</span>` : `<span class="nsel">${esc(txt)}</span>`; };
+const navIcon = (r) => look().icons ? NEW[r[2]] : OLD[r[1]];
+
+const box = (t, b, cls="") => `<div class="card ${cls}" style="flex:1;min-width:140px"><b>${t}</b>${b}</div>`;
+const PARTS = {
+  q46:{ req:"B82", title:"How much should each Mac trust what arrives through the shared folder?",
+    about:"Today a Mac takes every change it finds in the shared folder at face value. The screens and the program check rules (only Management changes levels, only doctors approve, only the Head Doctor marks controlled drugs), but changes arriving from the folder skip those checks. Anyone who can write a file into the folder (or anyone using Developer Tools, B91) can make themselves Head Doctor “as Danny”.",
+    why:"The folder is your private iCloud share, so today that means you, Dr L., or someone with your iCloud. But the register is a legal record, and the future server will have to check every change anyway. A mistake (a broken file, an old program version) must never spread either.",
+    changes:"A: every Mac checks every arriving change against the same rules, keeps the ones that pass and lists the refused ones in Activity. B: only refuse broken or dangerous lines; trust whatever the two of you write.",
+    opts:{
+      A:{ l:"Check every arriving change against the rules", d:"The same rules as on screen, applied by the receiving Mac: who made it, were they allowed at that moment. Refused changes are kept aside and shown in Activity (“refused from mac-…: Cara can't set her own level”).", prop:true,
+        pro:["A forged or mistaken change can't take over rights or the register","The same check the server will need (nothing wasted)"], con:["The biggest fix of this round"],
+        lines:["Also: broken lines skipped (B81), frozen records can't be replaced (B83), times from the future capped (B84), the DEMO mark ignored on the real side (B82)."]},
+      B:{ l:"Only refuse broken or dangerous lines", d:"B81, B83, B84 and the DEMO mark fixed; any well-formed change from the folder still counts.",
+        pro:["Smaller"], con:["Someone with the folder can still give themselves any right; the log blames whoever they name"], lines:["Relies on the folder staying between the two of you."]}},
+    mock(o){ return `<div class="m" style="${look().style}"><div class="cap">A forged line arrives: “Cara becomes Head Doctor, by Danny”</div><div class="body"><div class="row" style="align-items:stretch">
+      ${box("Shared folder", '<span class="mono">mac-ffff.changes</span><span style="font-size:10px;color:#B23434">Cara → Manage, Doctor, Head Doctor</span>')}
+      <div style="display:grid;place-items:center;color:#9B9BA6">→</div>
+      ${o==="A"?box("Dr L.'s Mac", '<span class="tag t-r">refused: Danny can\'t name a Head Doctor who isn\'t a doctor</span><span style="font-size:10px">shown in Activity</span>', "hlg"):box("Dr L.'s Mac", '<span class="tag t-r" style="background:#D14343;color:#fff">Cara is Head Doctor</span><span style="font-size:10px">log: “by Danny”</span>', "hl")}
+      </div></div></div>`; }},
+  q47:{ req:"B85", title:"How does a new Mac prove who you are?",
+    about:"When a Mac joins the shared folder, its first-start screen lists the Management people from the folder. Today anyone at that Mac can pick “Dr L.”, set a password, type any medical code and act as her.",
+    why:"Passwords stay on each Mac (they never travel), so the joining Mac has nothing to check against. Without a proof, setting up a third Mac is all it takes to become Dr L. or you.",
+    changes:"A: a one-time join code, made on a Mac where the person is already known, typed on the new Mac. B: no code, but every Mac shows “Dr L. set up a new computer at 10:42” on Home for a week.",
+    opts:{
+      A:{ l:"A one-time join code", d:"On your Mac: Settings › People and access › “Join code for a new computer” next to Dr L. (6 letters, valid 24 hours, once). She types it on her Mac before choosing her password. Only a check value of the code travels, never the code.", prop:true,
+        pro:["Nobody can become Dr L. without a code from you (or her)","Also covers a third Mac later"], con:["One more step in the guide (you read her the code or text it)"],
+        lines:["The notice on Home (option B) comes too.","For the very first Mac nothing changes (it has nobody to check)."]},
+      B:{ l:"Notice only", d:"Anyone can still pick a name; every Mac shows who set up a new computer, when.", pro:["No code to pass on"], con:["You find out after the fact"], lines:["Home note for a week, plus an Activity entry."]}},
+    mock(o){ return `<div class="m" style="${look().style}"><div class="cap">Dr L.'s new Mac · Set up this computer</div><div class="body">
+      <div class="card"><span>You: <b>Dr L.</b></span>${o==="A"?'<span>Join code from Danny: <span class="mono">K7-MPRX</span></span>':''}<span>Password ••••••••</span><span class="btn">Set up and sign in</span></div>
+      ${o==="A"?'<span class="tag t-ok">without the right code: “That join code isn\'t right or has expired.”</span>':'<span class="tag t-w">Danny\'s Home: “Dr L. set up a new computer (mac-3f2a), 28 Nov 10:42”</span>'}</div></div>`; }},
+  q48:{ req:"B89", title:"Restoring a backup while two Macs share",
+    about:"A restore sets everything back to the backup (your Q32 = B): people added since are archived, numbers set back, nothing deleted. With sharing, that reaches the other Mac too: a backup made before Dr L. joined archives her, and she can't sign in on her own Mac.",
+    why:"A restore was meant for one computer that went wrong. With two Macs sharing, one restore silently changes both. Also found: a DEMO backup can be restored on the real side, and an edited backup can hand out rights.",
+    changes:"A: no restore while sharing (stop sharing first, after talking to the other Mac); DEMO backups refused on the real side; rights are never set back by a restore. B: allowed while sharing, with a warning.",
+    opts:{
+      A:{ l:"No restore while sharing", d:"Settings › Backup and import says “Stop sharing first. A restore would change the other Mac too.” Backups are still made every day.", prop:true,
+        pro:["One person can't undo the other's work by accident"], con:["Going back needs both of you to agree"],
+        lines:["DEMO backups refused on the real side and the other way round.","Levels, professions, doctors' list and Head Doctor are never set back by a restore (only by the people allowed to change them)."]},
+      B:{ l:"Allowed, with a warning", d:"“This also changes Dr L.'s Mac. Continue?”", pro:["Possible in an emergency"], con:["One click archives the other person"], lines:["DEMO refusal and rights protection as in A."]}},
+    mock(o){ return `<div class="m" style="${look().style}"><div class="cap">Settings › Backup and import · while sharing</div><div class="body">
+      ${o==="A"?'<div class="card hlg"><span class="gh" style="opacity:.5">Restore from a file…</span><span style="font-size:11px">Stop sharing first. A restore would change Dr L.\'s Mac too.</span></div>':'<div class="card hl"><b>Restore the backup of 26 Nov?</b><span style="font-size:11px">This also changes Dr L.\'s Mac: people added since are archived.</span><span class="btn red">Restore</span></div>'}</div></div>`; }},
+  q49:{ req:"B95", title:"Controlled drugs: may Management that isn't a doctor or nurse book them?",
+    about:"Your A9 rule: only doctors and nurses change stock. The controlled-drug register kept its own rules (doctor approves, witness signs), which check the level only. So you, as Management and not clinical, can still receive morphine into a bag, move it, or take one out as an “emergency”.",
+    why:"The register is the strictest part of the program. Your A9 words were “only Doctors and head doctors and nurses”; the register was left out on purpose then, so this is your call.",
+    changes:"A: only doctors and nurses receive, move and take out controlled drugs (a witness can still be anyone). B: as now.",
+    opts:{
+      A:{ l:"Doctors and nurses only, in the register too", d:"Receive, move, take out (also emergency) and corrections need a doctor or nurse; the doctor's approval and the witness stay as they are.", prop:true,
+        pro:["One rule everywhere: stock is clinical"], con:["You can't book a delivery of morphine yourself"], lines:["You can still witness, look, export and print."]},
+      B:{ l:"As now", d:"Management can book in the register under the register's own rules.", pro:["You can book deliveries"], con:["A non-clinical person moves controlled drugs"], lines:["No change."]}},
+    mock(o){ return `<div class="m" style="${look().style}"><div class="cap">Controlled drugs · Morphine (example) · Danny (Manage, Other)</div><div class="body"><div class="row">
+      ${o==="A"?'<span class="tag t-g">Receive</span><span class="tag t-g">Move</span><span class="tag t-g">Take out</span><span style="font-size:11px">Only doctors and nurses book controlled drugs.</span>':'<span class="btn">Receive</span><span class="btn">Move</span><span class="btn">Take out</span>'}</div></div></div>`; }},
+  q50:{ req:"B98", title:"A doctor who hasn't typed a medical code yet",
+    about:"Someone entered as a Doctor counts as a doctor for the register only once they type their medical code (asked at sign-in). For ordinary stock (A9) the profession alone is enough today.",
+    why:"Your rule for doctors: the code is the proof (28 Nov). A doctor whose code is missing is half set up; letting them change stock is inconsistent, though harmless for ordinary stock.",
+    changes:"A: no stock changes until the code is typed. B: the profession is enough for ordinary stock.",
+    opts:{
+      A:{ l:"Code first", d:"Until the code is typed, the stock buttons say “Type your medical code first.”", prop:true, pro:["One meaning of “doctor” everywhere"], con:["A doctor must type the code before restocking"], lines:["The sign-in already asks for it, so in practice nobody waits."]},
+      B:{ l:"Profession is enough", d:"As now.", pro:["No change"], con:["Two meanings of “doctor”"], lines:["No change."]}},
+    mock(o){ return `<div class="m" style="${look().style}"><div class="cap">Store and bags · a doctor without a code</div><div class="body">${o==="A"?'<span class="tag t-w">Type your medical code first (Settings › your profile)</span>':'<span class="btn">Restock</span>'}</div></div>`; }},
+};
+
+const KEYS = Object.keys(PARTS);
+let part = KEYS[0], answers = {}, notes = {}, go = null, savedAt = null, db = null, pending = 0;
+const prop = k => Object.keys(PARTS[k].opts).find(x=>PARTS[k].opts[x].prop);
+function render(){
+  const P = PARTS[part];
+  const pick = answers[part], shown = pick && P.opts[pick] ? pick : prop(part);
+  const skip = P.skip ? P.skip() : "";
+  document.getElementById("steps").innerHTML = KEYS.map((k,i)=>`<button type="button" role="tab" data-part="${k}" ${k===part?'aria-current="step"':""}>${i+1} · ${esc(PARTS[k].req)}${answers[k]?'<span class="done">✓</span>':""}</button>`).join("");
+  document.getElementById("part").innerHTML = `
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <h2>${KEYS.indexOf(part)+1}. ${esc(P.title)}</h2>
+      ${skip?`<div class="note" style="border-color:var(--warn)"><b>${esc(skip)}</b><span>You can still answer it, in case you change question 3.</span></div>`:""}
+      <div class="why">
+        <div class="box"><span class="k">What it's about</span><p>${esc(P.about)}</p></div>
+        <div class="box risk"><span class="k">Why it matters</span><p>${esc(P.why)}</p></div>
+        <div class="box"><span class="k">What each answer changes</span><p>${esc(P.changes)}</p></div>
+      </div>
+      <div class="qgrid">
+        <div>${P.mock(shown)}</div>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <div class="opts">${Object.entries(P.opts).map(([k,o])=>`<button type="button" class="opt" data-o="${k}" aria-pressed="${pick===k}"><span class="l">${k} · ${esc(o.l)}${o.prop?' <span class="prop">Proposed</span>':""}</span><span class="d">${esc(o.d)}</span><span class="cons">${o.pro.map(p=>`<span>${esc(p)}</span>`).join("")}${o.con.map(p=>`<span class="minus">${esc(p)}</span>`).join("")}</span></button>`).join("")}</div>
+          <div class="ans"><div class="row"><b>Your answer:</b> <span>${pick ? (pick==="unsure"?"Not sure":pick+" · "+esc(P.opts[pick].l)) : "not picked yet (the picture shows the proposed one)"}</span></div>
+            <div class="row"><button type="button" id="unsure" aria-pressed="${pick==="unsure"}">Not sure</button></div>
+            <textarea id="note" placeholder="Anything to add? (optional)"></textarea><span class="state" id="st"></span></div>
+          <div class="note"><span><b>${esc(shown)}</b> means:</span>${P.opts[shown].lines.map(l=>`<span>· ${esc(l)}</span>`).join("")}</div>
+        </div>
+      </div>
+      <div class="navrow"><button type="button" id="prev" ${part===KEYS[0]?"disabled":""}>← Previous question</button><button type="button" id="next" class="primary" ${part===KEYS[KEYS.length-1]?"disabled":""}>Next question →</button></div>
+    </div>`;
+  const n = KEYS.filter(k=>answers[k]).length;
+  document.getElementById("go").innerHTML = `<b>When you're done: GO for building?</b><span class="muted" style="font-size:13.5px">${n} of ${KEYS.length} answered. Unanswered questions are built as proposed. GO builds all 34 fixes (the five as you answer), each with a test that fails without it; then a full test pass, then you install.</span>
+    <div class="row"><button type="button" data-go="yes" aria-pressed="${go==="yes"}">GO: build it</button><button type="button" data-go="wait" aria-pressed="${go==="wait"}">Not yet: I have changes</button></div>`;
+  document.getElementById("note").value = notes[part] ?? "";
+  status();
+  document.querySelectorAll("[data-part]").forEach(b=>b.onclick=()=>{ part=b.dataset.part; render(); });
+  document.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{ answers[part]=b.dataset.o; render(); save(); });
+  document.querySelectorAll("[data-from]").forEach(b=>b.onclick=()=>{ PARTS.back.from=b.dataset.from; render(); });
+  document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{ go=b.dataset.go; render(); save(); });
+  document.getElementById("unsure").onclick=()=>{ answers[part]="unsure"; render(); save(); };
+  let t; document.getElementById("note").oninput=e=>{ notes[part]=e.target.value; clearTimeout(t); t=setTimeout(save,800); };
+  document.getElementById("prev").onclick=()=>{ part=KEYS[Math.max(0,KEYS.indexOf(part)-1)]; render(); window.scrollTo({top:0}); };
+  document.getElementById("next").onclick=()=>{ part=KEYS[Math.min(KEYS.length-1,KEYS.indexOf(part)+1)]; render(); window.scrollTo({top:0}); };
+}
+function status(msg){
+  const st = document.getElementById("st"); if (!st) return;
+  if (msg) { st.textContent = msg; return; }
+  const n = KEYS.filter(k=>answers[k]).length;
+  st.innerHTML = !db ? "Can't be saved in this view. Open the page from its link, or type your answers in chat."
+    : pending ? "Saving…" : savedAt ? `<span class="saved">✓ Saved for Claude</span> · ${n} of ${KEYS.length} answered · ${new Date(savedAt).toLocaleTimeString()}` : "Not answered yet.";
+}
+// B28: every save sends all answers; a copy coming back from the server never overwrites a newer click.
+async function save(){
+  if (!db) { status(); return; }
+  const clean = {}; KEYS.forEach(k=>{ if (answers[k]) clean[k]=answers[k]; });
+  const rec = {q:"hunt", answers:clean, notes:{...notes}, go:go||"", at:new Date().toISOString()};
+  pending++; status();
+  try { await db.collection("hunt").doc("hunt").set(rec); savedAt = rec.at; }
+  catch(e){ pending--; status("Not saved ("+(e&&e.code||"error")+"). Type your answers in chat instead."); return; }
+  pending--; status();
+}
+render();
+(async function(){
+  try{ db = await (window.claude && window.claude.use ? window.claude.use("db") : null); }catch(e){ db=null; }
+  status();
+  if (!db) return;
+  db.collection("hunt").onSnapshot(s=>{ (s.docs||[]).forEach(d=>{ const r=typeof d.data==="function"?d.data():d.data;
+    if (!r || r.q!=="hunt" || pending) return;
+    if (savedAt && r.at && r.at < savedAt) return;
+    answers = {...(r.answers||{}), ...answers}; notes = {...(r.notes||{}), ...notes}; go = go || r.go || null; savedAt = r.at; render(); }); }, ()=>{});
+})();
+})();
+</script>

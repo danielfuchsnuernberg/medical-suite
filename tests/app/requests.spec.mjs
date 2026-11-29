@@ -11,7 +11,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 let app, page, dir;
 async function launch(who = "Cara Demo", { keepDir = false } = {}) {
   if (!keepDir || !dir) dir = fs.mkdtempSync(path.join(os.tmpdir(), "md-test-"));
-  app = await electron.launch({ args: [path.join(ROOT, "apps/desktop")], env: { ...process.env, TZ: "Pacific/Port_Moresby", MD_TEST: "1", MD_USER_DATA: dir } });
+  app = await electron.launch({ args: [path.join(ROOT, "apps/desktop"), "-ApplePersistenceIgnoreState", "YES"], env: { ...process.env, TZ: "Pacific/Port_Moresby", MD_TEST: "1", MD_USER_DATA: dir } });
   page = await app.firstWindow();
   await signIn(page, who, "demo", { stay: true });
   await page.waitForSelector(".shell");
@@ -270,7 +270,7 @@ test("B78 (A9) only doctors and nurses change stock: Cara (Manage, Other) sees n
 test("B76 (A7) the real-data trial: its own folder, no DEMO data, a red stripe; guessed rows load marked “to check”; June people load without training", async () => {
   const { makeXlsx } = await import("./xlsx-fixture.mjs");
   const tdir = fs.mkdtempSync(path.join(os.tmpdir(), "md-trial-test-"));
-  app = await electron.launch({ args: [path.join(ROOT, "apps/desktop")], env: { ...process.env, TZ: "Pacific/Port_Moresby", MD_TEST: "1", MD_TRIAL: "1", MD_USER_DATA: tdir } });
+  app = await electron.launch({ args: [path.join(ROOT, "apps/desktop"), "-ApplePersistenceIgnoreState", "YES"], env: { ...process.env, TZ: "Pacific/Port_Moresby", MD_TEST: "1", MD_TRIAL: "1", MD_USER_DATA: tdir } });
   page = await app.firstWindow();
   await expect(page.getByTestId("trial-stripe")).toBeVisible();
   await expect(page.getByTestId("setup")).toBeVisible();                            // no DEMO people: the first-start screen
@@ -307,7 +307,7 @@ test("B76 (A7) the real-data trial: its own folder, no DEMO data, a red stripe; 
   await expect(page.getByTestId("to-check")).toHaveCount(3);
   await page.getByLabel(/Only lines to check/).check();
   await expect(page.locator("table.stock tbody tr[data-line]")).toHaveCount(3);
-  await page.evaluate(async () => { const t = window.__mdTest; const me = t.door.records("person")[0]; await t.accounts.setProfession(me, me.id, "Nurse"); });
+  await page.evaluate(async () => { const t = window.__mdTest; const me = t.door.records("person").find(p => p.name === "Trial Manager"); const other = await t.accounts.addPerson(me, { name: "Second Manager", job: "", level: "Manage" }); await t.accounts.setProfession(other, me.id, "Nurse"); });   // B94: never your own profession
   await page.locator("table.stock .rowlink", { hasText: "Saline" }).click();
   await expect(page.getByTestId("item-page").getByTestId("to-check")).toContainText("two expiry dates");
   await page.getByTestId("item-page").getByRole("button", { name: "Checked" }).click();
@@ -319,7 +319,7 @@ test("B76 (A7) the real-data trial: its own folder, no DEMO data, a red stripe; 
   await page.getByTestId("june-people").getByLabel("Load people from the June app").setInputFiles({ name: "medical-suite.html", mimeType: "text/html", buffer: Buffer.from(html) });
   await expect(page.getByTestId("june-result").locator("li")).toHaveCount(2);
   const ppl = await page.evaluate(() => window.__mdTest.door.records("person").map(p => ({ name: p.name, profession: p.profession ?? null, level: p.level })));
-  expect(ppl).toEqual(expect.arrayContaining([{ name: "Dr. Alex Sample", profession: "Doctor", level: "Work" }, { name: "Bea Demo", profession: "Nurse", level: "Work" }]));
+  expect(ppl).toEqual(expect.arrayContaining([{ name: "Dr Alex Sample", profession: "Doctor", level: "Work" }, { name: "Bea Demo", profession: "Nurse", level: "Work" }]));
   expect(ppl.some(p => /Administrator/.test(p.name))).toBe(false);
   expect(await page.evaluate(() => window.__mdTest.door.records("training").length)).toBe(0);
 });
@@ -329,4 +329,102 @@ test("B76 the normal copy has no trial button and no stripe", async () => {
   await expect(page.getByTestId("trial-stripe")).toHaveCount(0);
   await page.click('.side [data-view="settings"]');
   await expect(page.getByTestId("june-people")).toHaveCount(0);
+});
+
+test("B79 (A10) two Macs, one shared folder: Danny sets up and loads, Dr L. joins from her Mac, her restock shows on Danny's", async () => {
+  const share = fs.mkdtempSync(path.join(os.tmpdir(), "md-share-"));
+  const open = async (dirName) => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), dirName));
+    const a = await electron.launch({ args: [path.join(ROOT, "apps/desktop"), "-ApplePersistenceIgnoreState", "YES"], env: { ...process.env, TZ: "Pacific/Port_Moresby", MD_TEST: "1", MD_TRIAL: "1", MD_USER_DATA: d } });
+    await a.evaluate(({ dialog }, p) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [p] }); }, share);   // the Mac's folder window, answered
+    return { a, p: await a.firstWindow() };
+  };
+  // Danny's Mac
+  const A = await open("md-mac-a-");
+  app = A.a;
+  await A.p.getByLabel("Your name").fill("Danny Example");
+  await A.p.getByLabel("Your job").fill("Pilot");
+  await A.p.getByLabel("New password", { exact: true }).fill("danny-pass-123");
+  await A.p.getByLabel("New password again").fill("danny-pass-123");
+  await A.p.getByRole("button", { name: "Set up and sign in" }).click();
+  await A.p.waitForSelector(".shell");
+  await A.p.click('.side [data-view="settings"]');
+  await A.p.getByTestId("share-pick").click();
+  await expect(A.p.getByTestId("share-folder")).toHaveText(share);
+  const drL = await A.p.evaluate(async () => {
+    const t = window.__mdTest; const me = t.door.records("person")[0];
+    const l = await t.accounts.addPerson(me, { name: "Dr L. Example", job: "Doctor", level: "Manage" });
+    await t.accounts.setProfession(me, l.id, "Doctor");
+    await t.inventory.loadImport(me, { sheets: [{ name: "Bag 1", target: { kind: "new", name: "Bag 1" }, rows: [{ key: "Bag 1#2", sheet: "Bag 1", row: 2, item: "Gauze (example)", itemId: null, unit: "pack", qty: 3, month: "May", lot: "", expiry: null, required: 4, waits: null, blocking: false }] }], load: 1, waiting: 0, newItems: 1, newBags: ["Bag 1"], skipped: 0 }, "bags.xlsx", 0);
+    await t.door.sync();
+    return l.id;
+  });
+  // Dr L.'s Mac: joins the folder from the first-start screen, picks her name, her own password, her medical code
+  const B = await open("md-mac-b-");
+  try {
+    await expect(B.p.getByTestId("join-share")).toBeVisible();
+    await B.p.getByTestId("join-share").getByRole("button", { name: "Pick the shared folder…" }).click();
+    await B.p.getByLabel("You", { exact: true }).selectOption({ label: "Dr L. Example" });
+    await B.p.getByLabel("New password", { exact: true }).fill("drL-pass-123");
+    await B.p.getByLabel("New password again").fill("drL-pass-123");
+    await B.p.getByRole("button", { name: "Set up and sign in" }).click();
+    await B.p.getByLabel("Medical code").fill("PNG-MED-0001");
+    await B.p.getByRole("button", { name: "Save and open" }).click();
+    await B.p.waitForSelector(".shell");
+    await expect(B.p.getByTestId("trial-stripe")).toBeVisible();
+    // Danny's stock is there; Dr L. (Manage, Doctor) restocks it
+    await B.p.click('.side [data-view="where"]');
+    await expect(B.p.locator("table.stock tbody tr[data-line]")).toHaveCount(1);
+    await B.p.locator("button[aria-label^='Restock Gauze (example)']").click();
+    await B.p.getByLabel("How many to add").fill("5");
+    await B.p.keyboard.press("Enter");
+    await expect.poll(() => B.p.evaluate(() => window.__mdTest.door.records("line")[0].qty)).toBe(8);
+    await B.p.evaluate(() => window.__mdTest.door.sync());
+    // Danny's Mac reads it
+    await A.p.evaluate(() => window.__mdTest.door.sync());
+    await expect.poll(() => A.p.evaluate(() => window.__mdTest.door.records("line")[0].qty)).toBe(8);
+    await A.p.click('.side [data-view="settings"]');
+    await expect(A.p.getByTestId("share-others")).toContainText("changes, latest");   // B263 (round 5): plain words, computers by name
+    await A.p.click(".logo");                                                           // Q47 = B: Danny's Home tells him
+    await expect(A.p.getByTestId("home-new-computer")).toContainText("Dr L. Example set up a new computer");
+    // the folder: one file per Mac, no passwords in it
+    const files = fs.readdirSync(share).sort();
+    expect(files).toHaveLength(2);
+    expect(files.every(f => /^mac-[0-9a-f]{10}\.changes$/.test(f))).toBe(true);
+    const all = files.map(f => fs.readFileSync(path.join(share, f), "utf8")).join("");
+    expect(all).not.toMatch(/danny-pass-123|drL-pass-123/);
+    expect(all).toContain(drL);
+  } finally { await B.a.close(); }
+});
+
+test("B79 (A10, Q3 = B) one program, a DEMO / real switch: asks first, restarts into the other side, remembered", async () => {
+  const appData = fs.mkdtempSync(path.join(os.tmpdir(), "md-appdata-"));
+  const start = async () => { app = await electron.launch({ args: [path.join(ROOT, "apps/desktop"), "-ApplePersistenceIgnoreState", "YES"], env: { ...process.env, MD_TEST: "1", MD_APPDATA: appData, MD_USER_DATA: "", MD_TRIAL: "" } }); page = await app.firstWindow(); };
+  await start();
+  await expect(page.getByTestId("signin")).toBeVisible();                           // the DEMO side: DEMO people to sign in with
+  await expect(page.getByTestId("trial-stripe")).toHaveCount(0);
+  const sw = page.getByTestId("mode-switch");
+  await expect(sw).toContainText("DEMO data");
+  await sw.getByRole("button", { name: "Use real data…" }).click();
+  await expect(sw).toContainText("Switch to real data? The program restarts");
+  await sw.getByRole("button", { name: "Cancel" }).click();                          // nothing happens without the second click
+  await sw.getByRole("button", { name: "Use real data…" }).click();
+  const closed = new Promise(r => app.once("close", r));
+  await sw.getByRole("button", { name: "Switch to real data" }).click();
+  await closed; app = null;
+  const modeFile = [path.join(appData, "@md", "desktop", "mode.json"), path.join(appData, "REACH Medical Suite", "mode.json")].find(p => fs.existsSync(p));   // from source / installed
+  expect(JSON.parse(fs.readFileSync(modeFile, "utf8")).mode).toBe("real");
+  // started again: the real side (no DEMO, red stripe, its own folder next to the DEMO one)
+  await start();
+  await expect(page.getByTestId("setup")).toBeVisible();
+  await expect(page.getByTestId("trial-stripe")).toBeVisible();
+  await expect(page).toHaveTitle(/– real trial$/);
+  expect(fs.existsSync(path.join(appData, "REACH Medical Suite – real trial"))).toBe(true);
+  const back = new Promise(r => app.once("close", r));
+  await page.getByTestId("mode-switch").getByRole("button", { name: "Use DEMO data…" }).click();
+  await page.getByTestId("mode-switch").getByRole("button", { name: "Switch to DEMO" }).click();
+  await back; app = null;
+  await start();
+  await expect(page.getByTestId("signin")).toBeVisible();
+  await expect(page.getByTestId("trial-stripe")).toHaveCount(0);
 });

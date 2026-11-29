@@ -1,21 +1,40 @@
 import { useEffect, useState } from "react";
-import { readXlsx, checkStockList, problemsText, planImport, rowKey, juneStaff } from "@md/core";
+import { readXlsx, checkStockList, problemsText, planImport, rowKey, juneStaff, XlsxError, XLSX_LIMITS, findDuplicates, formatCalendarDate, formatTimeIn, todayIn } from "@md/core";
 import Icon from "../components/Icon.jsx";
 import Dialog from "../components/Dialog.jsx";
+import { dupText } from "../state/words.js";
 
 // F13 — Settings › Backup and import (June J11). Manage level only (F13.8); the store checks that again.
 // Backups: export a file, the daily backups on this computer, restore from either with a preview and a tick (B15, B2).
 // Stock lists: an Excel file is checked first, problems listed (B6); loading it waits for Q26 (how the sheets are read).
 
+// B221: the file's content as a hash, so the same list is never loaded twice (also when renamed)
+async function contentHash(bytes) {
+  try { return [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map(b => b.toString(16).padStart(2, "0")).join(""); } catch { return null; }
+}
+
+// B282: a moment on screen in the base's time and the country's date style (never UTC, never the Mac's own zone)
+const baseMoment = (at, timeZone, dateStyle) => { const t = Number(at); if (!Number.isFinite(t) || !t) return ""; const z = timeZone || Intl.DateTimeFormat().resolvedOptions().timeZone; return `${formatCalendarDate(todayIn(z, t), dateStyle === "short" ? "short" : "long")}, ${formatTimeIn(t, z)}`; };
+
+// B319: a backup file named the way people read it ("2026-11-29 · before a restore at 05:06"), never the raw .json name
+export const backupLabel = (name) => /^medical-suite-backup-\d{4}-\d{2}-\d{2}/.test(String(name)) ? String(name).replace(/^medical-suite-backup-/, "").replace(/\.json$/, "").replace("-before-restore-", " · before a restore at ").replace(/ at (\d\d)(\d\d)(\d\d)(-\d+)?$/, (_m, h, mi, _s, n) => ` at ${h}:${mi}${n ? ` (${n.slice(1)})` : ""}`) : String(name);
+// B319: a size in plain words: "under 1 KB", never "0 KB"
+export const sizeWords = (bytes) => { const n = Number(bytes) || 0; return n < 1024 ? "under 1 KB" : n < 1048576 ? `${Math.round(n / 1024).toLocaleString("en")} KB` : `${(n / 1048576).toLocaleString("en", { maximumFractionDigits: 1 })} MB`; };
+// B315: the store's refusal of a backup without stock never says "all 0 stock lines" (there is nothing it could delete)
+const plainRefusal = (why) => String(why ?? "").replace(/ Restoring it would delete all 0 stock lines, the stock takes and the register\./, "");
 const ROWS = [["people", "People"], ["items", "Items"], ["lines", "Stock lines"], ["register", "Controlled-drug register lines"], ["stockTakes", "Stock takes"], ["messages", "Activity log entries"]];
 
-export default function BackupImport({ me, store, tick, toast, door, inventory, accounts }) {
+export default function BackupImport({ me, store, tick, toast, door, inventory, accounts, timeZone, dateStyle }) {
   const trial = !!(window.md && window.md.trial);
   const [people, setPeople] = useState(null);       // B76: what loading the June people did
   // B76 (A7, Q42 = A): the real-data trial only. Names, jobs and emails from the archived June app; professions from the job.
   const loadJune = async (file) => {
     setWhy(""); setPeople(null);
-    const found = juneStaff(await file.text());
+    // B160: a file that is too big, or that can't be read, gives a plain message, never a crash or a frozen screen
+    if (file.size > 20_000_000) { setWhy("That file is too big to be the June app (more than 20 MB). Nothing was added."); return; }
+    let found;
+    try { found = juneStaff(await file.text()); }
+    catch { setWhy("That file can't be read as the June app. Nothing was added."); return; }
     if (!found.length) { setWhy("That isn't the June app: no people found in it. Nothing was added."); return; }
     const out = [];
     for (const p of found) {
@@ -41,19 +60,25 @@ export default function BackupImport({ me, store, tick, toast, door, inventory, 
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
   const exportNow = () => { setWhy(""); try { const f = store.exportFile(me); download(f.name, f.text, "application/json"); toast(`Backup saved: ${f.name}`, "success"); } catch (e) { setWhy(e.message); } };
+  // B131: a restore that can't happen (sharing is on, or not Manage level) is refused before the "Restore?" box opens
+  const refusedUpFront = () => { const no = store.restoreProblem(me); if (no) { setPreview(null); setWhy(no); return true; } return false; };
   const openFile = async (file) => {
     setWhy("");
+    if (refusedUpFront()) return;
     const text = await file.text();
     setPreview({ label: file.name, text, check: store.check(me, text) });
   };
   const openSaved = async (name) => {
     setWhy("");
+    if (refusedUpFront()) return;
     try { setPreview({ label: name, text: null, name, check: await store.readSaved(me, name) }); } catch (e) { setWhy(e.message); }
   };
   const checkList = async (file) => {
     setWhy("");
-    try { setList({ file: file.name, checked: checkStockList(await readXlsx(new Uint8Array(await file.arrayBuffer())), { trial: !!(window.md && window.md.trial) }) }); }
-    catch (e) { setWhy(String(e.message || e)); }
+    // B159: a file over the limit is refused before it is read; any reading problem shows the reader's plain message
+    if (file.size > XLSX_LIMITS.fileBytes) { setWhy(`This Excel file is too big to read here (more than ${XLSX_LIMITS.fileBytes / 1_000_000} MB). Split it into smaller files.`); return; }
+    try { const bytes = new Uint8Array(await file.arrayBuffer()); const hash = await contentHash(bytes); setList({ file: file.name, hash, checked: checkStockList(await readXlsx(bytes), { trial: !!(window.md && window.md.trial) }) }); }
+    catch (e) { setWhy(e instanceof XlsxError ? e.message : "This Excel file can't be read: it is damaged or has something in it that isn't allowed. Open it in Excel, save it again as .xlsx, and try once more."); }
   };
 
   return (
@@ -70,21 +95,24 @@ export default function BackupImport({ me, store, tick, toast, door, inventory, 
         {people ? <ul data-testid="june-result">{people.map((p, i) => <li key={i}><b>{p.name}</b>: {p.ok}</li>)}</ul> : null}
       </div> : null}
       {why ? <div className="form-err" role="alert" data-testid="refusal">{why}</div> : null}
+      {(() => { // B221: after computers that were apart meet, things made twice are listed to check (nothing is merged by itself)
+        const dups = door ? findDuplicates({ location: door.records("location"), item: door.records("item"), person: door.records("person"), event: door.records("event") }).map(d => ({ ...d, text: dupText(door, d) })) : [];   // B316
+        return dups.length ? <div className="lp-out" data-testid="duplicates"><b>To check: made twice? ({dups.length})</b><ul>{dups.map((d, i) => <li key={i} data-kind={d.kind}>{d.text}</li>)}</ul></div> : null; })()}
       <div className="bk-saved">
         <b>Backups on this computer</b>
-        <span className="muted small">One a day, the last 30 kept, plus a copy before every restore. The server's nightly backups come with the server (REACH SD2).</span>
+        <span className="muted small">One a day, the last 30 kept, plus a copy before every restore. Once the shared server exists, it keeps nightly backups too.</span>
         {saved.length ? (
           <ul className="entries" data-testid="saved-backups">
             {saved.map(f => (
-              <li key={f.name} data-backup={f.name}><span className="en"><span>{f.name.replace(/^medical-suite-backup-/, "").replace(/\.json$/, "").replace("-before-restore-", " · before a restore at ").replace(/ at (\d\d)(\d\d)(\d\d)$/, " at $1:$2")}</span><small>{Math.round(f.size / 1024)} KB</small></span>
+              <li key={f.name} data-backup={f.name}><span className="en"><span>{backupLabel(f.name)}</span><small>{f.writtenAt ? `written ${baseMoment(f.writtenAt, timeZone, dateStyle)} · ` : ""}{sizeWords(f.size)}</small></span>
                 <button type="button" className="btn small" onClick={() => openSaved(f.name)}>Restore…</button></li>
             ))}
           </ul>
         ) : <span className="muted small">None yet.</span>}
       </div>
-      {preview ? <RestoreDialog me={me} store={store} preview={preview} close={() => setPreview(null)} done={(r) => { setPreview(null); refresh(); toast(`Restored. A copy of what was there before is kept: ${r.safety}`, "success"); }} /> : null}
+      {preview ? <RestoreDialog me={me} store={store} preview={preview} close={() => setPreview(null)} done={(r) => { setPreview(null); refresh(); toast(`Restored. A copy of what was there before is kept in the backups list: ${backupLabel(r.safety)}.`, "success"); }} /> : null}
       {list && !list.load ? <ListCheck list={list} close={() => setList(null)} toast={toast} prepare={() => setList(l => ({ ...l, load: true }))} /> : null}
-      {list?.load ? <LoadPreview list={list} door={door} me={me} inventory={inventory} close={() => setList(null)} done={(r) => { setList(null); toast(`Loaded ${r.loaded} ${r.loaded === 1 ? "line" : "lines"}${r.newBags ? `, ${r.newBags} new ${r.newBags === 1 ? "bag" : "bags"}` : ""}. ${r.waiting ? `${r.waiting} wait for the Head Doctor under Controlled drugs.` : ""}`, "success"); }} /> : null}
+      {list?.load ? <LoadPreview list={list} door={door} me={me} inventory={inventory} timeZone={timeZone} dateStyle={dateStyle} close={() => setList(null)} done={(r) => { setList(null); toast(`Loaded ${r.loaded} ${r.loaded === 1 ? "line" : "lines"}${r.newBags ? `, ${r.newBags} new ${r.newBags === 1 ? "bag" : "bags"}` : ""}. ${r.waiting ? `${r.waiting} wait for the Head Doctor under Controlled drugs.` : ""}`, "success"); }} /> : null}
     </section>
   );
 }
@@ -94,6 +122,16 @@ function RestoreDialog({ me, store, preview, close, done }) {
   const [why, setWhy] = useState("");
   const c = preview.check;
   const now = store.current();
+  // B222: "after" is what the restore would really do (worked out on a copy of this computer's data), never the backup's own
+  // counts: people stay as they are now and nothing is deleted
+  const [dry, setDry] = useState(null);
+  useEffect(() => {
+    let on = true;
+    if (!c.ok || typeof store.restorePreview !== "function") return undefined;
+    (async () => { try { const text = preview.text ?? await window.md.backups.read(preview.name); const p = await store.restorePreview(me, text); if (on) setDry(p); } catch (e) { if (on) setDry({ ok: false, why: String(e.message || e) }); } })();
+    return () => { on = false; };
+  }, [preview]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const after = dry && dry.ok ? dry.after : null;
   const restore = async () => {
     setWhy("");
     try { const text = preview.text ?? await window.md.backups.read(preview.name); done(await store.restore(me, text, tick)); }
@@ -101,22 +139,24 @@ function RestoreDialog({ me, store, preview, close, done }) {
   };
   if (!c.ok) return (
     <Dialog title="Restore refused" onClose={close} testid="restore" footer={<button type="button" className="btn primary" onClick={close}>OK</button>}>
-      <p className="muted">{preview.label}</p>
-      <div className="form-err" data-testid="restore-refused">{c.why}</div>
+      <p className="muted">{backupLabel(preview.label)}</p>
+      <div className="form-err" data-testid="restore-refused">{plainRefusal(c.why)}</div>
     </Dialog>
   );
   return (
     <Dialog title="Restore this backup?" onClose={close} testid="restore" footer={<><button type="button" className="btn" onClick={close}>Cancel</button><button type="button" className="btn primary danger-fill" disabled={!tick} onClick={restore}>Restore</button></>}>
-      <p className="muted">{preview.label}{c.exportedAt ? ` · made ${store.madeAt(c.exportedAt)} (base time)` : ""}</p>
+      <p className="muted">{backupLabel(preview.label)}{c.exportedAt ? ` · made ${store.madeAt(c.exportedAt)} (base time)` : ""}</p>
       <table className="table nowafter" data-testid="now-after">
         <thead><tr><th></th><th className="n">Now</th><th className="n">After the restore</th></tr></thead>
         <tbody>
-          {ROWS.map(([k, l]) => <tr key={k} data-row={k} className={now[k] !== c.summary[k] ? "diff" : ""}><td>{l}</td><td className="n">{now[k]}</td><td className="n">{c.summary[k]}</td></tr>)}
-          <tr data-row="baseName"><td>Base</td><td className="n">{now.baseName ?? "—"}</td><td className="n">{c.summary.baseName ?? "—"}</td></tr>
+          {ROWS.map(([k, l]) => <tr key={k} data-row={k} className={after && now[k] !== after[k] ? "diff" : ""}><td>{l}</td><td className="n">{now[k]}</td><td className="n">{after ? after[k] : "…"}</td></tr>)}
+          <tr data-row="baseName"><td>Base</td><td className="n">{now.baseName ?? "—"}</td><td className="n">{after ? after.baseName ?? "—" : "…"}</td></tr>
         </tbody>
       </table>
-      <label className="check"><input type="checkbox" checked={tick} onChange={e => setTick(e.target.checked)} /><span>I understand: everything on this computer is replaced by this backup. A copy of today is saved first.</span></label>
-      {why ? <div className="form-err" role="alert" data-testid="refusal">{why}</div> : null}
+      {dry && dry.ok ? <div className="muted small" data-testid="restore-what">{dry.changes.length ? <><b>{dry.records} {dry.records === 1 ? "record" : "records"} set back:</b><ul>{dry.changes.slice(0, 12).map(x => <li key={x.recordType + x.recordId}>{x.what} {x.name}</li>)}{dry.changes.length > 12 ? <li>and {dry.changes.length - 12} more</li> : null}</ul></> : "Nothing would change: this computer already matches the backup."}</div>
+        : dry ? <div className="form-err" data-testid="restore-what">{plainRefusal(dry.why)}</div> : <p className="muted small" data-testid="restore-what">Working out what the restore would change…</p>}
+      <label className="check"><input type="checkbox" checked={tick} onChange={e => setTick(e.target.checked)} /><span>I understand: every record is set back to how it was in this backup, with new changes. Nothing is deleted: the Activity log keeps every entry, and a copy of today is saved first.</span></label>
+      {why ? <div className="form-err" role="alert" data-testid="refusal">{plainRefusal(why)}</div> : null}
     </Dialog>
   );
 }
@@ -129,9 +169,10 @@ function ListCheck({ list, close, toast, prepare }) {
   };
   return (
     <Dialog title={`Stock list: ${list.file}`} onClose={close} testid="list-check" footer={<><button type="button" className="btn" onClick={copy}>Copy the list for the medics</button>
-      {c.blocking ? <button type="button" className="btn primary" onClick={close}>Close</button> : <><button type="button" className="btn" onClick={close}>Close</button><button type="button" className="btn primary" onClick={prepare}>Prepare loading…</button></>}</>}>
+      {c.blocking || c.nothing ? <button type="button" className="btn primary" onClick={close}>Close</button> : <><button type="button" className="btn" onClick={close}>Close</button><button type="button" className="btn primary" onClick={prepare}>Prepare loading…</button></>}</>}>
       <p data-testid="list-summary"><b>{c.rows}</b> rows in {c.sheets.filter(s => s.rows.length).length} {c.sheets.filter(s => s.rows.length).length === 1 ? "sheet" : "sheets"} · <b className="danger">{c.blocking}</b> must be fixed in the spreadsheet · {c.notes} with notes only</p>
-      <p className="muted small" data-testid="list-next">Nothing has been loaded. {c.blocking ? `Loading is possible once the ${c.blocking} “must fix” ${c.blocking === 1 ? "row is" : "rows are"} corrected in the medics' spreadsheet and the file is checked again, so the file stays the true list.` : "No row has to be fixed: the next step shows exactly what would be loaded, before anything is."}</p>
+      {c.nothing ? <div className="form-err" data-testid="list-nothing">{c.nothing}. Check that each sheet has a header row naming the item column (for example “Item”, “Consumables” or “Medication”), then check the file again.</div> : null}
+      <p className="muted small" data-testid="list-next">Nothing has been loaded. {c.nothing ? "" : c.blocking ? `Loading is possible once the ${c.blocking} “must fix” ${c.blocking === 1 ? "row is" : "rows are"} corrected in the medics' spreadsheet and the file is checked again, so the file stays the true list.` : "No row has to be fixed: the next step shows exactly what would be loaded, before anything is."}</p>
       <div className="listcheck">
         {c.sheets.map(s => (
           <div key={s.name} className="lc-sheet" data-sheet={s.name}>
@@ -152,7 +193,7 @@ function ListCheck({ list, close, toast, prepare }) {
 }
 
 // F13.6 — what would be loaded, before anything is (Q26 = A, A, A; Head Doctor page part 6 = A). One save; Manage only.
-function LoadPreview({ list, door, me, inventory, close, done }) {
+function LoadPreview({ list, door, me, inventory, close, done, timeZone, dateStyle }) {
   const places = door.records("location").filter(l => l.state === "Active").map(l => ({ id: l.id, name: String(l.name), kind: l.kind, state: l.state }))
     .sort((a, b) => (a.kind === "store" ? 0 : 1) - (b.kind === "store" ? 0 : 1) || a.name.localeCompare(b.name));
   const items = door.records("item").map(i => ({ id: i.id, name: String(i.name), unit: i.unit, controlled: i.controlled, state: i.state }));
@@ -162,9 +203,10 @@ function LoadPreview({ list, door, me, inventory, close, done }) {
   const plan = planImport(list.checked, list.file, places, items, { targets, suggested });
   const pick = (sheet, v) => setTargets(t => ({ ...t, [sheet]: v === "skip" ? { kind: "skip" } : v === "new" ? { kind: "new", name: sheet.trim().replace(/\s+/g, " ") } : { kind: "place", id: v } }));
   const toggle = (key) => setSuggested(s => { const n = new Set(s); n.has(key) ? n.delete(key) : n.add(key); return n; });
-  const load = async () => { setWhy(""); try { done(await inventory.loadImport(me, plan, list.file, list.checked.blocking)); } catch (e) { setWhy(String(e.message || e)); } };
+  const load = async () => { setWhy(""); try { done(await inventory.loadImport(me, plan, list.file, list.checked.blocking, { hash: list.hash || undefined })); } catch (e) { setWhy(String(e.message || e)); } };
+  const before = list.hash && inventory.loadedBefore ? inventory.loadedBefore(list.hash) : null;   // B221
   return (
-    <Dialog title={`Load: ${list.file}`} onClose={close} testid="load-preview" footer={<><button type="button" className="btn" onClick={close}>Cancel</button><button type="button" className="btn primary" onClick={load}>Load {plan.load} {plan.load === 1 ? "line" : "lines"}</button></>}>
+    <Dialog title={`Load: ${list.file}`} onClose={close} testid="load-preview" footer={<><button type="button" className="btn" onClick={close}>Cancel</button><button type="button" className="btn primary" onClick={load} disabled={!!(plan.samePlace || plan.nameTaken || before || (!plan.load && !plan.waiting))} data-testid="load-go">Load {plan.load} {plan.load === 1 ? "line" : "lines"}</button></>}>
       <p data-testid="load-summary"><b>{plan.load}</b> {plan.load === 1 ? "line loads" : "lines load"} now · <b>{plan.waiting}</b> {plan.waiting === 1 ? "waits" : "wait"} for the Head Doctor · {plan.newItems} new {plan.newItems === 1 ? "item" : "items"}{plan.newBags.length ? ` · new ${plan.newBags.length === 1 ? "bag" : "bags"}: ${plan.newBags.join(", ")}` : ""}{plan.skipped ? ` · ${plan.skipped} skipped` : ""}</p>
       <p className="muted small">For each row the newest month with a number is loaded. A line already there (same item, place, lot and expiry) gets this number as a count. Tick a row if it is a controlled drug: it then waits for the Head Doctor, who confirms it with a witness. Controlled drugs never come in as ordinary stock.</p>
       <div className="listcheck">
@@ -181,7 +223,9 @@ function LoadPreview({ list, door, me, inventory, close, done }) {
                 {s.rows.map(r => (
                   <tr key={r.key} data-row={r.row} className={r.waits ? "waits" : ""}>
                     <td className="n nowrap">row {r.row}</td>
-                    <td><b>{r.item}</b>{r.itemId ? null : <span className="badge b-accent nodot">new item</span>}</td>
+                    <td><b>{r.item}</b>{r.itemId ? null : <span className="badge b-accent nodot">new item</span>}
+                      {r.check ? <div className="lp-check" data-testid="lp-check"><span className="badge b-warning nodot">To check</span> {r.check}</div> : null}
+                      {r.near ? <div className="lp-check" data-testid="lp-near"><span className="badge b-warning nodot">To check</span> {r.near}</div> : null}</td>
                     <td className="n nowrap" data-testid="lp-qty">{r.qty}{r.unit ? ` ${r.unit}` : ""} <span className="muted">{r.month ? `(${r.month})` : "(no count)"}</span></td>
                     <td className="muted">{[r.lot && `lot ${r.lot}`, r.expiry && `exp ${r.expiry}`, r.required !== null && `required ${r.required}`].filter(Boolean).join(" · ")}</td>
                     <td>{r.waits === "controlled" ? <span className="badge b-warning nodot">controlled drug: waits for the Head Doctor</span>
@@ -190,9 +234,13 @@ function LoadPreview({ list, door, me, inventory, close, done }) {
                 ))}
               </tbody></table>
             )}
+            {(() => { const out = (list.checked.sheets.find(x => x.name === s.name)?.rows ?? []).filter(r => r.skip && r.joined === undefined); return out.length && s.target.kind !== "skip" ? <div className="lp-out" data-testid="lp-left-out"><b>Left out ({out.length}):</b> {out.map(r => `row ${r.row} ${r.tidied}: ${(r.check ?? []).join("; ")}`).join(" · ")}</div> : null; })()}
           </div>
         ))}
       </div>
+      {plan.samePlace ? <div className="form-err" data-testid="same-place">{plan.samePlace.join(" and ")} go to the same place: pick another place for one of them, or skip it.</div> : null}
+      {before ? <div className="form-err" data-testid="loaded-before">This file (the same content) was already loaded{before.file && before.file !== list.file ? ` as “${before.file}”` : ""}{before.at ? ` on ${typeof inventory.baseDate === "function" ? inventory.baseDate(Number(before.at)) : baseMoment(before.at, timeZone, dateStyle)}` : ""}{before.who ? ` by ${before.who}` : ""}. Loading it again would make its new bags and items twice.</div> : null}
+      {plan.nameTaken ? <div className="form-err" data-testid="name-taken">{plan.nameTaken.join(", ")}: there is already a place with {plan.nameTaken.length === 1 ? "this name" : "these names"}. Pick that place, or skip the sheet.</div> : null}
       {why ? <div className="form-err" role="alert" data-testid="refusal">{why}</div> : null}
     </Dialog>
   );

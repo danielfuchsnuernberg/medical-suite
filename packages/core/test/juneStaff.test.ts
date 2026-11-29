@@ -13,7 +13,7 @@ describe("B76 June people", () => {
   it("names with title, jobs, emails; the placeholder left out; no training or departments", () => {
     const ppl = juneStaff(html);
     expect(ppl).toEqual([
-      { juneId: "PR-1", name: "Dr. Alex Sample", job: "Physician", email: "alex@example.org", profession: "Doctor" },
+      { juneId: "PR-1", name: "Dr Alex Sample", job: "Physician", email: "alex@example.org", profession: "Doctor" },
       { juneId: "PR-2", name: "Bea O'Test", job: "Midwife", email: "bea@example.org", profession: "Nurse" },
       { juneId: "PR-4", name: "Cy Example", job: "Driver", email: "", profession: "Other" },
     ]);

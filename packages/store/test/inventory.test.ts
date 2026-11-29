@@ -186,12 +186,12 @@ describe("count stock (F10)", () => {
     const { door, inv, b } = await open();
     const before = (await b.load()).changes.length;
     const r = await inv.saveCounts(anna(door), { "demo-s1": "11", "demo-s2": "", "demo-s3": "  ", "demo-s4": "0" });
-    expect(r).toEqual({ changed: 1, same: 1 });                                      // Gauze 12 → 11; IV cannula 0 = 0
+    expect(r).toEqual({ changed: 1, same: 1, saved: 2, skipped: [] });               // Gauze 12 → 11; IV cannula 0 = 0 (B312: saved, skipped added)
     expect(line(door, "demo-s1").qty).toBe(11);
     expect(line(door, "demo-s2").qty).toBe(4);                                     // empty: not set to 0
     expect(line(door, "demo-s3").qty).toBe(2);
     expect((await b.load()).changes.length).toBe(before + 2);
-    expect(await inv.saveCounts(anna(door), { "demo-s1": "" })).toEqual({ changed: 0, same: 0 });
+    expect(await inv.saveCounts(anna(door), { "demo-s1": "" })).toEqual({ changed: 0, same: 0, saved: 0, skipped: [] });
   });
   it("F10.3 a count that isn't a whole number of 0 or more blocks the whole save", async () => {
     const { door, inv, b } = await open();

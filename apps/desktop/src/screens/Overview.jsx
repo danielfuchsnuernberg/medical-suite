@@ -57,7 +57,7 @@ export default function Overview({ inv, today, dateStyle, open, openItem, openIt
               <li key={l.id}>
                 <button type="button" className="srow" data-line={l.id} onClick={() => openItem(l.itemId)}>
                   <span className="ti"><span className="t">{String(items.get(l.itemId)?.name ?? "?")}</span><span className="d">{String(locations.find(x => x.id === l.locationId)?.name ?? "?")} · {Number(l.qty)} {String(items.get(l.itemId)?.unit ?? "")}</span></span>
-                  <ExpiryBadge expiry={l.expiry} today={today} dateStyle={dateStyle} />
+                  <ExpiryBadge expiry={l.expiry} bad={l.expiryBad} today={today} dateStyle={dateStyle} />
                 </button>
               </li>
             ))}

@@ -22,6 +22,7 @@ export function installSaveGuard(door) {
   document.addEventListener("click", (e) => {
     const btn = e.target instanceof Element ? e.target.closest(SAVE) : null;
     if (!btn || btn.disabled) return;
+    if (btn.dataset.enter === "1") { delete btn.dataset.enter; return; }   // B318: the click an Enter press made (its keydown locked it already)
     if (btn.dataset.saving) { e.preventDefault(); e.stopImmediatePropagation(); return; }
     lock(btn);
   }, true);

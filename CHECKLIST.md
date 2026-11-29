@@ -1,5 +1,17 @@
 # CHECKLIST — REACH Medical Suite
-**Now:** Workflow B · A9 and A7 built, tested, committed (28 Nov) · waiting for Danny: start the trial (~/Applications › REACH Medical Suite – real trial), set yourself up, load the two files and the June people; set Professions in your own older copy; the A8 review; his B60 steps; the server (REACH SD2)
+**Now:** Workflow B · break-and-fix (SECURITY.md): round 7 fixed (693 unit + 248 program tests) · waiting for Danny: commit checkpoint?; Q67–Q76 (round pages 4, 5, 6); GitHub private; don't install yet
+
+### STEP 6 — Hostile round 2: wait for approval (Workflow B, 28 Nov 2026)
+**Goal:** Danny answers Q51–Q55 and says GO before any of B116–B148 is fixed.
+**Checklist:**
+- [x] ~180 scenarios run by five testers; every finding reproduced (B148 flaky)
+- [x] Written into BUGS.md › Hostile round 2
+- [x] Findings page with a proposed fix per bug and five illustrated questions
+- [ ] Danny's answers and GO
+**Tests for this stage:**
+- [x] Page opens without errors; each answer changes the picture (checked in the browser)
+**Status:** 🟡 IN PROGRESS
+**Open questions:** Q51–Q55
 
 ### STEP 6 — Requests A1–A8: wait for approval (Workflow B, 28 Nov 2026)
 **Goal:** Danny answers the questions on A1–A7, reviews the A8 plan, and says GO before anything is built.
@@ -31,6 +43,32 @@
 - [x] Files: BUGS, CHANGELOG, DECISIONS, HANDOVER, reach-notes (F53) ✅
 **Not in this step:** A7 real-data trial (waits for round 2: Q42, and A9 comes first), A9 restock rights (waits for round-2 answers and GO), A8 (Danny's review).
 **Status:** 🟢 DONE (28 Nov 2026), committed on Danny's word
+
+### STEP 7–10 — Hostile pass before installing (Workflow B, 28 Nov 2026)
+**Goal:** find and close holes before real data and sharing (Danny's request).
+**Checklist:**
+- [x] Five independent testers, ~140 scenarios; every finding reproduced by me (34 bugs, B81–B114)
+- [x] Shown with fixes and five questions; Danny's answers (Q46 A, Q47 B, Q48 A, Q49 A, Q50 A) and GO
+- [x] All 34 fixed, plus B115 found while fixing
+- [x] Conformance: every trial action passes the new rules with zero refusals; a joining Mac gets identical records (unit)
+- [x] 35 fixes each undone on their own made a test fail (29 unit, 6 program)
+- [x] Full pass: 249 unit, 126 program; installers 0.2.0 rebuilt, their own test passes (no Developer Tools)
+- [x] Guide updated (version 4)
+- [ ] Danny installs and sets up; Dr L. joins
+**Status:** 🟢 DONE (28 Nov 2026), not committed
+
+### STEP 7–10 — A10 the trial on two Macs (Workflow B, 28 Nov 2026)
+**Goal:** Danny's Mac and Dr L.'s Mac run the real-data trial next to the real inventory system, kept the same through a shared iCloud folder.
+**Checklist:**
+- [x] Shared-folder sync: own file per Mac, reads all, half-synced lines wait, passwords never there. ✅ unit folderTransport ×3
+- [x] Settings › Sharing (pick, stop, other Macs' last changes) and joining from the first-start screen. ✅ program B79 (two copies, one folder)
+- [x] DEMO / real switch on the sign-in screen and in Settings: asks, restarts, remembered. ✅ program B79 switch; the built app restarted itself into each side (tried by hand-driven test, switch set back to DEMO)
+- [x] Installers 0.2.0 (Apple chip, Intel); the built app's own test passes. ✅ b60
+- [x] Guide for both Macs. ✅ https://claude.ai/artifact/KmxewCatv5nryVCoFRzmdp
+- [x] B80 found and fixed (changes in the same millisecond). ✅ unit B80
+- [x] Full pass: 201 unit, 118 program; no real names in project files (her first name replaced by “Dr L.”)
+- [ ] Danny installs and sets up; Dr L. joins (their steps)
+**Status:** 🟢 built and tested (28 Nov 2026), not committed
 
 ### STEP 7–10 — A9 restock rights and A7 real-data trial (Workflow B, 28 Nov 2026)
 **Goal:** build round 2 as answered (Q42–Q45) and the trial approved in round 1 (Q33, Q34).

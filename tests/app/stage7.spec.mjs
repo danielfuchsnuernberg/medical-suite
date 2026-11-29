@@ -10,7 +10,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 let app, page;
 async function launch(who) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "md-test-"));
-  app = await electron.launch({ args: [path.join(ROOT, "apps/desktop")], env: { ...process.env, TZ: "UTC", MD_TEST: "1", MD_USER_DATA: dir } });
+  app = await electron.launch({ args: [path.join(ROOT, "apps/desktop"), "-ApplePersistenceIgnoreState", "YES"], env: { ...process.env, TZ: "UTC", MD_TEST: "1", MD_USER_DATA: dir } });
   page = await app.firstWindow();
   await page.clock.install({ time: new Date(Date.UTC(2026, 10, 27, 20, 0)) });
   await page.reload();
@@ -66,7 +66,7 @@ test("B51 on a phone every part of a register line is visible, with its label", 
   await page.getByRole("button", { name: "Open the menu" }).click();
   await page.click('.side [data-view="cd"]');
   const cells = await page.evaluate(() => [...document.querySelectorAll('table.ledger tr[data-cd="demo-cd1"] td[data-label]')].map(td => { const b = td.getBoundingClientRect(); return { label: td.dataset.label, inside: b.left >= 0 && b.right <= innerWidth + 1 && b.width > 0 }; }));
-  expect(cells.length).toBe(8);
+  expect(cells.length).toBe(11);   // B257 (round 5): Place, Lot and Expiry columns added
   expect(cells.filter(c => !c.inside).map(c => c.label)).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
   await expect(page.locator(".shell.drawer")).toHaveCount(0); await page.waitForTimeout(400);   // the menu has slid away

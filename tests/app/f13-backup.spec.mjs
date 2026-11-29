@@ -13,7 +13,7 @@ let app, page, dir;
 
 async function launch({ who = "Cara Demo", fresh = true, empty = false } = {}) {
   if (fresh || !dir) dir = fs.mkdtempSync(path.join(os.tmpdir(), "md-test-"));
-  app = await electron.launch({ args: [path.join(ROOT, "apps/desktop")], env: { ...process.env, TZ: "Pacific/Port_Moresby", MD_TEST: "1", MD_USER_DATA: dir, ...(empty ? { MD_TEST_EMPTY: "1" } : {}) } });
+  app = await electron.launch({ args: [path.join(ROOT, "apps/desktop"), "-ApplePersistenceIgnoreState", "YES"], env: { ...process.env, TZ: "Pacific/Port_Moresby", MD_TEST: "1", MD_USER_DATA: dir, ...(empty ? { MD_TEST_EMPTY: "1" } : {}) } });
   page = await app.firstWindow();
   if (empty) return;
   await signIn(page, who);
@@ -38,11 +38,13 @@ test("F13.1 a backup every day (the last 30 kept); on this computer until the se
   const today = fs.readdirSync(backupsDir())[0];
   expect(JSON.parse(fs.readFileSync(path.join(backupsDir(), today), "utf8"))).toMatchObject({ app: "MD", kind: "backup" });
   await expect(panel().getByTestId("saved-backups").locator("li")).toHaveCount(1);
-  await expect(panel()).toContainText("The server's nightly backups come with the server (REACH SD2).");
+  await expect(panel()).toContainText("Once the shared server exists, it keeps nightly backups too.");   // B319 (round 7): no project code
   // 40 more days: only the newest 30 stay
   await page.evaluate(async () => { for (let d = 1; d <= 40; d++) await window.md.backups.save(`medical-suite-backup-2025-${String(Math.ceil(d / 28) + 9).padStart(2, "0")}-${String(((d - 1) % 28) + 1).padStart(2, "0")}.json`, "{}"); });
   expect(fs.readdirSync(backupsDir()).filter(n => n.endsWith(".json")).length).toBe(30);
-  expect(fs.readdirSync(backupsDir())).toContain(today);                                    // today's is among the newest
+  // B172: the 30 kept are the 30 written last (never chosen by the date in the name, which a wrong clock sets)
+  expect(fs.readdirSync(backupsDir())).toContain("medical-suite-backup-2025-11-12.json");     // the one written last stays
+  expect(fs.readdirSync(backupsDir())).not.toContain(today);                                // written first of 41: pruned
   // the folder takes no other names
   const why = await page.evaluate(async () => { try { await window.md.backups.save("../../evil.json", "{}"); return "saved"; } catch (e) { return "refused"; } });
   expect(why).toBe("refused");
@@ -56,7 +58,8 @@ test("F13.2 export a backup file in the REACH backup shape: app code MD, data ve
   await launch();
   const f = await exportFile();
   const o = JSON.parse(fs.readFileSync(f, "utf8"));
-  expect(Object.keys(o)).toEqual(["app", "kind", "dataVersion", "exportedAt", "exportedBy", "data"]);
+  expect(Object.keys(o)).toEqual(["app", "kind", "dataVersion", "exportedAt", "exportedBy", "side", "data"]);   // B89: DEMO or real
+  expect(o.side).toBe("demo");
   expect(o).toMatchObject({ app: "MD", kind: "backup", dataVersion: 2, exportedBy: "demo-p3" });
   expect(Date.parse(o.exportedAt)).toBeGreaterThan(0);
   expect(o.data.messages.length).toBe(await page.evaluate(() => window.__mdTest.door.messages().length));
@@ -65,6 +68,7 @@ test("F13.2 export a backup file in the REACH backup shape: app code MD, data ve
 
 test("F13.3 an import with no stock, or with no people, is refused with the reason; nothing changes (B15)", async () => {
   await launch();
+  await page.evaluate(() => window.__mdTest.door.setTransport(null));   // B131: while sharing, a restore is refused before any file is looked at
   const o = JSON.parse(fs.readFileSync(await exportFile(), "utf8"));
   const before = await page.evaluate(() => window.__mdTest.door.messages().length);
   const cases = [
@@ -83,7 +87,7 @@ test("F13.3 an import with no stock, or with no people, is refused with the reas
 
 test("F13.4 a restore shows now vs after, needs a tick, and saves a backup of today first (B15)", async () => {
   await launch();
-  await page.evaluate(() => window.__mdTest.setOnline(false));   // no server yet (SD2): a restore is this computer only. With a server, what a restore undoes is Q30.
+  await page.evaluate(() => window.__mdTest.door.setTransport(null));   // B89 (Q48 = A): no restore while computers share; stop sharing first
   const f = await exportFile();
   await page.evaluate(async () => { const t = window.__mdTest; await t.inventory.addItem(t.door.get("person", "demo-p2"), { name: "Burn dressing", locationId: "demo-l0", qty: 4 }); });
   await panel().getByLabel("Restore from a backup file").setInputFiles(f);
@@ -108,7 +112,7 @@ test("F13.4 a restore shows now vs after, needs a tick, and saves a backup of to
 
 test("F13.5 after a restore every screen shows the restored data at once, with no reload (B2)", async () => {
   await launch();
-  await page.evaluate(() => window.__mdTest.setOnline(false));   // no server yet (SD2): a restore is this computer only. With a server, what a restore undoes is Q30.
+  await page.evaluate(() => window.__mdTest.door.setTransport(null));   // B89 (Q48 = A): no restore while computers share; stop sharing first
   const f = await exportFile();
   await page.evaluate(() => window.__mdTest.save({ recordType: "line", recordId: "demo-s1", op: "delta", data: { field: "qty", by: -12 } }));
   await page.click('.side [data-view="overview"]');
@@ -229,6 +233,7 @@ test("F13.6 loading (Q26 = A, A, A): only without must-fix rows; newest month; s
   const w = page.getByTestId("import-waits");
   const ket = w.locator("li", { hasText: "Ketamine" });
   await ket.getByRole("button", { name: "Controlled drug…" }).click();
+  await w.getByLabel("Your PIN").fill("1234");                                                            // B125 (Q53 = A): the Head Doctor's own PIN (B311, round 7: typed first, the buttons wait for it)
   await ket.getByRole("button", { name: "Confirm as controlled drug" }).click();
   await expect(w.getByTestId("refusal")).toContainText("A witness has to sign");
   await ket.getByLabel("Witness for Ketamine (DEMO)").selectOption({ label: "Dina Test" });
@@ -238,10 +243,11 @@ test("F13.6 loading (Q26 = A, A, A): only without must-fix rows; newest month; s
   await expect(mor.getByRole("button", { name: "Not a controlled drug" })).toHaveCount(0);                   // it is one already
   await mor.getByRole("button", { name: "Controlled drug…" }).click();
   await mor.getByLabel("Witness for Morphine 10 mg/ml (demo)").selectOption({ label: "Dina Test" });
+  await w.getByLabel("Your PIN").fill("1234");                                                            // B125
   await mor.getByRole("button", { name: "Confirm as controlled drug" }).click();
   await expect(page.getByTestId("import-waits")).toHaveCount(0);
   await page.locator('[data-drug="demo-i5"]').click();
-  await expect(page.getByTestId("balance")).toHaveText("Balance 10 amp");
+  await expect(page.getByTestId("balance")).toHaveText("Balance 5 amp");   // B134 (Q52 = A): the list counted 5 on a shelf of 5: a count, not 5 more
   await expect(page.getByTestId("mismatch")).toHaveCount(0);
   const k = await page.evaluate(() => { const t = window.__mdTest; const i = t.door.records("item").find(x => x.name === "Ketamine (DEMO)"); return [i.controlled, t.register.balance(i.id), t.register.onShelves(i.id)]; });
   expect(k).toEqual([true, 3, 3]);

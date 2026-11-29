@@ -1,0 +1,337 @@
+{
+ "note": "Hostile round 6: the changes of a month made by the real older program 143d8e6 (test mode, device test-mac), from the program fixer's fixture. Invented names only.",
+ "changes": [
+  {
+   "messageId": "13d5c2a7-3deb-4c9d-adee-d751abad6d3c",
+   "at": 1795878415529,
+   "by": "setup",
+   "app": "MD",
+   "recordType": "person",
+   "recordId": "8c371afb-42df-465c-bc3b-5f8e8de45a9b",
+   "op": "create",
+   "data": {
+    "name": "Mara Example",
+    "job": "",
+    "level": "Manage",
+    "staffNo": "S-001",
+    "office": "Management"
+   },
+   "device": "test-mac"
+  },
+  {
+   "messageId": "18aaab5d-fb57-442c-aec4-e5e1ddde7ca3",
+   "at": 1795878415628,
+   "by": "b81d7a17-9e6f-45a3-9087-94a8226fd1c4",
+   "app": "MD",
+   "recordType": "cdline",
+   "recordId": "a4259665-463d-4a94-844b-3006efd2cae4",
+   "op": "create",
+   "data": {
+    "itemId": "2c7ad8d0-74c5-4360-b822-7a40885d2c3c",
+    "kind": "opening",
+    "qty": 10,
+    "witness": "ec930b80-f471-4817-8254-9b2faee59768",
+    "reason": "Made a controlled drug: what the Store and bags held",
+    "doctor": "b81d7a17-9e6f-45a3-9087-94a8226fd1c4",
+    "how": "self"
+   },
+   "device": "test-mac"
+  },
+  {
+   "messageId": "1e4e8a90-b131-4695-86f8-b6878dbe88c8",
+   "at": 1795878415610,
+   "by": "8c371afb-42df-465c-bc3b-5f8e8de45a9b",
+   "app": "MD",
+   "recordType": "person",
+   "recordId": "b81d7a17-9e6f-45a3-9087-94a8226fd1c4",
+   "op": "set",
+   "data": {
+    "cdRight": true
+   },
+   "device": "test-mac"
+  },
+  {
+   "messageId": "2d8d142b-ce2f-46d5-b9d3-1c60ffede5a0",
+   "at": 1795878415626,
+   "by": "ec930b80-f471-4817-8254-9b2faee59768",
+   "app": "MD",
+   "recordType": "item",
+   "recordId": "15334f29-ed4b-41c2-b7b2-1012cf3deee2",
+   "op": "create",
+   "data": {
+    "itemNo": "I-0001",
+    "name": "Paracetamol 500 mg",
+    "categoryId": null,
+    "unit": "tab",
+    "controlled": false
+   },
+   "device": "test-mac"
+  },
+  {
+   "messageId": "308903b9-9270-48ac-bb12-432ba85a4942",
+   "at": 1795878415552,
+   "by": "db31c3a7-9296-42d9-b751-822a1215eccb",
+   "app": "MD",
+   "recordType": "person",
+   "recordId": "db31c3a7-9296-42d9-b751-822a1215eccb",
+   "op": "set",
+   "data": {
+    "medicalCode": "PNG-MD-1002"
+   },
+   "device": "test-mac"
+  },
+  {
+   "messageId": "471d49c6-c76d-4f0a-9cab-f7507b6093d1",
+   "at": 1795878415625,
+   "by": "8c371afb-42df-465c-bc3b-5f8e8de45a9b",
+   "app": "MD",
+   "recordType": "person",
+   "recordId": "b81d7a17-9e6f-45a3-9087-94a8226fd1c4",
+   "op": "set",
+   "data": {
+    "headDoctor": true
+   },
+   "device": "test-mac"
+  },
+  {
+   "messageId": "58e9d0fe-621b-4d65-8873-df7bf43a2ae5",
+   "at": 1795878415627,
+   "by": "b81d7a17-9e6f-45a3-9087-94a8226fd1c4",
+   "app": "MD",
+   "recordType": "item",
+   "recordId": "2c7ad8d0-74c5-4360-b822-7a40885d2c3c",
+   "op": "set",
+   "data": {
+    "controlled": true,
+    "controlledNote": ""
+   },
+   "device": "test-mac"
+  },
+  {
+   "messageId": "5ebdf185-287a-443f-9256-930cfe8ebdcd",
+   "at": 1795878415581,
+   "by": "8c371afb-42df-465c-bc3b-5f8e8de45a9b",
+   "app": "MD",
+   "recordType": "event",
+   "recordId": "87ee330b-1895-4699-b5a2-b3c4f62ac2f0",
+   "op": "create",
+   "data": {
+    "what": "one-time password given",
+    "personId": "b81d7a17-9e6f-45a3-9087-94a8226fd1c4"
+   },
+   "device": "test-mac"
+  },
+  {
+   "messageId": "62e2477e-ce2b-4f74-835b-31dcc0d6f263",
+   "at": 1795878415548,
+   "by": "8c371afb-42df-465c-bc3b-5f8e8de45a9b",
+   "app": "MD",
+   "recordType": "person",
+   "recordId": "ec930b80-f471-4817-8254-9b2faee59768",
+   "op": "create",
+   "data": {
+    "name": "Nia Example",
+    "job": "Nurse",
+    "level": "Work",
+    "office": "Medics",
+    "staffNo": "S-003"
+   },
+   "device": "test-mac"
+  },
+  {
+   "messageId": "66b8dec1-adcb-494f-bcb0-89ff1337d639",
+   "at": 1795878415550,
+   "by": "8c371afb-42df-465c-bc3b-5f8e8de45a9b",
+   "app": "MD",
+   "recordType": "person",
+   "recordId": "b81d7a17-9e6f-45a3-9087-94a8226fd1c4",
+   "op": "set",
+   "data": {
+    "profession": "Doctor"
+   },
+   "device": "test-mac"
+  },
+  {
+   "messageId": "8dd0f010-7814-4dca-a005-88d38233d2cb",
+   "at": 1795878415551,
+   "by": "b81d7a17-9e6f-45a3-9087-94a8226fd1c4",
+   "app": "MD",
+   "recordType": "person",
+   "recordId": "b81d7a17-9e6f-45a3-9087-94a8226fd1c4",
+   "op": "set",
+   "data": {
+    "medicalCode": "PNG-MD-1001"
+   },
+   "device": "test-mac"
+  },
+  {
+   "messageId": "94a45c7e-51c9-4964-83e5-f5f8164d498e",
+   "at": 1795878415567,
+   "by": "8c371afb-42df-465c-bc3b-5f8e8de45a9b",
+   "app": "MD",
+   "recordType": "event",
+   "recordId": "cc2173ed-936a-4827-a214-298a0e55e31e",
+   "op": "create",
+   "data": {
+    "what": "one-time password given",
+    "personId": "ec930b80-f471-4817-8254-9b2faee59768"
+   },
+   "device": "test-mac"
+  },
+  {
+   "messageId": "bd31acf5-fde0-475e-8d56-2b054e0568d2",
+   "at": 1795878415610,
+   "by": "b81d7a17-9e6f-45a3-9087-94a8226fd1c4",
+   "app": "MD",
+   "recordType": "event",
+   "recordId": "1bfb8905-f1df-4433-bac8-cf24fedf167f",
+   "op": "create",
+   "data": {
+    "what": "own password chosen",
+    "personId": "b81d7a17-9e6f-45a3-9087-94a8226fd1c4"
+   },
+   "device": "test-mac"
+  },
+  {
+   "messageId": "c98e9a75-533a-4102-b088-a087ccb8e666",
+   "at": 1795878415546,
+   "by": "8c371afb-42df-465c-bc3b-5f8e8de45a9b",
+   "app": "MD",
+   "recordType": "event",
+   "recordId": "11ebcbd3-89e5-415d-a5c9-7c1578a23e61",
+   "op": "create",
+   "data": {
+    "what": "this computer set up",
+    "personId": "8c371afb-42df-465c-bc3b-5f8e8de45a9b"
+   },
+   "device": "test-mac"
+  },
+  {
+   "messageId": "cddb801f-0708-460c-aa1d-2263530f3f18",
+   "at": 1795878415627,
+   "by": "ec930b80-f471-4817-8254-9b2faee59768",
+   "app": "MD",
+   "recordType": "line",
+   "recordId": "b7c0f2b6-69e1-4d3a-a4b5-8cf07c654046",
+   "op": "create",
+   "data": {
+    "itemId": "15334f29-ed4b-41c2-b7b2-1012cf3deee2",
+    "locationId": "7bb5ad5e-5764-4108-87ac-80f84921bad6",
+    "qty": 200,
+    "required": null,
+    "lot": "",
+    "expiry": null
+   },
+   "device": "test-mac"
+  },
+  {
+   "messageId": "cf2a4eaf-d2f6-46e1-a6a2-958cbd7ac1cc",
+   "at": 1795878415625,
+   "by": "8c371afb-42df-465c-bc3b-5f8e8de45a9b",
+   "app": "MD",
+   "recordType": "location",
+   "recordId": "7bb5ad5e-5764-4108-87ac-80f84921bad6",
+   "op": "create",
+   "data": {
+    "name": "Bag 1",
+    "kind": "bag"
+   },
+   "device": "test-mac"
+  },
+  {
+   "messageId": "cf85f8ec-08f8-4e4d-b33b-af5b3bc6c8df",
+   "at": 1795878415551,
+   "by": "8c371afb-42df-465c-bc3b-5f8e8de45a9b",
+   "app": "MD",
+   "recordType": "person",
+   "recordId": "db31c3a7-9296-42d9-b751-822a1215eccb",
+   "op": "set",
+   "data": {
+    "profession": "Doctor"
+   },
+   "device": "test-mac"
+  },
+  {
+   "messageId": "e12addc6-a3b8-4262-ad68-f261fc804d9e",
+   "at": 1795878415547,
+   "by": "8c371afb-42df-465c-bc3b-5f8e8de45a9b",
+   "app": "MD",
+   "recordType": "person",
+   "recordId": "b81d7a17-9e6f-45a3-9087-94a8226fd1c4",
+   "op": "create",
+   "data": {
+    "name": "Kai Testdoc",
+    "job": "Doctor",
+    "level": "Work",
+    "office": "Medics",
+    "staffNo": "S-002"
+   },
+   "device": "test-mac"
+  },
+  {
+   "messageId": "e3b3fb41-5e85-4612-9ec8-acf415d6b03b",
+   "at": 1795878415628,
+   "by": "b81d7a17-9e6f-45a3-9087-94a8226fd1c4",
+   "app": "MD",
+   "recordType": "line",
+   "recordId": "7fe1c88a-14da-4b09-a4c9-5d92c894a46d",
+   "op": "create",
+   "data": {
+    "itemId": "2c7ad8d0-74c5-4360-b822-7a40885d2c3c",
+    "locationId": "7bb5ad5e-5764-4108-87ac-80f84921bad6",
+    "qty": 10,
+    "required": null,
+    "lot": "",
+    "expiry": null
+   },
+   "device": "test-mac"
+  },
+  {
+   "messageId": "e4f12ea0-76d7-43b9-a707-87cf1f2aa968",
+   "at": 1795878415550,
+   "by": "8c371afb-42df-465c-bc3b-5f8e8de45a9b",
+   "app": "MD",
+   "recordType": "person",
+   "recordId": "ec930b80-f471-4817-8254-9b2faee59768",
+   "op": "set",
+   "data": {
+    "profession": "Nurse"
+   },
+   "device": "test-mac"
+  },
+  {
+   "messageId": "ec9da118-8448-4ee4-877a-6d69410258f3",
+   "at": 1795878415627,
+   "by": "b81d7a17-9e6f-45a3-9087-94a8226fd1c4",
+   "app": "MD",
+   "recordType": "item",
+   "recordId": "2c7ad8d0-74c5-4360-b822-7a40885d2c3c",
+   "op": "create",
+   "data": {
+    "itemNo": "I-0002",
+    "name": "Morphine 10 mg (test)",
+    "categoryId": null,
+    "unit": "amp",
+    "controlled": false
+   },
+   "device": "test-mac"
+  },
+  {
+   "messageId": "fbb2b7c1-36da-448e-9c51-984d266b0bc9",
+   "at": 1795878415548,
+   "by": "8c371afb-42df-465c-bc3b-5f8e8de45a9b",
+   "app": "MD",
+   "recordType": "person",
+   "recordId": "db31c3a7-9296-42d9-b751-822a1215eccb",
+   "op": "create",
+   "data": {
+    "name": "Lea Sampledoc",
+    "job": "Doctor",
+    "level": "Manage",
+    "office": "Medics",
+    "staffNo": "S-004"
+   },
+   "device": "test-mac"
+  }
+ ]
+}

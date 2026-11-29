@@ -12,7 +12,7 @@ let app, page, dir;
 // The computer runs on UTC, as in the June bug B13: 27 Nov 2026, 20:00 UTC = 28 Nov, 06:00 in Port Moresby.
 async function launch(who = "Cara Demo") {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), "md-test-"));
-  app = await electron.launch({ args: [path.join(ROOT, "apps/desktop")], env: { ...process.env, TZ: "UTC", MD_TEST: "1", MD_USER_DATA: dir } });
+  app = await electron.launch({ args: [path.join(ROOT, "apps/desktop"), "-ApplePersistenceIgnoreState", "YES"], env: { ...process.env, TZ: "UTC", MD_TEST: "1", MD_USER_DATA: dir } });
   page = await app.firstWindow();
   await page.clock.install({ time: new Date(Date.UTC(2026, 10, 27, 20, 0)) });
   await page.reload();

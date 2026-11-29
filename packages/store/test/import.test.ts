@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { Door, MemoryBackend, InventoryStore, RegisterStore } from "../src";
+import { Door, MemoryBackend, InventoryStore, RegisterStore, DEMO_PIN } from "../src";
 import { demoSeedChanges, planImport, defaultTarget, newestCount, rowKey, type Checked } from "@md/core";
 
 let clock = Date.UTC(2026, 10, 28, 1, 0);
@@ -66,25 +66,26 @@ describe("planning and loading an Excel list (F13.6, Q26 = A, A, A)", () => {
     const { door, inv, reg } = await open();
     await inv.loadImport(cara(door), planImport(checked(), "Stock Take 2026.xlsx", places(door), items(door), { suggested: new Set(["Sheet1#5"]) }), "Stock Take 2026.xlsx", 0);
     const [morph, ket] = reg.waitingImports();
-    await expect(reg.confirmImport(cara(door), ket.id, true, "demo-p4")).rejects.toThrow("Only a Head Doctor");
-    await expect(reg.confirmImport(ben(door), ket.id, true, "")).rejects.toThrow("A witness has to sign");
-    await expect(reg.confirmImport(ben(door), morph.id, false)).rejects.toThrow("is a controlled drug: its stock comes in through the register.");
-    await reg.confirmImport(ben(door), morph.id, true, "demo-p4");                           // in: same lot joins, register 5 + 5
-    expect(reg.balance("demo-i5")).toBe(10);
-    expect(reg.onShelves("demo-i5")).toBe(10);
-    expect(reg.ledger("demo-i5").at(-1)!.line).toMatchObject({ kind: "in", qty: 5, witness: "demo-p4" });
-    await reg.confirmImport(ben(door), ket.id, true, "demo-p4");                             // a new controlled drug: opening line
+    await expect(reg.confirmImport(cara(door), ket.id, true, "demo-p4", DEMO_PIN)).rejects.toThrow("Only a Head Doctor");
+    await expect(reg.confirmImport(ben(door), ket.id, true, "", DEMO_PIN)).rejects.toThrow("A witness has to sign");
+    await expect(reg.confirmImport(ben(door), morph.id, false, undefined, DEMO_PIN)).rejects.toThrow("This row was marked as a controlled drug: it can only be confirmed as one.");   // B135
+    const lines = reg.ledger("demo-i5").length;
+    await reg.confirmImport(ben(door), morph.id, true, "demo-p4", DEMO_PIN);                           // B134 (Q52 = A): a count; the shelf already holds 5
+    expect(reg.balance("demo-i5")).toBe(5);
+    expect(reg.onShelves("demo-i5")).toBe(5);
+    expect(reg.ledger("demo-i5").length).toBe(lines);                                       // the register already agreed: no line
+    await reg.confirmImport(ben(door), ket.id, true, "demo-p4", DEMO_PIN);                             // a new controlled drug: opening line
     const k = door.records("item").find(i => i.name === "Ketamine 200 mg")!;
     expect(k.controlled).toBe(true);
     expect(reg.ledger(k.id).map(r => [r.line.kind, r.line.qty])).toEqual([["opening", 0]]);
     expect(reg.waitingImports()).toEqual([]);
-    await expect(reg.confirmImport(ben(door), ket.id, true, "demo-p4")).rejects.toThrow("already been decided");
+    await expect(reg.confirmImport(ben(door), ket.id, true, "demo-p4", DEMO_PIN)).rejects.toThrow("already confirmed on this computer");
   });
   it("not a controlled drug: it loads as ordinary stock", async () => {
     const { door, inv, reg } = await open();
     await inv.loadImport(cara(door), planImport(checked(), "Stock Take 2026.xlsx", places(door), items(door), { suggested: new Set(["Sheet1#3"]) }), "Stock Take 2026.xlsx", 0);
     const w = reg.waitingImports().find(x => x.item === "Burn dressing 10×10 cm")!;
-    await reg.confirmImport(ben(door), w.id, false);
+    await reg.confirmImport(ben(door), w.id, false, undefined, DEMO_PIN);
     const burn = door.records("item").find(i => i.name === "Burn dressing 10×10 cm")!;
     expect(burn.controlled).toBe(false);
     expect(door.records("line").find(l => l.itemId === burn.id)!.qty).toBe(5);

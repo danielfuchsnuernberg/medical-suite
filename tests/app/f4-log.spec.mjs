@@ -11,7 +11,7 @@ let app, page;
 
 async function launch(who = "Cara Demo") {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "md-test-"));
-  app = await electron.launch({ args: [path.join(ROOT, "apps/desktop")], env: { ...process.env, TZ: "Pacific/Port_Moresby", MD_TEST: "1", MD_USER_DATA: dir } });
+  app = await electron.launch({ args: [path.join(ROOT, "apps/desktop"), "-ApplePersistenceIgnoreState", "YES"], env: { ...process.env, TZ: "Pacific/Port_Moresby", MD_TEST: "1", MD_USER_DATA: dir } });
   page = await app.firstWindow();
   await signIn(page, who);
   await page.waitForSelector(".shell");
@@ -80,11 +80,12 @@ test("F4.3 every delete for good is logged with who, when and what was there (B1
   await page.getByLabel("New person's job").fill("Nurse");
   await page.getByTestId("people-access").getByRole("button", { name: "Add", exact: true }).click();
   await page.locator("[data-person]", { hasText: "Typo Persn" }).getByRole("button", { name: "Delete (mistake)" }).click();
+  await page.getByTestId("delete-person").getByRole("button", { name: "Delete Typo Persn" }).click();   // B126: it asks first
   await openLog();
   const del = entries().nth(0);
   await expect(del).toHaveAttribute("data-op", "delete");
   await expect(del).toContainText("deleted person Typo Persn for good (a mistake, within 24 hours)");
-  await expect(del.getByTestId("was")).toHaveText("What was there: name Typo Persn · job Nurse · level Work · office Medics · staff number S-006 · state Active");   // B62, B65
+  await expect(del.getByTestId("was")).toHaveText("What was there: name Typo Persn · details removed");   // B62, B65; B171 (Q61 = A): a person deleted as a mistake keeps only the name
   await expect(del.locator(".src")).toContainText("Cara Demo · ");
   await expect(entries().nth(1)).toContainText("added person Typo Persn");                         // its creation stays too
 });

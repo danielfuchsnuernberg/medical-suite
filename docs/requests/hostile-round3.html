@@ -1,0 +1,329 @@
+<title>Hostile Round Three</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Hostile pass (B81–B114): findings, proposed fixes, five questions. Answers save to db collection "round3". */
+:root{--bg:#F4F4F6;--surface:#FFFFFF;--surface-2:#FAFAFB;--border:#E4E4EA;--border-strong:#D2D2DA;--text:#1B1B23;--muted:#6B6B78;--faint:#9B9BA6;--accent:#0E7490;--accent-soft:#E3F2F5;--accent-border:#A9D6DF;--on-accent:#FFFFFF;--ok:#1E9E62;--ok-soft:#E7F5EE;--warn:#C77A12;--warn-soft:#F8EFDF;--bad:#D14343;--bad-soft:#FAEAEA;
+  --sans:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#121218;--surface:#1B1B23;--surface-2:#20202A;--border:#2C2C38;--border-strong:#3A3A48;--text:#ECECF2;--muted:#A3A3B2;--faint:#76768A;--accent:#4FB3C8;--accent-soft:#143038;--accent-border:#2A5966;--on-accent:#121218;--ok:#4CC48A;--ok-soft:#173326;--warn:#E0A247;--warn-soft:#352812;--bad:#EE7474;--bad-soft:#3A1C1C;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121218;--surface:#1B1B23;--surface-2:#20202A;--border:#2C2C38;--border-strong:#3A3A48;--text:#ECECF2;--muted:#A3A3B2;--faint:#76768A;--accent:#4FB3C8;--accent-soft:#143038;--accent-border:#2A5966;--on-accent:#121218;--ok:#4CC48A;--ok-soft:#173326;--warn:#E0A247;--warn-soft:#352812;--bad:#EE7474;--bad-soft:#3A1C1C;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:15px;line-height:1.55;margin:0;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-bottom:64px}
+.wrap{max-width:1080px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+h1,h2,h3{text-wrap:balance;line-height:1.2;margin:0} h1{font-size:27px;font-weight:700;letter-spacing:-.4px} h2{font-size:19px;font-weight:700}
+p{margin:0;max-width:72ch}
+.eyebrow{font-size:12px;font-weight:600;color:var(--accent)}
+.muted{color:var(--muted)}
+header{padding-top:32px;display:flex;flex-direction:column;gap:10px}
+.why{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media (max-width:780px){.why{grid-template-columns:1fr}}
+.box{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:5px;font-size:14px;min-width:0}
+.k{font-size:12px;font-weight:700;color:var(--accent)}
+.risk{border-color:var(--bad);background:var(--bad-soft)} .risk .k{color:var(--bad)}
+.qgrid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:880px){.qgrid{grid-template-columns:1fr}}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:3px;padding:12px 14px;border-radius:12px;border:1px solid var(--border-strong);background:var(--surface)}
+.opt:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.opt[aria-pressed="true"]{border:2px solid var(--accent);background:var(--accent-soft);padding:11px 13px}
+.opt .l{font-weight:600;font-size:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.opt .d{font-size:13px;color:var(--muted)}
+.opt .cons{font-size:12.5px;display:flex;flex-direction:column;gap:2px;margin-top:3px}
+.opt .cons span::before{content:"+ ";color:var(--ok);font-weight:700} .opt .cons span.minus::before{content:"− ";color:var(--bad)}
+.prop{font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px;background:var(--ok);color:#fff}
+.ans{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:12px;background:var(--surface-2);border:1px dashed var(--border-strong)}
+.ans .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13.5px}
+.ans button{font:inherit;font-size:13px;padding:6px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--surface);color:var(--text);cursor:pointer}
+.ans button[aria-pressed="true"]{background:var(--warn);border-color:var(--warn);color:#fff}
+.ans textarea{min-height:54px;font:inherit;font-size:13.5px;padding:8px 10px;border-radius:8px;border:1px solid var(--border-strong);background:var(--surface);color:var(--text);resize:vertical}
+.ans .state{font-size:12px;color:var(--faint)}
+.note{font-size:13px;padding:10px 12px;border-radius:10px;background:var(--surface);border:1px solid var(--border);display:flex;flex-direction:column;gap:3px}
+.steps{display:flex;gap:6px;flex-wrap:wrap}
+.steps button{font:inherit;font-size:13px;font-weight:600;padding:6px 12px;border-radius:999px;border:1px solid var(--border-strong);background:var(--surface);color:var(--text);cursor:pointer}
+.steps button[aria-current="step"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.steps button .done{color:var(--ok);margin-left:4px}
+.steps button[aria-current="step"] .done{color:var(--on-accent)}
+.navrow{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.navrow button{font:inherit;font-size:13.5px;font-weight:600;padding:8px 14px;border-radius:9px;border:1px solid var(--border-strong);background:var(--surface);color:var(--text);cursor:pointer}
+.navrow button.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.navrow button:disabled{opacity:.45;cursor:default}
+.saved{font-weight:600;color:var(--ok)}
+.go{display:flex;flex-direction:column;gap:8px;padding:14px;border-radius:12px;border:2px solid var(--accent);background:var(--surface)}
+.go .row{display:flex;gap:8px;flex-wrap:wrap}
+.go button{font:inherit;font-size:14px;font-weight:600;padding:8px 14px;border-radius:9px;border:1px solid var(--border-strong);background:var(--surface);color:var(--text);cursor:pointer}
+.go button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+footer{padding-top:18px;font-size:12.5px;color:var(--faint)}
+/* ---- mock screens: always light, like the program ---- */
+.m{--mA:#4F46E5;--mAs:#EEEDFD;--mLbl:uppercase;--mLs:.8px;--mFs:12px;color-scheme:light;background:#F4F4F6;color:#1B1B23;border:1px solid #D2D2DA;border-radius:12px;overflow:hidden;font-size:var(--mFs);line-height:1.4;font-family:var(--sans)}
+.m .cap{font-size:10.5px;font-weight:700;color:#6B6B78;padding:6px 10px;background:#ECECEF;border-bottom:1px solid #E4E4EA}
+.m .body{padding:10px;display:flex;flex-direction:column;gap:8px}
+.m .card{background:#fff;border:1px solid #E4E4EA;border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.m .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.m .lbl{font-size:9.5px;font-weight:600;letter-spacing:var(--mLs);text-transform:var(--mLbl);color:#9B9BA6}
+.m .btn{font-weight:600;font-size:11px;padding:5px 10px;border-radius:6px;background:var(--mA);color:#fff;border:1px solid var(--mA)}
+.m .gh{font-weight:600;font-size:11px;padding:4px 9px;border-radius:6px;background:#fff;color:#1B1B23;border:1px solid #D2D2DA;display:inline-flex;gap:5px;align-items:center}
+.m .inp{border:1px solid #D2D2DA;border-radius:6px;padding:5px 8px;background:#fff;color:#6B6B78;font-size:11px;min-width:110px}
+/* the computer's own drop-down (before) */
+.m .nsel{font-size:10.5px;padding:1px 18px 1px 7px;border-radius:5px;border:1px solid #B9B9C2;background:linear-gradient(#fff,#ECECEF);box-shadow:0 1px 1px rgba(0,0,0,.08);position:relative;color:#1B1B23;line-height:1.5}
+.m .nsel::after{content:"⌃⌄";position:absolute;right:4px;top:-1px;font-size:7px;line-height:.9;writing-mode:vertical-lr;color:#444}
+/* the program's own drop-down (after) */
+.m .psel{font-size:11px;padding:5px 26px 5px 8px;border-radius:6px;border:1px solid #D2D2DA;background:#fff;position:relative;color:#1B1B23;min-width:96px}
+.m .psel::after{content:"";position:absolute;right:9px;top:50%;width:6px;height:6px;border-right:1.6px solid #6B6B78;border-bottom:1.6px solid #6B6B78;transform:translateY(-70%) rotate(45deg)}
+.m .plist{position:absolute;left:0;top:calc(100% + 4px);background:#fff;border:1px solid #D2D2DA;border-radius:8px;box-shadow:0 10px 26px -10px rgba(20,20,35,.3);padding:4px;display:flex;flex-direction:column;min-width:140px;z-index:2}
+.m .plist span{padding:4px 8px;border-radius:5px} .m .plist span.on{background:var(--mAs);color:var(--mA);font-weight:600}
+.m .shell{display:grid;grid-template-columns:var(--sw,150px) 1fr;min-height:200px;transition:grid-template-columns .25s}
+.m .side{background:#F0F0F3;border-right:1px solid #E4E4EA;padding:8px 6px;display:flex;flex-direction:column;gap:2px;overflow:hidden;position:relative}
+.m .side .it{display:flex;gap:8px;align-items:center;padding:5px 7px;border-radius:6px;color:#6B6B78;white-space:nowrap;font-size:11.5px}
+.m .side .it svg{flex:none}
+.m .side .it.on{background:var(--mAs);color:var(--mA);font-weight:600}
+.m .side .grp{padding:7px 7px 2px}
+.m .grip{position:absolute;right:-3px;top:0;bottom:0;width:6px;cursor:col-resize}
+.m .grip::after{content:"";position:absolute;left:2px;top:40%;height:28px;width:2px;border-radius:2px;background:var(--mA)}
+.m .main{padding:10px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.m .tbl{display:grid;font-size:11px;background:#fff;border:1px solid #E4E4EA;border-radius:8px;overflow:hidden}
+.m .tbl > span{padding:5px 7px;border-bottom:1px solid #F0F0F3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m .tbl > span.h{font-weight:600;color:#6B6B78;background:#FAFAFB;font-size:10px}
+.m .tag{font-size:9.5px;font-weight:700;border-radius:4px;padding:1px 5px;white-space:nowrap}
+.m .t-ok{background:#E7F5EE;color:#14663f} .m .t-w{background:#F8EFDF;color:#8a5208} .m .t-r{background:#FAEAEA;color:#B23434} .m .t-g{background:#EDEDF1;color:#6B6B78} .m .t-a{background:var(--mA);color:#fff}
+.m .hl{outline:2px dashed #D14343;outline-offset:2px;border-radius:6px}
+.m .hlg{outline:2px solid #1E9E62;outline-offset:2px;border-radius:6px}
+.m .back{display:inline-flex;gap:5px;align-items:center;font-weight:600;font-size:11px;padding:4px 9px;border-radius:6px;border:1px solid #D2D2DA;background:#fff;align-self:flex-start}
+.m .crumb{font-size:10px;color:#9B9BA6}
+.m h4{margin:0;font-size:14px}
+.m .ic{display:grid;grid-template-columns:1fr 26px 26px;gap:4px 8px;align-items:center;font-size:11.5px}
+.m .ic .bad{color:#D14343}
+.m .mono{font-family:ui-monospace,Menlo,monospace;font-size:10.5px;background:#FAFAFB;border:1px solid #E4E4EA;border-radius:4px;padding:0 4px}
+.m .arrow{color:#9B9BA6}
+.trail{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12px}
+.trail b{background:#fff;border:1px solid #D2D2DA;border-radius:6px;padding:3px 8px;font-weight:600}
+.trail i{font-style:normal;color:#9B9BA6}
+.swatches{display:flex;gap:8px}
+.swatches span{width:22px;height:22px;border-radius:6px;display:inline-block}
+.pickfrom{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:13px}
+.pickfrom button{font:inherit;font-size:12.5px;padding:5px 10px;border-radius:8px;border:1px solid var(--border-strong);background:var(--surface);color:var(--text);cursor:pointer}
+.pickfrom button[aria-pressed="true"]{border:2px solid var(--accent);padding:4px 9px;font-weight:600}
+.buglist{display:flex;flex-direction:column;gap:8px}
+.bl{display:flex;flex-direction:column;border:1px solid var(--border);border-radius:12px;overflow:hidden;background:var(--surface)}
+.br{display:grid;grid-template-columns:62px 110px minmax(0,1.3fr) minmax(0,1fr);gap:10px;padding:9px 12px;border-bottom:1px solid var(--border);font-size:13px;align-items:start}
+.br:last-child{border-bottom:0}
+.br .bid{font-weight:700}
+.br .fix{color:var(--muted)}
+.sv{font-size:11px;font-weight:700;border-radius:5px;padding:1px 6px;display:inline-block}
+.sv.t-r{background:var(--bad-soft);color:var(--bad)} .sv.t-w{background:var(--warn-soft);color:var(--warn)} .sv.t-g{background:var(--surface-2);color:var(--muted);border:1px solid var(--border)}
+@media (max-width:760px){.br{grid-template-columns:52px 1fr}.br > span:nth-child(3),.br > span:nth-child(4){grid-column:1 / -1}}
+</style>
+<div class="wrap">
+<header>
+  <div class="eyebrow">REACH Medical Suite · hostile round 3 · security gates · 28 Nov</div>
+  <h1>Round 3: 41 findings, seven questions</h1>
+  <p class="muted">Round 2 is fixed (345 unit and 152 program tests pass). Round 3 attacked your 20 gates: about 300 attacks, 41 findings. The worst: one forged line in the shared folder could stop the program from opening; a change “by an amount” skipped the rules; the real trial on your Mac ran without the installed program’s protections. Those 34 are being fixed now. Seven need your decision, one at a time below. Then round 4.</p>
+</header>
+<section class="buglist"><h2>Round 3: 41 findings, all reproduced</h2><p class="muted">About 300 attacks by four attackers, one per group of your security gates, aimed at round 2's new code. Red: security, data loss or safety. 34 are being fixed now; 7 need your answer (below).</p>
+<div class="bl"><div class="br"><span class="bid">B149</span><span><span class="sv t-g">open</span></span><span>One forged folder line whose data is an object with its own toString stops the program from ever opening again on every Mac (B81 back); the same object as by stops sharing for good; in a place name it breaks the window</span><span class="fix">Being fixed now (your “fix them” covers it)</span></div><div class="br"><span class="bid">B150</span><span><span class="sv t-g">open</span></span><span>A change “by an amount” (delta) on a non-amount field skips every rule: a nurse unticks controlled, Management marks the only doctor inactive, gives itself the doctors' right, sets the last Manage person to level 0, a line's item changed</span><span class="fix">Being fixed now (your “fix them” covers it)</span></div><div class="br"><span class="bid">B151</span><span><span class="sv t-g">open</span></span><span>Controlled stock changes without the register: a delta naming any old register line (5 → 55 / 105), a plain set moving or archiving a controlled line with stock</span><span class="fix">Being fixed now (your “fix them” covers it)</span></div><div class="br"><span class="bid">B152</span><span><span class="sv t-g">open</span></span><span>The only doctor taken off by a plain change (profession → Nurse, level → View) through the folder; Mac B ends with nobody to approve</span><span class="fix">Being fixed now (your “fix them” covers it)</span></div><div class="br"><span class="bid">B153</span><span><span class="sv t-g">open</span></span><span>A forged save mark with a real save's id makes both Macs refuse the real save (a morphine take-out vanished)</span><span class="fix">Being fixed now (your “fix them” covers it)</span></div><div class="br"><span class="bid">B154</span><span><span class="sv t-g">open</span></span><span>A forged copy of a new real change in a file sorting first wins on the other Mac; the Macs disagree for good</span><span class="fix">Being fixed now (your “fix them” covers it)</span></div><div class="br"><span class="bid">B155</span><span><span class="sv t-g">open</span></span><span>A Mac whose clock is set back keeps acting for an archived Manage person: her changes to levels and people are accepted, Danny's archive of her refused</span><span class="fix">Being fixed now (your “fix them” covers it)</span></div><div class="br"><span class="bid">B156</span><span><span class="sv t-g">open</span></span><span>A forged settings/base with a bad time zone, or a restored expiry like 2027-02-31, breaks the sign-in screen (nobody can sign in) or three stock screens on every Mac</span><span class="fix">Being fixed now (your “fix them” covers it)</span></div><div class="br"><span class="bid">B157</span><span><span class="sv t-g">open</span></span><span>Amounts from the folder unchecked: −40, “0.5”, 1e308 + 1e308 = “Infinity pack … In stock”</span><span class="fix">Being fixed now (your “fix them” covers it)</span></div><div class="br"><span class="bid">B158</span><span><span class="sv t-g">open</span></span><span>1,000,000 forged events (178 MB) make each sync, save and the Activity log take 1.5–2 s; share:read has no size cap; the refusal list keeps 200, so junk hides a forgery</span><span class="fix">Being fixed now (your “fix them” covers it)</span></div><div class="br"><span class="bid">B159</span><span><span class="sv t-g">open</span></span><span>Crafted .xlsx: a 635-byte file runs the program out of memory; unclosed rows freeze it; &amp;#x110000; gives a technical error; an amount of 1e300 isn't checked</span><span class="fix">Being fixed now (your “fix them” covers it)</span></div><div class="br"><span class="bid">B160</span><span><span class="sv t-g">open</span></span><span>Crafted June file: its title is used as a pattern unescaped (“Dr(” throws, “(a+)+” freezes)</span><span class="fix">Being fixed now (your “fix them” covers it)</span></div><div class="br"><span class="bid">B161</span><span><span class="sv t-g">open</span></span><span>Lookalike names: “Dаnny Example” (Cyrillic а), zero-width and right-to-left tricks accepted as people; “Мorphine” loads as ordinary stock next to the controlled one</span><span class="fix">Being fixed now (your “fix them” covers it)</span></div><div class="br"><span class="bid">B162</span><span><span class="sv t-g">open</span></span><span>Every real backup is refused as DEMO once the base settings are saved; a DEMO backup with renamed ids passes</span><span class="fix">Being fixed now (your “fix them” covers it)</span></div><div class="br"><span class="bid">B163</span><span><span class="sv t-g">open</span></span><span>Register loss (B116 gap): a doctor's approval made while the asker was archived on the other Mac is refused with its stock change; nothing listed for checking</span><span class="fix">Being fixed now (your “fix them” covers it)</span></div><div class="br"><span class="bid">B164</span><span><span class="sv t-g">open</span></span><span>A restore brings back an archived Manage person, who can sign in at once with the old password</span><span class="fix">Being fixed now (your “fix them” covers it)</span></div><div class="br"><span class="bid">B165</span><span><span class="sv t-g">open</span></span><span>A restore reaches the other Mac: the Mac starts while the folder is missing, restores, then reconnects without the folder check</span><span class="fix">Being fixed now (your “fix them” covers it)</span></div><div class="br"><span class="bid">B166 Q</span><span><span class="sv t-g">open (Q60)</span></span><span>After a restore there is no way back to the same shared folder; a new empty folder is allowed and the other Mac then takes the restore silently</span><span class="fix">Question 1</span></div><div class="br"><span class="bid">B167</span><span><span class="sv t-g">open</span></span><span>Fewer than 5 wrong passwords or PINs in a row leave no trace and a right one resets the count (12 wrong PINs unseen); successful sign-ins and PIN changes are never recorded</span><span class="fix">Being fixed now (your “fix them” covers it)</span></div><div class="br"><span class="bid">B168</span><span><span class="sv t-g">open</span></span><span>Alerts can be silenced by anyone: a folder change edits or deletes the “sign-in paused” or “PIN reset” event</span><span class="fix">Being fixed now (your “fix them” covers it)</span></div><div class="br"><span class="bid">B169</span><span><span class="sv t-g">open</span></span><span>A PIN-reset notice can be missed (clock behind; PIN set on the other Mac; reset on Mac A while her PIN on Mac B still works)</span><span class="fix">Being fixed now (your “fix them” covers it)</span></div><div class="br"><span class="bid">B170</span><span><span class="sv t-g">open</span></span><span>Refused changes raise no alert; the refusal list is hidden after sharing stops</span><span class="fix">Being fixed now (your “fix them” covers it)</span></div><div class="br"><span class="bid">B171 Q</span><span><span class="sv t-g">open (Q61)</span></span><span>A Work-level nurse sees everyone's email, the doctors' medical codes in Activity, and every PIN alert; “Delete (mistake)” keeps the person's email and staff number in Activity</span><span class="fix">Question 2</span></div><div class="br"><span class="bid">B172</span><span><span class="sv t-g">open</span></span><span>Nightly backups with a wrong clock: a year behind, the new backup is deleted at once; a future one stays on top forever</span><span class="fix">Being fixed now (your “fix them” covers it)</span></div><div class="br"><span class="bid">B173 Q</span><span><span class="sv t-g">open (Q62)</span></span><span>Management can still act as a doctor: on a Mac where she never set a PIN, a one-time password then a new PIN; or resetting another doctor's PIN as a doctor; with only one doctor the red notice vanishes when the attacker sets the new PIN</span><span class="fix">Question 3</span></div><div class="br"><span class="bid">B174</span><span><span class="sv t-g">open</span></span><span>Sign-in pause: 12 wrong passwords at the same moment pass unpaused; a running try wipes a new pause; a clock ahead makes it last a year (no way to lift it); changing one's own password ignores the pause</span><span class="fix">Being fixed now (your “fix them” covers it)</span></div><div class="br"><span class="bid">B175</span><span><span class="sv t-g">open</span></span><span>“Stay signed in” survives a password reset by Management and comes back after archive and restore</span><span class="fix">Being fixed now (your “fix them” covers it)</span></div><div class="br"><span class="bid">B176</span><span><span class="sv t-g">open</span></span><span>A person marks their own kept work as checked</span><span class="fix">Being fixed now (your “fix them” covers it)</span></div><div class="br"><span class="bid">B177 Q</span><span><span class="sv t-g">open (Q66)</span></span><span>Work kept after losing a right has no time limit (20–30 days later still kept and flagged)</span><span class="fix">Question 7</span></div><div class="br"><span class="bid">B178</span><span><span class="sv t-g">open</span></span><span>B126: a nurse who only witnessed, a controlled drug with a register, or a line its register names, can be deleted</span><span class="fix">Being fixed now (your “fix them” covers it)</span></div><div class="br"><span class="bid">B179 Q</span><span><span class="sv t-g">open (Q64)</span></span><span>A Manage-level doctor names herself Head Doctor, taking it from the one named</span><span class="fix">Question 5</span></div><div class="br"><span class="bid">B180 Q</span><span><span class="sv t-g">open (Q65)</span></span><span>A View-level person, or one whose profession is Other, is accepted as a register witness</span><span class="fix">Question 6</span></div><div class="br"><span class="bid">B181</span><span><span class="sv t-g">open</span></span><span>One-time passwords never expire; a damaged password check value gives an error instead of a message; Management can't lift a pause</span><span class="fix">Being fixed now (your “fix them” covers it)</span></div><div class="br"><span class="bid">B182</span><span><span class="sv t-g">open</span></span><span>The real trial on this Mac runs the unpacked program, so none of the installed program's protections apply: Developer Tools open, and from there anyone signs in as Management without a password</span><span class="fix">Being fixed now (your “fix them” covers it)</span></div><div class="br"><span class="bid">B183</span><span><span class="sv t-g">open</span></span><span>A damaged data store silently shows “Set up this computer”, where anyone becomes the first Manager; the nightly backups aren't offered</span><span class="fix">Being fixed now (your “fix them” covers it)</span></div><div class="br"><span class="bid">B184 Q</span><span><span class="sv t-g">open (Q63)</span></span><span>A 4-digit PIN can be tried out in minutes from a copied data folder (seconds on a graphics card)</span><span class="fix">Question 4</span></div><div class="br"><span class="bid">B185</span><span><span class="sv t-g">open</span></span><span>The installed program accepts other Chromium switches (--no-sandbox, --disable-web-security, --proxy-server, …)</span><span class="fix">Being fixed now (your “fix them” covers it)</span></div><div class="br"><span class="bid">B186</span><span><span class="sv t-g">open</span></span><span>The page runs as file://, so an injected script could read any local file; eval runs</span><span class="fix">Being fixed now (your “fix them” covers it)</span></div><div class="br"><span class="bid">B187</span><span><span class="sv t-g">open</span></span><span>Backups folder 0755 and backup and share files 0644 (readable by other users of the Mac)</span><span class="fix">Being fixed now (your “fix them” covers it)</span></div><div class="br"><span class="bid">B188</span><span><span class="sv t-g">open</span></span><span>A backup name given as a list gives a technical error; backups:save has no size limit</span><span class="fix">Being fixed now (your “fix them” covers it)</span></div><div class="br"><span class="bid">B189</span><span><span class="sv t-g">open: needs Danny's Developer ID</span></span><span>Installer signed ad hoc without the hardened runtime: macOS doesn't block injected libraries</span><span class="fix">Needs your Developer ID certificate</span></div></div></section>
+<div class="steps" id="steps" role="tablist" aria-label="Questions"></div>
+<div id="part"></div>
+<div class="go" id="go"></div>
+<footer>REACH Medical Suite · hostile round 3 B149–B189 (BUGS.md) · source <code>docs/requests/hostile-round3.html</code> · answers saved for Claude in collection “round3”. Names in the pictures are examples.</footer>
+</div>
+<script>
+(function(){
+"use strict";
+const esc = s => String(s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+// ---- icons: June set (before) and the proposed set (Lucide, ISC licence) ----
+const OLD = {
+  home:'<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',
+  box:'<path d="M21 8V21H3V8"/><rect x="1" y="3" width="22" height="5" rx="1"/><path d="M10 12h4"/>',
+  filter:'<path d="M3 6h18M6 12h12M9 18h6"/>',
+  file:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6M9 17h6"/>',
+  count:'<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>',
+  clock:'<path d="M12 8v4l3 2"/><circle cx="12" cy="12" r="9"/>',
+  pill:'<rect x="2" y="8" width="20" height="8" rx="4"/><path d="M12 8v8"/>',
+  users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+  roster:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18M8 2v4M16 2v4M7 14h3v3H7z"/>',
+  settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',
+};
+const NEW = {
+  home:'<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  overview:'<rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/>',
+  bag:'<path d="M12 11v4"/><path d="M14 13h-4"/><path d="M16 6V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/><path d="M18 6v14"/><path d="M6 6v14"/><rect width="20" height="14" x="2" y="6" rx="2"/>',
+  list:'<path d="M3 12h.01"/><path d="M3 18h.01"/><path d="M3 6h.01"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M8 6h13"/>',
+  count:'<rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/>',
+  takes:'<rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/>',
+  pill:'<path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/>',
+  history:'<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>',
+  users:OLD.users,
+  roster:'<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/><path d="M8 18h.01"/><path d="M12 18h.01"/>',
+  folder:'<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/><path d="M12 10v6M9 13h6"/>',
+  settings:'<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
+  fold:'<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="m16 15-3-3 3-3"/>',
+  back:'<path d="M19 12H5M12 19l-7-7 7-7"/>',
+};
+const svg = (p, w=15) => `<svg viewBox="0 0 24 24" width="${w}" height="${w}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+// menu: label, June icon, proposed icon
+const MENU = [["Home","home","home"],["Overview","box","overview"],["Store and bags","filter","bag"],["Item list","file","list"],["Count a bag","count","count"],["Stock takes","clock","takes"],["Controlled drugs","pill","pill"],["Activity","clock","history"],["Staff and training","users","users"],["Roster","roster","roster"],["Patient Archive","file","folder"],["Settings","settings","settings"]];
+const ACCENTS = { A:["#0E7490","#E3F2F5","Teal"], B:["#3B5A78","#E6ECF2","Slate blue"], C:["#4F46E5","#EEEDFD","Indigo (today)"] };
+// the mocks follow your answers to the look questions, so every later picture shows the look you picked
+function look(){
+  const dir = answers.look || "A";
+  const acc = dir === "A" ? (ACCENTS[answers.accent] || ACCENTS.A) : ACCENTS.C;
+  const fresh = dir !== "C";
+  const icons = (answers.icons || "A") === "A" && dir !== "C";
+  return { acc, fresh, icons, style:`--mA:${acc[0]};--mAs:${acc[1]};${dir==="A"?"--mLbl:none;--mLs:0;--mFs:12.5px;":""}` };
+}
+const sel = (txt, open) => { const L = look(); return L.fresh ? `<span class="psel" style="position:relative">${esc(txt)}${open?`<span class="plist"><span class="on">${esc(txt)}</span><span>Store</span><span>Bag 1 (example)</span><span>Bag 2 (example)</span></span>`:""}</span>` : `<span class="nsel">${esc(txt)}</span>`; };
+const navIcon = (r) => look().icons ? NEW[r[2]] : OLD[r[1]];
+
+const box = (t, b, cls="") => `<div class="card ${cls}" style="flex:1;min-width:140px"><b>${t}</b>${b}</div>`;
+const tag = (c, t) => `<span class="tag ${c}">${t}</span>`;
+const small = t => `<span style="font-size:10px">${t}</span>`;
+const PARTS = {
+  q60:{ req:"B166", title:"Sharing again after a restore",
+    about:"Rule from round 1 (Q48): no restore while the two Macs share; stop sharing first and agree with the other Mac's user. Round 3 found there is no good way back afterwards: the same folder is refused for good, and a fresh empty folder lets Dr L.'s Mac take over your restore without telling her.",
+    why:"A restore sets records back to an older day. If her Mac takes that over silently, her own work since then can be overwritten, and she never knew.",
+    changes:"A: her Mac asks first: “Danny restored the backup of 20 Nov. Take it over?”, showing what changes; until she says yes, her Mac doesn't share. B: no way back: after a restore, both Macs are set up again from that backup.",
+    opts:{
+      A:{ l:"Her Mac asks before taking a restore", d:"A box on Dr L.'s Mac names who restored, which backup, and lists what it sets back. Yes: she shares again. No: she stays apart and you two talk.", prop:true,
+        pro:["Nothing is taken over silently","Sharing can always restart"], con:["One question for the other Mac's user"], lines:["The same folder works again after her yes.","Her refusal is recorded on both Macs."]},
+      B:{ l:"Set both Macs up again", d:"After a restore, the other Mac starts empty and joins like a new computer.", pro:["Simple rule"], con:["Her work since the backup has to be typed again"], lines:["The guide gets a “restore” section."]}},
+    mock(o){ return `<div class="m" style="${look().style}"><div class="cap">Dr L.'s Mac · after Danny restored and shares again</div><div class="body">
+      ${o==="A"?box("Box", tag("t-w","Danny restored the backup of 20 Nov. Take it over?")+small("Shows: 3 counts set back · 1 person archived")+'<span class="btn">Take it over</span>',"hlg"):box("Sign-in", tag("t-r","This computer starts empty: join the folder again")+small("her week of work is gone from this Mac"),"hl")}</div></div>`; }},
+  q61:{ req:"B171", title:"Who sees emails, medical codes and PIN alerts",
+    about:"Today everyone who can sign in sees everything about everyone: a nurse at Work level sees every person's email and phone, the doctors' medical codes in the Activity log, and every “someone typed a wrong PIN for Dr L.” alert. “Delete (mistake)” removes a person but their email and staff number stay in the Activity log.",
+    why:"Gate 19: keep personal data only where it's needed. A medical code is a doctor's professional ID; a wrong-PIN alert is about one doctor. Staff in PNG, the US and Europe have the right that their details aren't shown more widely than needed (A8 plan).",
+    changes:"A: Work level sees names, profession, level and training; email, phone, staff number and medical codes only Management and the person; PIN alerts only the doctor and the Head Doctor; a deleted person's details are removed from the log too. B: as now.",
+    opts:{
+      A:{ l:"Only who needs it", d:"Nurses still see who is who and who did what; contact details and codes are for Management and the person.", prop:true,
+        pro:["Fits gate 19 and the A8 plan","PIN alerts reach the right person only"], con:["A nurse asks Management for a colleague's email"], lines:["The Activity log hides those fields below Manage level.","“Delete (mistake)” writes “details removed” in the log."]},
+      B:{ l:"Everyone sees everything", d:"As now.", pro:["No change"], con:["Gate 19 stays red: a written waiver"], lines:["Waiver in HANDOVER."]}},
+    mock(o){ const hide=o==="A"; return `<div class="m" style="${look().style}"><div class="cap">Signed in as a nurse (Work) · Staff › Dr L. Example</div><div class="body"><div class="tbl" style="grid-template-columns:1fr 1.4fr"><span class="h">Field</span><span class="h">Shown</span>
+      <span>Name, profession</span><span>Dr L. Example · Doctor</span>
+      <span>Email</span><span>${hide?tag("t-ok","hidden (Management only)"):"lexample@…"}</span>
+      <span>Medical code</span><span>${hide?tag("t-ok","hidden"):"PNG-MD-…"}</span>
+      <span>PIN alerts</span><span>${hide?tag("t-ok","only Dr L. and the Head Doctor"):tag("t-r","visible to everyone")}</span></div></div></div>`; }},
+  q62:{ req:"B173", title:"Management giving a doctor a new password",
+    about:"Q53 made every controlled-drug action ask the doctor's own PIN. Round 3 showed a way around it: on a Mac where Dr L. never set a PIN, Management gives her a one-time password, signs in as her and sets a PIN; or as one doctor resets another doctor's PIN. With only one doctor, the red notice vanishes as soon as the new PIN is set.",
+    why:"Management must be able to help someone who forgot a password. But if that also lets Management become the doctor, the register's signatures prove nothing.",
+    changes:"A: only another doctor gives a doctor a one-time password or resets her PIN (with that doctor's own PIN); with only one doctor, Management may, but every controlled-drug line made until she confirms “that was me” is marked for checking, and only she can clear it. B: as now.",
+    opts:{
+      A:{ l:"Doctors reset doctors", d:"Resetting a doctor's password or PIN asks the acting doctor's PIN. With one doctor: Management can reset, every controlled line after it is marked until she confirms on her Home.", prop:true,
+        pro:["Management can't silently act as the doctor","Still a way out when she forgets"], con:["With one doctor she has to confirm the marked lines"], lines:["Granting and removing the doctors' right also ask the acting doctor's PIN.","The marks show to everyone at Manage level and on her Home on both Macs."]},
+      B:{ l:"As now", d:"Management resets any password.", pro:["Fewer steps"], con:["Management can act as the doctor on a second Mac"], lines:["Written as a known limit."]}},
+    mock(o){ return `<div class="m" style="${look().style}"><div class="cap">Danny (Management) on Dr L.'s line · People › Give a one-time password</div><div class="body">
+      ${o==="A"?box("Dr L. Example (doctor)", tag("t-ok","Only another doctor can do this")+small("only doctor? then her controlled lines get marked until she confirms"),"hlg"):box("Dr L. Example (doctor)", tag("t-r","One-time password: 47K-P9X")+small("Danny can now sign in as her on a new Mac"),"hl")}</div></div>`; }},
+  q63:{ req:"B184", title:"How long a doctor's PIN is",
+    about:"The PIN is 4 digits: 10,000 possibilities. The program stores only a scrambled check value, but someone with a copy of the Mac's data folder can try every PIN against it: about 8 minutes on one computer, under a second on a graphics card. Round 3 measured this.",
+    why:"The PIN is the doctor's signature for every controlled-drug action (Q53). FileVault (Q57) stops a stolen Mac from being read, but not a copy made while the Mac is open.",
+    changes:"A: 6 digits (1,000,000): about 13 hours on one computer, a minute on a graphics card; B: 8 digits: 55 days on one computer, about 2 hours on a graphics card; C: keep 4.",
+    opts:{
+      A:{ l:"6 digits", d:"Like a bank card in many countries. Existing 4-digit PINs keep working until the doctor's next PIN change, with a notice asking her to change.", prop:true,
+        pro:["100 times harder to try out","Still quick to type"], con:["Doctors set a new PIN once"], lines:["Together with FileVault (Q57).","Wrong-PIN pause unchanged (5 tries, 15 minutes)."]},
+      B:{ l:"8 digits", d:"Much harder to try out.", pro:["Strongest"], con:["Slower to type on every controlled action"], lines:["Same notice to change."]},
+      C:{ l:"Keep 4 digits", d:"As now.", pro:["Nothing changes"], con:["Gate 5 stays partly red"], lines:["Written as a known limit."]}},
+    mock(o){ const t={A:["6 digits","≈ 13 h · one computer"],B:["8 digits","≈ 55 days · one computer"],C:["4 digits","≈ 8 min · one computer"]}[o]; return `<div class="m" style="${look().style}"><div class="cap">Someone copies the data folder and tries every PIN</div><div class="body"><div class="row">
+      ${box("PIN "+t[0], tag(o==="C"?"t-r":"t-ok",t[1]), o==="C"?"hl":"hlg")}</div></div></div>`; }},
+  q64:{ req:"B179", title:"Changing who is Head Doctor",
+    about:"There is one Head Doctor (the one named last). Today any doctor at Management level can name herself Head Doctor and so take it from the one already named, without asking.",
+    why:"The Head Doctor decides about controlled drugs (marking them, confirming imports). Taking that role should not happen silently.",
+    changes:"A: changing the Head Doctor needs the current Head Doctor's PIN; if the Head is archived or no longer a doctor, Management names the next one, and every doctor sees a notice. B: as now.",
+    opts:{
+      A:{ l:"The current Head hands it over", d:"The current Head types her PIN to hand over; if she's gone, Management names the next and all doctors are told.", prop:true,
+        pro:["No silent take-over"], con:["Needs the current Head present (or archived)"], lines:["Recorded in the Activity log."]},
+      B:{ l:"As now", d:"Any Manage-level doctor names herself.", pro:["Quick"], con:["Silent take-over possible"], lines:["No change."]}},
+    mock(o){ return `<div class="m" style="${look().style}"><div class="cap">Dr B (Manage, doctor) ticks “Head Doctor” on herself · Head now: Dr L.</div><div class="body">
+      ${o==="A"?box("Settings", tag("t-ok","Needs Dr L.'s PIN to hand over"),"hlg"):box("Settings", tag("t-r","Dr B is Head Doctor now")+small("Dr L. isn't asked"),"hl")}</div></div>`; }},
+  q65:{ req:"B180", title:"Who may witness a controlled-drug take-out",
+    about:"A take-out of a controlled drug needs a witness. Today the program checks only that the witness is somebody else, not archived and not the approving doctor. A View-level person (who can't use the program for stock) or someone whose profession is “Other” (a driver, an office person) is accepted.",
+    why:"A witness confirms the dose was really given. Usually that's clinical staff. A witness who isn't trained may not know what they confirmed.",
+    changes:"A: a witness is at Work or Manage level and a Doctor or Nurse. B: Work or Manage level, any profession. C: as now.",
+    opts:{
+      A:{ l:"Doctor or nurse at Work or Manage", d:"The witness list offers only doctors and nurses who use the program.", prop:true,
+        pro:["Clinical witness, like most registers"], con:["A remote base with only one nurse needs a doctor or second nurse"], lines:["The same rule applies to lines arriving from the other Mac."]},
+      B:{ l:"Any profession, Work or Manage", d:"Office staff can witness.", pro:["Easier at small bases"], con:["Non-clinical witnesses"], lines:["View level never witnesses."]},
+      C:{ l:"As now", d:"Anyone active.", pro:["No change"], con:["View-level or non-clinical witnesses"], lines:["No change."]}},
+    mock(o){ const w={A:["Nurse Anna (Work)"],B:["Nurse Anna (Work)","Office Ken (Work)"],C:["Nurse Anna (Work)","Office Ken (Work)","Driver Sam (View)"]}[o]; return `<div class="m" style="${look().style}"><div class="cap">Take out morphine · Witness list</div><div class="body"><div class="tbl" style="grid-template-columns:1fr">${w.map(x=>`<span>${x}</span>`).join("")}</div></div></div>`; }},
+  q66:{ req:"B177", title:"How long after losing a right work is still kept",
+    about:"Q51 (built): if someone loses a right on one Mac while working offline on the other, her real work (stock, register) is kept and marked for checking instead of thrown away. Round 3 showed there's no time limit: work dated 20 or 30 days after the loss is still kept, which someone forging changes in the folder could use.",
+    why:"Two Macs are rarely apart for more than a day or two. A limit keeps the real case (a dose given offline that morning) and stops long-after forgeries from looking real.",
+    changes:"A: kept and marked only if made within 3 days after the loss; later ones refused and listed in Settings › Sharing. B: no limit (as now).",
+    opts:{
+      A:{ l:"Within 3 days", d:"Offline work of the same days stays; anything later is refused and listed.", prop:true,
+        pro:["Real offline work kept","Old forgeries refused"], con:["Two Macs apart for longer than 3 days lose that person's work (listed, typed again)"], lines:["Shown in the list with the reason."]},
+      B:{ l:"No limit", d:"As now.", pro:["Never loses offline work"], con:["Forgeries weeks later look real"], lines:["No change."]}},
+    mock(o){ return `<div class="m" style="${look().style}"><div class="cap">Anna archived 1 Dec · her take-outs arrive later</div><div class="body"><div class="tbl" style="grid-template-columns:1fr 1.4fr"><span class="h">Dated</span><span class="h">Result</span>
+      <span>1 Dec, 10:40</span><span>${tag("t-w","kept · check")}</span>
+      <span>21 Dec</span><span>${o==="A"?tag("t-ok","refused · listed"):tag("t-r","kept · looks real")}</span></div></div></div>`; }},
+};
+
+const KEYS = Object.keys(PARTS);
+let part = KEYS[0], answers = {}, notes = {}, go = null, savedAt = null, db = null, pending = 0;
+const prop = k => Object.keys(PARTS[k].opts).find(x=>PARTS[k].opts[x].prop);
+function render(){
+  const P = PARTS[part];
+  const pick = answers[part], shown = pick && P.opts[pick] ? pick : prop(part);
+  const skip = P.skip ? P.skip() : "";
+  document.getElementById("steps").innerHTML = KEYS.map((k,i)=>`<button type="button" role="tab" data-part="${k}" ${k===part?'aria-current="step"':""}>${i+1} · ${esc(PARTS[k].req)}${answers[k]?'<span class="done">✓</span>':""}</button>`).join("");
+  document.getElementById("part").innerHTML = `
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <h2>${KEYS.indexOf(part)+1}. ${esc(P.title)}</h2>
+      ${skip?`<div class="note" style="border-color:var(--warn)"><b>${esc(skip)}</b><span>You can still answer it, in case you change question 3.</span></div>`:""}
+      <div class="why">
+        <div class="box"><span class="k">What it's about</span><p>${esc(P.about)}</p></div>
+        <div class="box risk"><span class="k">Why it matters</span><p>${esc(P.why)}</p></div>
+        <div class="box"><span class="k">What each answer changes</span><p>${esc(P.changes)}</p></div>
+      </div>
+      <div class="qgrid">
+        <div>${P.mock(shown)}</div>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <div class="opts">${Object.entries(P.opts).map(([k,o])=>`<button type="button" class="opt" data-o="${k}" aria-pressed="${pick===k}"><span class="l">${k} · ${esc(o.l)}${o.prop?' <span class="prop">Proposed</span>':""}</span><span class="d">${esc(o.d)}</span><span class="cons">${o.pro.map(p=>`<span>${esc(p)}</span>`).join("")}${o.con.map(p=>`<span class="minus">${esc(p)}</span>`).join("")}</span></button>`).join("")}</div>
+          <div class="ans"><div class="row"><b>Your answer:</b> <span>${pick ? (pick==="unsure"?"Not sure":pick+" · "+esc(P.opts[pick].l)) : "not picked yet (the picture shows the proposed one)"}</span></div>
+            <div class="row"><button type="button" id="unsure" aria-pressed="${pick==="unsure"}">Not sure</button></div>
+            <textarea id="note" placeholder="Anything to add? (optional)"></textarea><span class="state" id="st"></span></div>
+          <div class="note"><span><b>${esc(shown)}</b> means:</span>${P.opts[shown].lines.map(l=>`<span>· ${esc(l)}</span>`).join("")}</div>
+        </div>
+      </div>
+      <div class="navrow"><button type="button" id="prev" ${part===KEYS[0]?"disabled":""}>← Previous question</button><button type="button" id="next" class="primary" ${part===KEYS[KEYS.length-1]?"disabled":""}>Next question →</button></div>
+    </div>`;
+  const n = KEYS.filter(k=>answers[k]).length;
+  document.getElementById("go").innerHTML = `<b>When you're done: GO for building?</b><span class="muted" style="font-size:13.5px">${n} of ${KEYS.length} answered. Unanswered questions are built as proposed. GO lets me build these seven as you answered, in round 4.</span>
+    <div class="row"><button type="button" data-go="yes" aria-pressed="${go==="yes"}">GO: build it</button><button type="button" data-go="wait" aria-pressed="${go==="wait"}">Not yet: I have changes</button></div>`;
+  document.getElementById("note").value = notes[part] ?? "";
+  status();
+  document.querySelectorAll("[data-part]").forEach(b=>b.onclick=()=>{ part=b.dataset.part; render(); });
+  document.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{ answers[part]=b.dataset.o; render(); save(); });
+  document.querySelectorAll("[data-from]").forEach(b=>b.onclick=()=>{ PARTS.back.from=b.dataset.from; render(); });
+  document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{ go=b.dataset.go; render(); save(); });
+  document.getElementById("unsure").onclick=()=>{ answers[part]="unsure"; render(); save(); };
+  let t; document.getElementById("note").oninput=e=>{ notes[part]=e.target.value; clearTimeout(t); t=setTimeout(save,800); };
+  document.getElementById("prev").onclick=()=>{ part=KEYS[Math.max(0,KEYS.indexOf(part)-1)]; render(); window.scrollTo({top:0}); };
+  document.getElementById("next").onclick=()=>{ part=KEYS[Math.min(KEYS.length-1,KEYS.indexOf(part)+1)]; render(); window.scrollTo({top:0}); };
+}
+function status(msg){
+  const st = document.getElementById("st"); if (!st) return;
+  if (msg) { st.textContent = msg; return; }
+  const n = KEYS.filter(k=>answers[k]).length;
+  st.innerHTML = !db ? "Can't be saved in this view. Open the page from its link, or type your answers in chat."
+    : pending ? "Saving…" : savedAt ? `<span class="saved">✓ Saved for Claude</span> · ${n} of ${KEYS.length} answered · ${new Date(savedAt).toLocaleTimeString()}` : "Not answered yet.";
+}
+// B28: every save sends all answers; a copy coming back from the server never overwrites a newer click.
+async function save(){
+  if (!db) { status(); return; }
+  const clean = {}; KEYS.forEach(k=>{ if (answers[k]) clean[k]=answers[k]; });
+  const rec = {q:"round3", answers:clean, notes:{...notes}, go:go||"", at:new Date().toISOString()};
+  pending++; status();
+  try { await db.collection("round3").doc("round3").set(rec); savedAt = rec.at; }
+  catch(e){ pending--; status("Not saved ("+(e&&e.code||"error")+"). Type your answers in chat instead."); return; }
+  pending--; status();
+}
+render();
+(async function(){
+  try{ db = await (window.claude && window.claude.use ? window.claude.use("db") : null); }catch(e){ db=null; }
+  status();
+  if (!db) return;
+  db.collection("round3").onSnapshot(s=>{ (s.docs||[]).forEach(d=>{ const r=typeof d.data==="function"?d.data():d.data;
+    if (!r || r.q!=="round3" || pending) return;
+    if (savedAt && r.at && r.at < savedAt) return;
+    answers = {...(r.answers||{}), ...answers}; notes = {...(r.notes||{}), ...notes}; go = go || r.go || null; savedAt = r.at; render(); }); }, ()=>{});
+})();
+})();
+</script>

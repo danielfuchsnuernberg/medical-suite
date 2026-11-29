@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { can, LEVELS, OFFICES, shownNumbers, staffCounts, initials, formatCalendarDate, todayIn, personTrainingSummary, trainingCounts, expiryFor, completionProblem, validMonthsOf } from "@md/core";
+import { can, LEVELS, OFFICES, shownNumbers, staffCounts, initials, formatCalendarDate, todayIn, personTrainingSummary, trainingCounts, expiryFor, completionProblem, validMonthsOf, visibleFields } from "@md/core";
 import Icon from "../components/Icon.jsx";
 import Dialog from "../components/Dialog.jsx";
 
@@ -122,8 +122,10 @@ function AddPerson({ accounts, me, departments, onDone, onClose }) {
 
 function Profile({ p, me, accounts, training, today, manage, departments, deptName, back, backLabel, head, toast, door, timeZone, dateStyle }) {
   const archived = p.state !== "Active";
+  const sees = visibleFields(me, p);   // B171 (Q61 = A): email and staff number for Manage level and the person themself
   const [editing, setEditing] = useState(false);
   const [confirm, setConfirm] = useState(null);    // "archive" | "delete"
+  const [pwOpen, setPwOpen] = useState(false);     // B265
   const [err, setErr] = useState("");
   const run = async (fn) => { setErr(""); try { await fn(); return true; } catch (e) { const m = String(e.message || e); if (/^Not saved/.test(m)) toast(m, "danger"); else setErr(m); return false; } };
   const added = p.createdAt ? formatCalendarDate(todayIn(timeZone, Number(p.createdAt)), dateStyle === "short" ? "short" : "long") : null;
@@ -141,6 +143,7 @@ function Profile({ p, me, accounts, training, today, manage, departments, deptNa
             {p.profession ? <span className="badge b-muted nodot">{String(p.profession)}</span> : null}</div>
           {head ? <div className="muted small" data-testid="head-line">{head}</div> : null}
         </div>
+        {p.id === me.id && !archived ? <div className="actions"><button type="button" className="btn" onClick={() => setPwOpen(true)} data-testid="change-my-password">Change my password</button></div> : null}
         {manage ? <div className="actions">
           {archived ? <button type="button" className="btn" onClick={() => run(() => accounts.restore(me, p.id))}>Restore</button> : <>
             <button type="button" className="btn" onClick={() => setEditing(true)}>Edit details</button>
@@ -150,13 +153,16 @@ function Profile({ p, me, accounts, training, today, manage, departments, deptNa
         </div> : null}
       </section>
       {err ? <div className="form-err" role="alert" data-testid="refusal">{err}</div> : null}
+      {pwOpen ? <ChangePassword me={me} accounts={accounts} close={() => setPwOpen(false)} done={() => { setPwOpen(false); toast("Your password is changed. Use the new one from now on, on this computer.", "success"); }} /> : null}
       <div className="prof-grid">
         <section className="panel" data-testid="prof-details">
           <div className="panel-head"><h2>Details</h2></div>
           <dl className="kv">
-            <dt>Email</dt><dd data-testid="prof-email">{p.email ? String(p.email) : <span className="muted">none</span>}</dd>
+            {sees.has("email") ? <><dt>Email</dt><dd data-testid="prof-email">{p.email ? String(p.email) : <span className="muted">none</span>}</dd></> : null}
             <dt>Office (REACH)</dt><dd data-testid="prof-office">{p.office ? String(p.office) : <span className="muted">not set</span>}</dd>
-            {p.staffNo ? <><dt>Staff number</dt><dd data-testid="prof-staffno">{shownNumbers(door.records("person"), "staffNo").get(p.id)}</dd></> : null}
+            {p.staffNo && sees.has("staffNo") ? <><dt>Staff number</dt><dd data-testid="prof-staffno">{typeof accounts.staffNoTaken === "function" && accounts.staffNoTaken(p.id) ? String(p.staffNo) : shownNumbers(door.records("person"), "staffNo").get(p.id)}
+              {/* B319: the number as it is stored, never a made-up "S-006-2" someone could copy onto paper */}
+              {typeof accounts.staffNoTaken === "function" && accounts.staffNoTaken(p.id) ? <> <span className="badge b-warning nodot" data-testid="prof-staffno-taken">(taken twice)</span>{manage && !archived ? <> <button type="button" className="btn small" onClick={() => run(async () => { const n = await accounts.newStaffNo(me, p.id); toast(`New staff number: ${n}`, "success"); })}>New number</button></> : null}<small className="hint"> Two computers gave this number while apart; the other person had it first.</small></> : null}</dd></> : null}
             {added ? <><dt>Added</dt><dd>{added}{addedBy ? ` by ${addedBy}` : ""}</dd></> : null}
             <dt>Comes from</dt><dd>This app's people list (REACH shape). Ops Management keeps the one REACH list later.</dd>
           </dl>
@@ -268,6 +274,39 @@ function CompleteCourse({ r, p, me, training, today, course, fmt, onClose, onDon
       <label className="field"><span>Completed on</span><input type="date" value={date} max={today} onChange={e => { setErr(""); setDate(e.target.value); }} aria-label="Completed on" /></label>
       <div className="readout" data-testid="new-expiry">{problem ? problem : exp ? <>New expiry: <b>{fmt(exp)}</b> <span className="muted">(done {fmt(date)})</span></> : <>Done {fmt(date)}; it never expires.</>}</div>
       {err ? <div className="form-err" role="alert" data-testid="refusal">{err}</div> : null}
+    </Dialog>
+  );
+}
+
+// B265: everyone changes their own password on their own profile: the password now, the new one twice. The store checks the
+// password now with the same pause and count of wrong tries as signing in (too many wrong ones pause it).
+function ChangePassword({ me, accounts, close, done }) {
+  const [v, setV] = useState({ now: "", pw: "", again: "" });
+  const [why, setWhy] = useState("");
+  const [busy, setBusy] = useState(false);
+  const paused = typeof accounts.signInLocked === "function" ? accounts.signInLocked(me.id) : 0;
+  const set = (k) => (e) => setV(s => ({ ...s, [k]: e.target.value }));
+  // B311: an empty field is never sent (it would count as a wrong password): the button waits until all three are typed
+  const empty = !v.now || !v.pw || !v.again;
+  const go = async () => {
+    if (empty || busy || paused > 0) return;
+    setWhy(""); setBusy(true);
+    try { await accounts.setOwnPassword(me.id, v.now, v.pw, v.again); done(); }
+    catch (e) { setWhy(String(e.message || e)); }
+    finally { setBusy(false); }
+  };
+  return (
+    <Dialog title="Change my password" onClose={close} testid="change-password" footer={<>
+      <button type="button" className="btn" onClick={close}>Cancel</button>
+      <button type="button" className="btn primary" disabled={busy || paused > 0 || empty} onClick={go}>Change my password</button></>}>
+      {paused ? <div className="form-err" role="alert" data-testid="change-password-paused">Too many wrong passwords were typed for you on this computer, so changing it is paused for {paused} more minute{paused === 1 ? "" : "s"}. If that wasn't you, tell Management.</div> : null}
+      <div className="form-grid">
+        <label className="field wide"><span>Your password now</span><input aria-label="Your password now" type="password" autoComplete="current-password" value={v.now} onChange={set("now")} /></label>
+        <label className="field"><span>New password</span><input aria-label="New password" type="password" autoComplete="new-password" value={v.pw} onChange={set("pw")} /></label>
+        <label className="field"><span>New password again</span><input aria-label="New password again" type="password" autoComplete="new-password" value={v.again} onChange={set("again")} /></label>
+      </div>
+      <p className="muted small">Kept on this computer only; every other computer keeps its own. Logged, never the password.</p>
+      {why ? <div className="form-err" role="alert" data-testid="refusal">{why}</div> : null}
     </Dialog>
   );
 }

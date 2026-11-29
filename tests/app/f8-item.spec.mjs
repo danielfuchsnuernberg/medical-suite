@@ -11,7 +11,7 @@ let app, page;
 
 async function launch(who = "Dr Ben Sample") {   // A9 (B78): Manage level and a doctor (Cara, Manage but Other, changes no stock)
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "md-test-"));
-  app = await electron.launch({ args: [path.join(ROOT, "apps/desktop")], env: { ...process.env, TZ: "Pacific/Port_Moresby", MD_TEST: "1", MD_USER_DATA: dir } });
+  app = await electron.launch({ args: [path.join(ROOT, "apps/desktop"), "-ApplePersistenceIgnoreState", "YES"], env: { ...process.env, TZ: "Pacific/Port_Moresby", MD_TEST: "1", MD_USER_DATA: dir } });
   page = await app.firstWindow();
   await page.clock.install({ time: new Date(Date.UTC(2026, 10, 28, 0, 0)) });
   await page.reload();
@@ -109,6 +109,7 @@ test("F8.3 edit a line: the place can't be edited there (use Move); every change
   expect((await records("line")).find(l => l.id === "demo-s1").qty).toBe(12);
   // closing the box with a refusal in it leaves no message behind on the page
   await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Throw away" }).click();   // B264 (round 5): typed work: Escape asks first
   await expect(dlg()).toHaveCount(0);
   await expect(page.getByTestId("refusal")).toHaveCount(0);
   await pline("Bag 1 (adult)").getByRole("button", { name: "Edit" }).click();

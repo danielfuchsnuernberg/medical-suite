@@ -1,8 +1,10 @@
 import { useMemo, useState } from "react";
-import { can, mayChangeStock, stockRefusal, shownNumbers, stockStatus, todayIn, formatCalendarDate, formatTimeIn, isCalendarDate } from "@md/core";
+import { can, mayChangeStock, shownNumbers, stockStatus, todayIn, formatCalendarDate, formatTimeIn, isCalendarDate, witnessProblem, SAME_DRUG_ANSWERS } from "@md/core";
+import { stockWhy } from "../state/stockWhy.js";
 import Icon from "../components/Icon.jsx";
 import ExpiryBadge from "../components/ExpiryBadge.jsx";
 import Dialog from "../components/Dialog.jsx";
+import MyPin, { needsMyPin } from "../components/MyPin.jsx";
 import AdjustDialog from "../components/AdjustDialog.jsx";
 import { LogList, words } from "./Activity.jsx";
 
@@ -46,11 +48,14 @@ export default function ItemPage({ itemId, me, door, inv, store, tick, today, ti
   };
   const open = (d) => { setWhy(""); setDlg(d); };
   const itemDel = store.deleteProblem(me, "item", itemId) === null;
+  // B261: an item named like a controlled drug waits for the Head Doctor; until then its stock can't change here (the store refuses it)
+  const frozen = typeof store.sameDrugProblem === "function" ? store.sameDrugProblem(itemId) : null;
 
   return (
     <div className="itempage" data-testid="item-page" data-item={itemId}>
       <button type="button" className="btn small backlink" onClick={back}><Icon name="back" width={14} stroke={2} />{backLabel}</button>
-      {!work && can(me.level, "changeStock") ? <p className="lockm" data-testid="not-clinical">{stockRefusal(me)}</p> : null}
+      {!work && can(me.level, "changeStock") ? <p className="lockm" data-testid="not-clinical">{stockWhy(me)}</p> : null}
+      {frozen ? <div className="att att-warning" data-testid="same-drug-wait"><Icon name="clock" width={16} stroke={2} /><span>{frozen}</span></div> : null}
       <div className="prof-head">
         <span className="appcard-ic"><Icon name="box" /></span>
         <div className="prof-main">
@@ -94,14 +99,14 @@ export default function ItemPage({ itemId, me, door, inv, store, tick, today, ti
                       <div className="d"><b>{Number(l.qty)}</b>{item.unit ? ` ${String(item.unit)}` : ""}
                         {l.required !== null && l.required !== undefined ? ` · ${isStore ? "reorder at" : "required"} ${Number(l.required)}` : ""}
                         {l.lot ? ` · lot ${String(l.lot)}` : ""}</div>
-                      <div className="badges"><span className={`badge ${cls}`} data-stock={Number(l.qty) < 0 ? "below" : stockStatus(l, { store: isStore })}>{word}</span><ExpiryBadge expiry={l.expiry} today={today} dateStyle={dateStyle} /></div>
+                      <div className="badges"><span className={`badge ${cls}`} data-stock={Number(l.qty) < 0 ? "below" : stockStatus(l, { store: isStore })}>{word}</span><ExpiryBadge expiry={l.expiry} bad={l.expiryBad} today={today} dateStyle={dateStyle} /></div>
                       {l.toCheck ? <div className="tocheck" data-testid="to-check"><span className="badge b-warning nodot">To check</span> <span>{String(l.toCheck)}</span>
                         {work ? <button type="button" className="btn small" onClick={() => run(() => store.markChecked(me, l.id), "Marked as checked.")}>Checked</button> : null}</div> : null}
                       {Number(l.qty) < 0 ? <div className="form-err" data-testid="below-zero">Below zero: two computers took the same stock. Count {placeName(l.locationId)}.</div> : null}
                     </div>
                     {work ? (
                       <div className="pl-acts">
-                        {arch ? <button type="button" className="btn small" onClick={() => run(() => store.restore(me, "line", l.id), "Line reactivated.")}>Reactivate</button> : <>
+                        {arch ? <button type="button" className="btn small" onClick={() => run(() => store.restore(me, "line", l.id), "Line reactivated.")}>Reactivate</button> : frozen ? null : <>
                           <button type="button" className="btn small" aria-label={`Restock ${placeName(l.locationId)}`} title="Restock (+)" onClick={() => open({ kind: "restock", lineId: l.id })}><Icon name="plus" width={13} stroke={2.4} />Restock</button>
                           <button type="button" className="btn small" aria-label={`Dispense ${placeName(l.locationId)}`} title="Dispense (−)" onClick={() => open({ kind: "dispense", lineId: l.id })}><Icon name="minus" width={13} stroke={2.4} />Dispense</button>
                           <button type="button" className="btn small" onClick={() => open({ kind: "move", lineId: l.id })}>Move</button>
@@ -169,25 +174,39 @@ function ControlledConfirm({ door, me, item, register, close, done }) {
   const on = item.controlled !== true;          // what the tick will do
   const [witness, setWitness] = useState("");
   const [reason, setReason] = useState("");
+  const [pin, setPin] = useState("");                  // B125: the Head Doctor's own PIN
   const [why, setWhy] = useState("");
   const shelves = register.onShelves(item.id);
-  const people = door.records("person").filter(p => p.state === "Active" && p.id !== me.id).sort((a, b) => String(a.name).localeCompare(String(b.name)));
+  const people = door.records("person").filter(p => p.state === "Active" && p.id !== me.id && witnessProblem(p) === null).sort((a, b) => String(a.name).localeCompare(String(b.name)));
+  // B215: items with the same (or a close) name are asked about in the same box: the same drug (controlled too) or a different one
+  const twins = on && typeof register.sameDrug === "function" ? register.sameDrug(item.id) : [];
+  const [answers, setAnswers] = useState({});
   const go = async () => {
     setWhy("");
-    try { await register.setControlled(me, item.id, on, { witness, reason }); done(on ? `${String(item.name)} is now a controlled drug. Its register opened at ${shelves}.` : `${String(item.name)} is no longer a controlled drug. Its register history stays.`); }
+    try {
+      const open = await register.setControlled(me, item.id, on, { witness, reason, myPin: pin, sameDrug: answers });
+      const left = Array.isArray(open) ? open.length : 0;
+      done(on ? `${String(item.name)} is now a controlled drug. Its register opened at ${shelves}.${left ? ` ${left} ${left === 1 ? "item with a similar name waits" : "items with a similar name wait"} for an answer under Controlled drugs; until then ${left === 1 ? "its" : "their"} stock can't change.` : ""}` : `${String(item.name)} is no longer a controlled drug. Its register history stays.`);
+    }
     catch (e) { setWhy(String(e.message || e)); }
   };
   return (
     <Dialog title={on ? `Make ${String(item.name)} a controlled drug?` : `${String(item.name)}: no longer a controlled drug?`} onClose={close} testid="cd-confirm" footer={<>
       <button type="button" className="btn" onClick={close}>Cancel</button>
-      <button type="button" className="btn primary" onClick={go}>{on ? "Yes, make it controlled" : "Yes, no longer controlled"}</button></>}>
+      <button type="button" className="btn primary" disabled={needsMyPin(me) && !pin} onClick={go}>{on ? "Yes, make it controlled" : "Yes, no longer controlled"}</button></>}>
       {on ? <>
         <p>From now on its stock changes only through the controlled-drug register, with a witness. The register opens at what the Store and bags hold now: <b data-testid="cd-shelves">{shelves}</b>{item.unit ? ` ${String(item.unit)}` : ""}.</p>
         <label className="field"><span>Witness (was there)</span><select aria-label="Witness" value={witness} onChange={e => setWitness(e.target.value)}><option value="">Pick who saw it…</option>{people.map(p => <option key={p.id} value={p.id}>{String(p.name)}</option>)}</select></label>
+        {twins.length ? <div className="tocheck" data-testid="cd-same-drug"><b>{twins.length === 1 ? "This item has" : "These items have"} the same or a close name. The same drug?</b>
+          <ul className="tocheck-list">{twins.map(t => <li key={t.item.id} data-same={t.item.id}><span>{String(t.item.name)}{t.how === "near" ? " (close name)" : ""}</span>{" "}
+            <select aria-label={`Same drug: ${String(t.item.name)}`} value={answers[t.item.id] ?? ""} onChange={e => { const v = e.target.value; setAnswers(a => { const n = { ...a }; if (v) n[t.item.id] = v; else delete n[t.item.id]; return n; }); }}>
+              <option value="">Decide later</option>{SAME_DRUG_ANSWERS.filter(a => a.value !== "strength" || t.how === "near").map(a => <option key={a.value} value={a.value}>{a.label}</option>)}</select></li>)}</ul>
+          <small className="hint">Left for later, its stock can't change until you answer under Controlled drugs.</small></div> : null}
       </> : <>
         <p>Its stock moves like any item again. The register history stays, read-only, under Controlled drugs.</p>
         <label className="field"><span>Why</span><input aria-label="Why" placeholder="e.g. ticked by mistake" value={reason} onChange={e => setReason(e.target.value)} /></label>
       </>}
+      <MyPin me={me} reg={register} value={pin} onChange={setPin} />
       {why ? <div className="form-err" role="alert" data-testid="refusal">{why} Nothing was changed.</div> : null}
     </Dialog>
   );

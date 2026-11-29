@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { Door, MemoryBackend, Accounts, InventoryStore, RegisterStore, SettingsStore, TrainingStore } from "../src";
+import { Door, MemoryBackend, Accounts, InventoryStore, RegisterStore, SettingsStore, TrainingStore, DEMO_PIN } from "../src";
 import { demoSeedChanges, planImport, type Checked } from "@md/core";
 
 // Stage 7 (28 Nov 2026): one test per bug B29–B57, each failing before its fix (Danny's GO, Q27–Q29 = A).
@@ -52,10 +52,10 @@ describe("group 1: controlled drugs only through the register", () => {
     expect(reg.waitingAll().length).toBe(2);
     // decide both, then untick: the register is read-only
     const [req, em] = door.records("cdline").filter(l => l.how === "request" || l.how === "emergency");
-    await reg.decide(ben, (req!.how === "request" ? req : em)!.id, "refuse");
-    await reg.decide(ben, (req!.how === "emergency" ? req : em)!.id, "approve");
-    await reg.setControlled(ben, M, false, { reason: "test" });
-    await expect(reg.correct(ben, { refId: "demo-cd1", change: "+3", witness: "demo-p4", reason: "x" })).rejects.toThrow(/no longer a controlled drug/);
+    await reg.decide(ben, (req!.how === "request" ? req : em)!.id, "refuse", "", DEMO_PIN);
+    await reg.decide(ben, (req!.how === "emergency" ? req : em)!.id, "approve", "", DEMO_PIN);
+    await reg.setControlled(ben, M, false, { reason: "test", myPin: DEMO_PIN });
+    await expect(reg.correct(ben, { refId: "demo-cd1", change: "+3", witness: "demo-p4", reason: "x", myPin: DEMO_PIN })).rejects.toThrow(/no longer a controlled drug/);
     expect(door.get("line", STORE)!.qty).toBe(4);
     void inv;
   });
@@ -109,7 +109,7 @@ describe("group 2: amounts", () => {
 describe("group 3: sign-in and people", () => {
   it("B43 a password changes only with the current (or one-time) password; archived and unknown people refused; logged", async () => {
     const { door, acc } = await open();
-    await expect(acc.setOwnPassword("demo-p3", "", "taken-over-1", "taken-over-1")).rejects.toThrow("Your current password is not right.");
+    await expect(acc.setOwnPassword("demo-p3", "", "taken-over-1", "taken-over-1")).rejects.toThrow("Type your current password.");   // B311: empty is refused first, never a wrong try
     await expect(acc.setOwnPassword("demo-p3", "wrong", "taken-over-1", "taken-over-1")).rejects.toThrow("Your current password is not right.");
     expect((await acc.signIn("demo-p3", "taken-over-1")).ok).toBe(false);
     await expect(acc.setOwnPassword("demo-p5", "demo", "finn-pass-1", "finn-pass-1")).rejects.toThrow("Pick your name");
@@ -141,7 +141,7 @@ describe("group 3: sign-in and people", () => {
     const b = await Door.open({ backend: new MemoryBackend(), transport: server.connect(), seed: demoSeedChanges, now });
     await a.sync(); await b.sync();
     const A = new Accounts(a), B = new Accounts(b);
-    await A.archive(a.get("person", "demo-p3")!, "demo-p2");                 // Cara archives Ben on A
+    await A.setLevel(a.get("person", "demo-p3")!, "demo-p2", "Work");          // Cara lowers Ben on A (B124: the only doctor can't be archived)
     await B.setLevel(b.get("person", "demo-p2")!, "demo-p3", "Work");          // Ben lowers Cara on B (later)
     await a.sync(); await b.sync(); await a.sync();
     expect(a.records("person").filter(p => p.state === "Active" && p.level === "Manage").length).toBe(0);
@@ -182,9 +182,10 @@ describe("group 3: sign-in and people", () => {
   it("B55 lowering an archived Manage person is allowed (it locks nobody out)", async () => {
     const { door, acc } = await open();
     const cara = P(door, "demo-p3");
-    await acc.archive(cara, "demo-p2");
-    await acc.setLevel(cara, "demo-p2", "Work");
-    expect(P(door, "demo-p2").level).toBe("Work");
+    const erik = (await acc.addPerson(cara, { name: "Erik Example", job: "Ops", level: "Manage" })).id;   // B124: not the only doctor (Ben)
+    await acc.archive(cara, erik);
+    await acc.setLevel(cara, erik, "Work");
+    expect(P(door, erik).level).toBe("Work");
   });
   it("B56 names are tidied before comparing; at most 80 letters", async () => {
     const { door, acc } = await open();
@@ -205,7 +206,7 @@ describe("group 4: backup, restore and two computers", () => {
     await a.sync(); await b.sync();
     return { a, b, server };
   };
-  it("B29 after a restore every computer agrees, and what was only in the backup reaches the others", async () => {
+  it("B29 → B89 a restore while computers share is refused; after stopping sharing it sets this computer back", async () => {
     const { BackupStore, MemoryFiles } = await import("../src");
     const { a, b } = await two();
     const bs = new BackupStore(a, new MemoryFiles());
@@ -213,10 +214,12 @@ describe("group 4: backup, restore and two computers", () => {
     const text = bs.exportFile(cara).text;
     const extra = JSON.parse(text); extra.data.messages.push({ messageId: "only-in-backup", at: now(), by: "demo-p3", app: "MD", recordType: "line", recordId: "demo-s1", op: "delta", data: { field: "qty", by: 5 } });
     await new InventoryStore(b).adjust(b.get("person", "demo-p1")!, "demo-s1", "dispense", 3); await b.sync();
+    // B89 (Q48 = A, 28 Nov): no restore while computers share; it would change the other computer too
+    await expect(bs.restore(cara, JSON.stringify(extra), true)).rejects.toThrow("Stop sharing first");
+    await a.sync(); expect(a.get("line", "demo-s1")!.qty).toBe(12 - 3);   // nothing set back
+    await a.setTransport(null);                            // stopped sharing: the restore goes ahead on this computer
     await bs.restore(cara, JSON.stringify(extra), true);
-    await a.sync(); await b.sync(); await a.sync();
-    expect(a.get("line", "demo-s1")!.qty).toBe(b.get("line", "demo-s1")!.qty);
-    expect(b.get("line", "demo-s1")!.qty).toBe(12 + 5);   // Q32 = B: every computer goes back to the backup (which held +5)
+    expect(a.get("line", "demo-s1")!.qty).toBe(12 + 5);
   });
   it("B30 two restores in the same second keep both safety copies", async () => {
     const { BackupStore, MemoryFiles } = await import("../src");

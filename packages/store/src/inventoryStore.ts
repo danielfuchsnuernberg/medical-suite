@@ -1,13 +1,16 @@
 // Inventory (F8) behind the store door: add, edit, move, archive, restore, delete for good.
 // Every rule is checked here, against the actor as stored now, one change at a time (as Accounts, B27).
 // Rights (F2.7): View looks only; Work and Manage change and archive stock; delete for good only Manage, a mistake, within 24 hours.
-import { can, checkDelete, stockRefusal, nextNumber, wholeNumber, itemNameProblem, matchingLine, expiryProblem, newRecordId, type StoredRecord, type Plan } from "@md/core";
+import { can, checkDelete, stockRefusal, nextNumber, wholeNumber, itemNameProblem, matchingLine, expiryProblem, newRecordId, nameKey, controlledKey, nearKey, cleanItemName, mixedScript, foldLookalikes, registerNamesStock, sameDrugKey, sameOrNearDrugOf, todayIn, formatCalendarDate, formatTimeIn, loadUndoneBy, type StoredRecord, type Plan } from "@md/core";
 import { Door } from "./door";
-import { Refused } from "./accounts";
+import { saveOf } from "./incoming";
+import { Refused, keeping, createArrival } from "./accounts";
 
 export interface LineValues { qty: unknown; required: unknown; lot?: unknown; expiry?: unknown }
 
 export class InventoryStore {
+  /** B270: saves checked against the rules first (see `keeping`). */
+  private get kept() { return keeping(this.door); }
   private queue: Promise<unknown> = Promise.resolve();
   /** `trial`: B76, the real-data trial on this Mac (its own data folder); only there may a loading carry “to check” guesses. */
   constructor(private door: Door, private opts: { trial?: boolean } = {}) {}
@@ -38,12 +41,16 @@ export class InventoryStore {
   addItem(actor: StoredRecord, p: { name: string; categoryId?: string; unit?: string; locationId: string; qty: unknown }) {
     return this.one(async () => {
       const me = this.allowed(actor, "changeStock");
+      p = { ...p, name: cleanItemName(p.name) };                                       // B161: invisible characters out
+      if (mixedScript(p.name)) throw new Refused(InventoryStore.MIXED);
       const why = itemNameProblem(this.door.records("item"), p.name); if (why) throw new Refused(why);
+      { const k = sameDrugKey(p.name); const cd = this.door.records("item").find(i => i.controlled === true && sameDrugKey(String(i.name)) === k);   // B215
+        if (k && cd) throw new Refused(`“${p.name}” is the controlled drug “${String(cd.name)}”. Its stock comes in through the register (Controlled drugs in the menu), not as a new item.`); }
       this.place(p.locationId);
       const q = wholeNumber(p.qty, { min: 0, what: "amount on hand" }); if (!q.ok) throw new Refused(q.why);
       const itemId = newRecordId();
       const cat = p.categoryId && this.door.get("category", p.categoryId)?.state === "Active" ? p.categoryId : null;
-      await this.door.applyAll([
+      await this.kept.applyAll([
         { recordType: "item", recordId: itemId, op: "create", data: { itemNo: nextNumber("I", this.door.records("item"), "itemNo", 4), name: p.name.trim().replace(/\s+/g, " "), categoryId: cat, unit: String(p.unit ?? "").trim(), controlled: false }, by: me.id },
         { recordType: "line", op: "create", data: { itemId, locationId: p.locationId, qty: q.n, required: null, lot: "", expiry: null }, by: me.id },
       ]);
@@ -57,14 +64,29 @@ export class InventoryStore {
       const me = this.allowed(actor, "changeStock");
       const it = this.item(itemId); if (it.state !== "Active") throw new Refused("Restore the item first.");
       if (it.controlled === true) throw new Refused(InventoryStore.CD_REGISTER);   // B35: a new place for a controlled drug is a Receive in the register
+      this.notSameDrug(itemId);                                                     // B215
       this.place(locationId);
       const clean = this.values(v);
-      return (await this.door.apply({ recordType: "line", op: "create", data: { itemId, locationId, ...clean }, by: me.id })).recordId;
+      return (await this.kept.apply({ recordType: "line", op: "create", data: { itemId, locationId, ...clean }, by: me.id })).recordId;
     });
   }
 
   /** A controlled drug moves only through the register (Q8: every movement; F12.8, F12.9). */
   private controlled(l: StoredRecord): boolean { return this.door.get("item", String(l.itemId))?.controlled === true; }
+  /** B215, B261: an ordinary item that may be the same drug as a controlled one (the same name written another way, e.g.
+   *  “Morphine 10 mg/ml” loaded before “Morphine 10mg/ml” was marked controlled, or a near name such as “Morphine sulfate 5 mg”)
+   *  changes no stock here until the Head Doctor decides whether it is that drug. The rule is the one the Controlled drugs page
+   *  lists (core sameOrNearDrugOf, as registerStore.sameDrug / sameDrugOpen), so every item listed there as waiting is frozen. */
+  sameDrugWait(itemId: string): { drug: StoredRecord; how: "same" | "near" } | null { const it = this.door.get("item", itemId); return it ? sameOrNearDrugOf(it, this.door.records("item")) : null; }
+  sameDrug(itemId: string): StoredRecord | null { return this.sameDrugWait(itemId)?.drug ?? null; }
+  /** The refusal (or null) for a stock change of this item while it waits for the Head Doctor. */
+  sameDrugProblem(itemId: string): string | null {
+    const w = this.sameDrugWait(itemId); if (!w) return null;
+    return InventoryStore.sameDrugText(String(this.door.get("item", itemId)?.name ?? ""), String(w.drug.name), w.how);
+  }
+  private notSameDrug(itemId: string) { const why = this.sameDrugProblem(itemId); if (why) throw new Refused(why); }
+  static sameDrugText = (name: string, drug: string, how: "same" | "near" = "same") => `“${name}” has ${how === "same" ? "the same name as" : "a name close to"} the controlled drug “${drug}”. Its stock can't change here until the Head Doctor decides whether it is that drug: ask the Head Doctor to answer it on Controlled drugs (in the menu). If it is a different drug, its stock changes here as usual again; if it is the same drug, it becomes a controlled drug and its stock moves only through the register.`;
+  static MIXED = "This name mixes alphabets: some letters only look like ordinary ones (for example a Cyrillic “М” or a dotless “ı”). Type it again using one keyboard.";
   static CD_REGISTER = "This is a controlled drug. Its stock changes only through the controlled-drug register (Controlled drugs in the menu), with a witness and the running balance.";
 
   /** F9: restock (+) or dispense (−). A whole number, 1 or more; never more out than is there; logged old → new. */
@@ -74,9 +96,10 @@ export class InventoryStore {
       const l = this.line(lineId);
       if (l.state !== "Active") throw new Refused("Reactivate the line first.");
       if (this.controlled(l)) throw new Refused(InventoryStore.CD_REGISTER);
+      this.notSameDrug(String(l.itemId));                                           // B215
       const out = kind === "dispense";
       const q = wholeNumber(amount, out ? { min: 1, max: Number(l.qty) } : { min: 1 }); if (!q.ok) throw new Refused(q.why);
-      await this.door.apply({ recordType: "line", recordId: lineId, op: "delta", data: { field: "qty", by: out ? -q.n : q.n, kind }, by: me.id });
+      await this.kept.apply({ recordType: "line", recordId: lineId, op: "delta", data: { field: "qty", by: out ? -q.n : q.n, kind }, by: me.id });
       return Number(l.qty) + (out ? -q.n : q.n);
     });
   }
@@ -102,16 +125,22 @@ export class InventoryStore {
       if (bad.length) throw new Refused(`${bad.length} ${bad.length === 1 ? "count isn't" : "counts aren't"} a whole number of 0 or more. Fix the red ${bad.length === 1 ? "box" : "boxes"} first. Nothing was saved.`);
       let changed = 0, same = 0;
       const msgs: { recordType: string; recordId: string; op: "count"; data: Record<string, unknown>; by: string }[] = [];
+      // B312 (hostile round 7): a line whose item waits for the Head Doctor (B215: it may be a controlled drug) is left out with its
+      // reason; the other counts are saved. Only when every typed count is such a line is the save refused (nothing to save).
+      const skipped: { lineId: string; why: string }[] = [];
       for (const [id, v] of typed) {
         const l = this.line(id);
         if (l.state !== "Active") throw new Refused("A line you counted was archived meanwhile. Nothing was saved.");
         if (this.controlled(l)) throw new Refused(InventoryStore.CD_REGISTER);
+        const wait = this.sameDrugProblem(String(l.itemId));                       // B215
+        if (wait) { skipped.push({ lineId: id, why: wait }); continue; }
         const n = (wholeNumber(v, { min: 0, what: "count" }) as { n: number }).n;   // B32: the number exactly as checked
         if (n === Number(l.qty)) same++; else changed++;
         msgs.push({ recordType: "line", recordId: id, op: "count", data: { qty: n, basedOn: l.lastCountAt ?? null }, by: me.id });
       }
-      if (msgs.length) await this.door.applyAll(msgs);
-      return { changed, same };
+      if (!msgs.length && skipped.length) throw new Refused(skipped[0].why);
+      if (msgs.length) await this.kept.applyAll(msgs);
+      return { changed, same, saved: msgs.length, skipped };
     });
   }
 
@@ -124,13 +153,14 @@ export class InventoryStore {
       const me = this.allowed(actor, "freeze");
       const name = String(label ?? "").trim().replace(/\s+/g, " ");
       if (!name) throw new Refused("Give the stock take a label, e.g. “Stock take, November 2026”.");
+      if (name.length > 200) throw new Refused("A label of at most 200 characters, please.");   // B92
       const places = new Map(this.door.records("location").filter(p => p.state === "Active").map(p => [p.id, p]));
       const lines = this.door.records("line").filter(l => l.state === "Active" && places.has(String(l.locationId)))
         .map(l => ({ lineId: l.id, itemId: String(l.itemId), item: String(this.door.get("item", String(l.itemId))?.name ?? "?"), place: String(places.get(String(l.locationId))!.name),
           lot: String(l.lot ?? ""), expiry: (l.expiry as string) ?? null, qty: Number(l.qty), required: l.required === null || l.required === undefined ? null : Number(l.required) }))
         .sort((a, b) => a.place.localeCompare(b.place) || a.item.localeCompare(b.item));
       if (!lines.length) throw new Refused("There are no stock lines to freeze yet.");
-      return (await this.door.apply({ recordType: "stocktake", op: "create", data: { name, lines }, by: me.id })).recordId;
+      return (await this.kept.apply({ recordType: "stocktake", op: "create", data: { name, lines }, by: me.id })).recordId;
     });
   }
 
@@ -140,19 +170,53 @@ export class InventoryStore {
    * gets the imported amount as a count, otherwise a new line starts. Rows that wait (a controlled drug, or suggested as one)
    * become waiting records for the Head Doctor; they never come in as ordinary stock.
    */
-  loadImport(actor: StoredRecord, plan: Plan, fileName: string, blocking: number) {
+  loadImport(actor: StoredRecord, plan: Plan, fileName: string, blocking: number, opts: { hash?: string } = {}) {
     return this.one(async () => {
       const p = this.door.get("person", actor.id);
       if (!p || p.state !== "Active" || !can(p.level, "changeSettings")) throw new Refused("Only Manage level imports stock lists.");
       blocking = Math.max(blocking, plan.sheets.flatMap(sh => sh.rows).filter(r => r.blocking).length);   // B64: counted here, not taken from the screen
       if (blocking > 0) throw new Refused(`${blocking} ${blocking === 1 ? "row has" : "rows have"} to be fixed in the spreadsheet first. Nothing was loaded.`);
       if (!this.opts.trial && plan.sheets.some(sh => sh.rows.some(r => r.check))) throw new Refused("Guessed readings (“to check”) load only in the real-data trial. Nothing was loaded.");
+      // B221: a file with the same content as one loaded before (on this computer, or on another one this computer has met)
+      // would make every new bag and item twice; refused
+      const hash = typeof opts.hash === "string" && /^[0-9a-f]{16,128}$/.test(opts.hash) ? opts.hash : null;
+      if (hash) { const before = this.loadedBefore(hash); if (before) throw new Refused(`This file (the same content) was already loaded${before.file && before.file !== fileName ? ` as “${String(before.file)}”` : ""}${before.at ? ` on ${this.baseDate(Number(before.at))}` : ""}${before.who ? ` by ${before.who}` : ""}. Loading it again would make its new bags and items twice. Nothing was loaded.`); }
+      // B104/B136: two sheets to one place would overwrite each other (names compared as in the preview); a new bag never
+      // takes the name of a place that is there
+      { const places = this.door.records("location").filter(l => l.state === "Active");
+        const seen = new Map<string, string>();
+        for (const sh of plan.sheets) {
+          if (sh.target.kind === "skip") continue;
+          if (sh.target.kind === "new") { const nm = String(sh.target.name ?? ""); const there = places.find(l => nameKey(String(l.name)) === nameKey(nm)); if (!nameKey(nm)) throw new Refused(`The new bag for “${sh.name}” needs a name. Nothing was loaded.`); if (there) throw new Refused(`There is already a place called “${String(there.name)}”. Load “${sh.name}” into it, or skip it. Nothing was loaded.`); }
+          const k = sh.target.kind === "place" ? "p:" + sh.target.id : "n:" + nameKey(String(sh.target.name));
+          if (seen.has(k)) throw new Refused(`“${seen.get(k)}” and “${sh.name}” go to the same place. Pick another place for one of them, or skip it. Nothing was loaded.`); seen.set(k, sh.name);
+        } }
+      // B103: every amount checked like a typed one; B140: and saved as the number it was checked as
+      const amount = new Map<unknown, number>();
+      const reqd = new Map<unknown, number | null>();                                  // B159: the required amount too (whole, at most 1,000,000)
+      const named = new Map<unknown, string>();                                        // B161: names cleaned of invisible characters
+      for (const sh of plan.sheets) for (const r of sh.rows) {
+        if (sh.target.kind === "skip") continue;
+        const q = wholeNumber(r.qty, { min: 0, what: "amount" }); if (!q.ok) throw new Refused(`Row ${r.row} of “${sh.name}” (${r.item}): ${q.why} Nothing was loaded.`); amount.set(r, q.n);
+        const rs = r.required === null || r.required === undefined ? "" : String(r.required).trim();
+        const rq = rs === "" ? null : wholeNumber(rs, { min: 0, what: "required amount" });
+        if (rq && !rq.ok) throw new Refused(`Row ${r.row} of “${sh.name}” (${r.item}): the required amount: ${rq.why} Nothing was loaded.`);
+        reqd.set(r, rq ? rq.n : null);
+        const nm = cleanItemName(String(r.item ?? "")).replace(/\s+/g, " ").trim();
+        if (!nm) throw new Refused(`Row ${r.row} of “${sh.name}” has no item name. Nothing was loaded.`);
+        if (mixedScript(nm) && !r.waits && !r.check) throw new Refused(`Row ${r.row} of “${sh.name}” (${nm}): the name mixes alphabets, so it can only load marked “to check”. Nothing was loaded.`);
+        named.set(r, nm);
+      }
       const msgs: any[] = [];
       const by = p.id;
-      const norm = (s: string) => s.toLowerCase().replace(/\s+/g, " ").replace(/[^a-z0-9 ]/g, "").trim();
+      const norm = nameKey;                                                           // B137: decimal points count
       const bagIds = new Map<string, string>();
       const itemIds = new Map(this.door.records("item").filter(i => i.state === "Active").map(i => [norm(String(i.name)), i.id] as const));
-      const controlledNames = new Set(this.door.records("item").filter(i => i.controlled === true).map(i => norm(String(i.name))));   // B35: archived ones too
+      // B107/B133: controlled drugs compared with units unified and decimal points kept; a name only near one also waits
+      const cdItems = this.door.records("item").filter(i => i.controlled === true);   // B35: archived ones too
+      const controlledNames = new Set(cdItems.map(i => controlledKey(String(i.name))));
+      const nearNames = new Set(cdItems.map(i => nearKey(String(i.name))).filter(Boolean));
+      const isControlledName = (s: string) => [s, foldLookalikes(s)].some(x => controlledNames.has(controlledKey(x)) || nearNames.has(nearKey(x)));   // B161: lookalike letters too
       const lines = this.door.records("line").filter(l => l.state === "Active");
       let loaded = 0, waiting = 0;
       for (const s of plan.sheets) {
@@ -165,26 +229,59 @@ export class InventoryStore {
           if (!placeId) { placeId = newRecordId(); bagIds.set(k, placeId); msgs.push({ recordType: "location", recordId: placeId, op: "create", data: { name: s.target.name, kind: "bag" }, by }); }
         }
         for (const r of s.rows) {
+          const nm = named.get(r) ?? String(r.item);                                  // B161: the cleaned name
           if (r.waits) {
             waiting++;
-            msgs.push({ recordType: "importwait", op: "create", data: { item: r.item, itemId: r.itemId, unit: r.unit, locationId: placeId, qty: r.qty, lot: r.lot, expiry: r.expiry, required: r.required, month: r.month, file: fileName, sheet: r.sheet, row: r.row, why: r.waits }, by });
+            const note = [r.check, r.near].filter(Boolean).join("; ");                 // B101; B133: a near name is a question for the Head Doctor
+            msgs.push({ recordType: "importwait", op: "create", data: { item: nm, itemId: r.itemId, unit: r.unit, locationId: placeId, qty: amount.get(r), lot: r.lot, expiry: r.expiry, required: reqd.get(r) ?? null, month: r.month, file: fileName, sheet: r.sheet, row: r.row, why: r.waits, ...(note ? { toCheck: note } : {}), ...(r.near ? { near: r.near } : {}) }, by });
             continue;
           }
-          if (controlledNames.has(norm(r.item))) throw new Refused(`${r.item} is a controlled drug: it can only wait for the Head Doctor. Nothing was loaded.`);
-          let itemId = r.itemId ?? itemIds.get(norm(r.item)) ?? null;
-          if (!itemId) { itemId = newRecordId(); itemIds.set(norm(r.item), itemId); const itemNo = nextNumber("I", [...this.door.records("item"), ...msgs.filter(m => m.recordType === "item").map(m => ({ id: m.recordId, ...m.data }))], "itemNo", 4); msgs.push({ recordType: "item", recordId: itemId, op: "create", data: { itemNo, name: r.item, categoryId: null, unit: r.unit, controlled: false }, by }); }
-          else if (this.door.get("item", itemId)?.controlled === true) throw new Refused(`${r.item} is a controlled drug: it can only wait for the Head Doctor. Nothing was loaded.`);
+          if (isControlledName(nm)) throw new Refused(`${nm} is a controlled drug: it can only wait for the Head Doctor. Nothing was loaded.`);
+          let itemId = r.itemId ?? itemIds.get(norm(nm)) ?? null;
+          if (!itemId) { itemId = newRecordId(); itemIds.set(norm(nm), itemId); const itemNo = nextNumber("I", [...this.door.records("item"), ...msgs.filter(m => m.recordType === "item").map(m => ({ id: m.recordId, ...m.data }))], "itemNo", 4); msgs.push({ recordType: "item", recordId: itemId, op: "create", data: { itemNo, name: nm, categoryId: null, unit: r.unit, controlled: false }, by }); }
+          else if (this.door.get("item", itemId)?.controlled === true) throw new Refused(`${nm} is a controlled drug: it can only wait for the Head Doctor. Nothing was loaded.`);
           const same = lines.find(l => l.itemId === itemId && l.locationId === placeId && String(l.lot ?? "").trim().toLowerCase() === r.lot.trim().toLowerCase() && String(l.expiry ?? "") === String(r.expiry ?? ""));
-          if (same) { msgs.push({ recordType: "line", recordId: same.id, op: "count", data: { qty: r.qty, basedOn: same.lastCountAt ?? null, from: fileName }, by }); if (r.check) msgs.push({ recordType: "line", recordId: same.id, op: "set", data: { toCheck: r.check }, by }); }
-          else msgs.push({ recordType: "line", op: "create", data: { itemId, locationId: placeId, qty: r.qty, required: r.required, lot: r.lot, expiry: r.expiry, ...(r.check ? { toCheck: r.check } : {}) }, by });
+          if (same) { msgs.push({ recordType: "line", recordId: same.id, op: "count", data: { qty: amount.get(r), basedOn: same.lastCountAt ?? null, from: fileName }, by }); if (r.check || same.toCheck) msgs.push({ recordType: "line", recordId: same.id, op: "set", data: { toCheck: r.check ?? null }, by }); }   // B106: a clean row clears the old mark
+          else msgs.push({ recordType: "line", op: "create", data: { itemId, locationId: placeId, qty: amount.get(r), required: reqd.get(r) ?? null, lot: r.lot, expiry: r.expiry, ...(r.check ? { toCheck: r.check } : {}) }, by });
           loaded++;
         }
       }
       if (!loaded && !waiting) throw new Refused("There is nothing to load (every sheet is skipped). Nothing was loaded.");
-      msgs.push({ recordType: "event", op: "create", data: { what: "imported a stock list", file: fileName, lines: loaded, waiting }, by });
-      await this.door.applyAll(msgs);
+      msgs.push({ recordType: "event", op: "create", data: { what: "imported a stock list", file: fileName, ...(hash ? { hash } : {}), lines: loaded, waiting, ...((plan.leftOut ?? plan.skipped) ? { leftOut: plan.leftOut ?? plan.skipped } : {}) }, by });   // B106: left-out rows counted
+      await this.kept.applyAll(msgs);
       return { loaded, waiting, newBags: bagIds.size };
     });
+  }
+
+  /** B295 (hostile round 6): something the load with this log note made is still here (its waiting rows, or an item, line or bag
+   *  not archived; a waiting row in any state): then no restore took it out (for example one made on a computer that had not yet seen the load). Old data
+   *  without save marks: unknown, false. */
+  private loadStillHere(eventId: string): boolean {
+    const all = this.door.messages();
+    const note = all.find(c => c.recordType === "event" && c.op === "create" && c.recordId === eventId);
+    const key = note ? saveOf(note) : null; if (!note || !key) return false;
+    // a waiting row is never taken out by a restore (B245): answered or not, it stays the load's (seed 300070: answered, then the
+    // same list again after a restore of an older backup doubled the controlled drug)
+    const stays = (t: string, r: StoredRecord | undefined) => !!r && (t === "importwait" || r.state === "Active");
+    return all.some(c => saveOf(c) === key && c.device === note.device && c.op === "create" && c.recordType !== "event" && stays(c.recordType, this.door.get(c.recordType, c.recordId)));
+  }
+  /** B282 (hostile round 6): a moment as the base's date and time, in the country's date style (never UTC, never ISO). */
+  baseDate(at: number): string {
+    const s = this.door.get("settings", "base");
+    const tz = String(s?.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone);
+    return `${formatCalendarDate(todayIn(tz, at), s?.dateStyle === "short" ? "short" : "long")} at ${formatTimeIn(at, tz)}`;
+  }
+  /** B221: the earlier loading of a file with this content (its hash), or null. */
+  loadedBefore(hash: string): { file: unknown; at: unknown; who: string } | null {
+    if (!hash) return null;
+    const ev = this.door.records("event");
+    const e = ev.filter(x => x.what === "imported a stock list" && x.hash === hash).sort((a, b) => Number(b.createdAt) - Number(a.createdAt))[0];
+    if (!e) return null;
+    // B295 (hostile round 6): a restore since then undid the load only if the backup it restored did NOT hold that load (the restore
+    // names the loads its backup held); an older restore without that list may have taken it out
+    if (ev.some(x => loadUndoneBy(x, e)) && !this.loadStillHere(e.id)) return null;
+    const by = e.createdBy ?? e.by;
+    return { file: e.file, at: e.createdAt, who: by ? String(this.door.get("person", String(by))?.name ?? "") : "" };
   }
 
   /** B76: a “to check” mark from the trial's loading is cleared once someone has checked the line (a stock change: A9 rule). */
@@ -192,7 +289,7 @@ export class InventoryStore {
     return this.one(async () => {
       const me = this.allowed(actor, "changeStock");
       const l = this.line(lineId); if (!l.toCheck) return false;
-      await this.door.apply({ recordType: "line", recordId: lineId, op: "set", data: { toCheck: null }, by: me.id });
+      await this.kept.apply({ recordType: "line", recordId: lineId, op: "set", data: { toCheck: null }, by: me.id });
       return true;
     });
   }
@@ -205,9 +302,10 @@ export class InventoryStore {
       if (v.locationId !== undefined && v.locationId !== l.locationId) throw new Refused("The place can't be changed here. Use Move.");
       const clean = this.values(v);
       if (this.controlled(l) && clean.qty !== Number(l.qty)) throw new Refused(InventoryStore.CD_REGISTER);
+      if (clean.qty !== Number(l.qty)) this.notSameDrug(String(l.itemId));          // B215
       const changed = Object.fromEntries(Object.entries(clean).filter(([k, x]) => (l[k] ?? null) !== x));
       if (!Object.keys(changed).length) return false;
-      await this.door.apply({ recordType: "line", recordId: lineId, op: "set", data: changed, by: me.id });
+      await this.kept.apply({ recordType: "line", recordId: lineId, op: "set", data: changed, by: me.id });
       return true;
     });
   }
@@ -219,6 +317,7 @@ export class InventoryStore {
       const l = this.line(lineId);
       if (l.state !== "Active") throw new Refused("Restore the line first.");
       if (this.controlled(l)) throw new Refused(InventoryStore.CD_REGISTER);
+      this.notSameDrug(String(l.itemId));                                           // B215
       if (toLocationId === l.locationId) throw new Refused("Pick a different place to move to.");
       this.place(toLocationId);
       const q = wholeNumber(qty, { min: 1, max: Number(l.qty) }); if (!q.ok) throw new Refused(q.why);
@@ -232,7 +331,7 @@ export class InventoryStore {
       const emptied = q.n === Number(l.qty);
       const archived = emptied && (l.required === null || l.required === undefined);
       if (archived) msgs.push({ recordType: "line", recordId: lineId, op: "archive" as const, data: {}, by: me.id });
-      await this.door.applyAll(msgs);
+      await this.kept.applyAll(msgs);
       return { destId, joined: !!dest, archived };
     });
   }
@@ -244,11 +343,12 @@ export class InventoryStore {
       const r = type === "line" ? this.line(id) : this.item(id);
       if (r.state !== "Active") return;
       if (type === "line" && this.controlled(r) && Number(r.qty) !== 0) throw new Refused(InventoryStore.CD_REGISTER);   // B35: archiving would take it off the shelves
+      if (type === "line" && Number(r.qty) !== 0) this.notSameDrug(String(r.itemId));   // B215
       if (type === "item") {
         const n = this.door.records("line").filter(l => l.itemId === id && l.state === "Active").length;
         if (n) throw new Refused(`${String(r.name)} still has ${n} ${n === 1 ? "line" : "lines"} in use. Archive or move them first.`);
       }
-      await this.door.apply({ recordType: type, recordId: id, op: "archive", data: {}, by: me.id });
+      await this.kept.apply({ recordType: type, recordId: id, op: "archive", data: {}, by: me.id });
     });
   }
   restore(actor: StoredRecord, type: "line" | "item", id: string) {
@@ -258,7 +358,8 @@ export class InventoryStore {
       if (r.state === "Active") return;
       if (type === "line" && this.door.get("item", String(r.itemId))?.state !== "Active") throw new Refused("Restore the item first.");
       if (type === "line" && this.controlled(r) && Number(r.qty) !== 0) throw new Refused(InventoryStore.CD_REGISTER);   // B35: restoring would put it back on the shelves
-      await this.door.apply({ recordType: type, recordId: id, op: "restore", data: {}, by: me.id });
+      if (type === "line" && Number(r.qty) !== 0) this.notSameDrug(String(r.itemId));   // B215
+      await this.kept.apply({ recordType: type, recordId: id, op: "restore", data: {}, by: me.id });
     });
   }
 
@@ -267,9 +368,11 @@ export class InventoryStore {
     const p = this.door.get("person", actor.id);
     const r = this.door.get(type, id);
     if (!p || p.state !== "Active" || !r) return "Not found.";
-    const ok = checkDelete(type, r, p as any, this.door.now()); if (!ok.ok) return ok.why;
+    const ok = checkDelete(type, r, p as any, this.door.now(), createArrival(this.door, type, id)); if (!ok.ok) return ok.why;   // B283
     const clin = stockRefusal(p); if (clin) return clin;                                     // A9: deleting stock is a stock change
     if (type === "line" && this.controlled(r) && Number(r.qty) !== 0) return InventoryStore.CD_REGISTER;   // B35
+    if (type === "line" && Number(r.qty) !== 0) { const why = this.sameDrugProblem(String(r.itemId)); if (why) return why; }   // B215, B261
+    if (registerNamesStock(this.door.records("cdline") as any, type, id)) return `The controlled-drug register names this ${type === "item" ? "drug" : "line"}, so it can't be deleted. Archive it instead.`;   // B178
     if (type === "item") {
       const n = this.door.records("line").filter(l => l.itemId === id).length;
       if (n) return `${String(r.name)} still has ${n} ${n === 1 ? "line" : "lines"} (archived ones count too). Delete or archive those instead.`;
@@ -279,7 +382,7 @@ export class InventoryStore {
   deleteMistake(actor: StoredRecord, type: "line" | "item", id: string) {
     return this.one(async () => {
       const why = this.deleteProblem(actor, type, id); if (why) throw new Refused(why);
-      await this.door.apply({ recordType: type, recordId: id, op: "delete", data: { reason: "mistake" }, by: actor.id });
+      await this.kept.apply({ recordType: type, recordId: id, op: "delete", data: { reason: "mistake" }, by: actor.id });
     });
   }
 }

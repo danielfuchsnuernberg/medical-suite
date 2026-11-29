@@ -26,14 +26,13 @@ describe("B63 (Q31 = A): only doctors change the doctors' list", () => {
     await acc.setMedicalCode(P(door, "demo-p4"), "MD-D4");
     expect(reg.isDoctor("demo-p4")).toBe(false);
   });
-  it("after the last doctor is archived (still allowed), Management names the next one, as before", async () => {
+  it("B124 (changed from B63): the last doctor can't be archived; while there is a doctor, Management names nobody", async () => {
     const { door, acc, reg } = await open();
     const cara = P(door, "demo-p3");
     await door.apply({ recordType: "person", recordId: "demo-p1", op: "set", data: { profession: "Doctor", medicalCode: "MD-A1" }, by: "demo-p3" });
-    await acc.archive(cara, "demo-p2");
-    expect(reg.doctors().length).toBe(0);
-    await reg.grant(cara, "demo-p1");
-    expect(reg.doctors().map(p => p.id)).toEqual(["demo-p1"]);
+    await expect(acc.archive(cara, "demo-p2")).rejects.toThrow("only doctor who can approve controlled drugs");
+    expect(reg.doctors().map(p => p.id)).toEqual(["demo-p2"]);
+    await expect(reg.grant(cara, "demo-p1")).rejects.toThrow("Only a doctor can give this right.");
   });
 });
 

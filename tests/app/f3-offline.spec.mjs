@@ -15,7 +15,7 @@ async function launch({ test: t = true, offline = false, fresh = true } = {}) {
   const env = { ...process.env, TZ: "Pacific/Port_Moresby", MD_USER_DATA: dir };
   if (t) env.MD_TEST = "1"; else delete env.MD_TEST;
   if (offline) env.MD_TEST_OFFLINE = "1"; else delete env.MD_TEST_OFFLINE;
-  app = await electron.launch({ args: [path.join(ROOT, "apps/desktop")], env });
+  app = await electron.launch({ args: [path.join(ROOT, "apps/desktop"), ...(env.MD_TEST === "1" ? ["-ApplePersistenceIgnoreState", "YES"] : [])], env });
   page = await app.firstWindow();
   await signIn(page);
   await page.waitForSelector(".shell");
@@ -42,7 +42,7 @@ test("F3.1 the program opens with no internet, showing the data of the last sync
   await launch({ offline: true, fresh: false });                     // same computer, no internet
   await expect(page.getByTestId("banner-offline")).toContainText(/Opened without internet\. Showing the data from the last sync at \d\d:\d\d/);
   expect(await qtyShown("gauze", "Bag 1")).toBe(11);
-  await expect(page.getByTestId("sync")).toHaveText("Offline");
+  await expect(page.getByTestId("sync")).toHaveText(/^Offline( · 1 waiting)?$/);   // B167: signing in is now logged, and that waits for the internet
 });
 
 test("F3.2 changes made offline are kept on the computer and sent by themselves when the internet is back", async () => {

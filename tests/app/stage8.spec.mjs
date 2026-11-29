@@ -12,7 +12,7 @@ async function launch(who, { empty = false } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "md-test-"));
   const env = { ...process.env, TZ: "UTC", MD_TEST: "1", MD_USER_DATA: dir };
   if (empty) env.MD_TEST_EMPTY = "1"; else delete env.MD_TEST_EMPTY;
-  app = await electron.launch({ args: [path.join(ROOT, "apps/desktop")], env });
+  app = await electron.launch({ args: [path.join(ROOT, "apps/desktop"), ...(env.MD_TEST === "1" ? ["-ApplePersistenceIgnoreState", "YES"] : [])], env });
   page = await app.firstWindow();
   await page.clock.install({ time: new Date(Date.UTC(2026, 10, 27, 20, 0)) });
   await page.reload();

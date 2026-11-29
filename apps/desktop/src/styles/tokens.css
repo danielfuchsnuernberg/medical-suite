@@ -4,7 +4,8 @@
 :root{
   --bg:#F4F4F6; --surface:#FFFFFF; --surface-2:#FAFAFB; --sidebar:#F0F0F3;
   --border:#E4E4EA; --border-strong:#D2D2DA;
-  --text:#1B1B23; --text-muted:#6B6B78; --text-faint:#9B9BA6;
+  --text:#1B1B23; --text-muted:#5E5E6A; --text-faint:#686874;   /* B113: at least 4.5 : 1 on every background */
+  --success-text:#146C43; --warning-text:#8A5208; --danger-text:#B42318; --info-text:#1D4ED8;   /* B142: every coloured text uses these (4.5 : 1 or more) */
   --accent:#0E7490; --accent-hover:#155E75; --accent-active:#164E63;
   --accent-soft:#E3F2F5; --accent-border:#A9D6DF; --on-accent:#FFFFFF;
   --success:#1E9E62; --success-soft:#E7F5EE; --warning:#C77A12; --warning-soft:#F8EFDF;

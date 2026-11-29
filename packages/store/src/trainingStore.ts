@@ -2,9 +2,11 @@
 // (F15.6). Every rule is checked here, against the actor as stored now, one change at a time.
 import { can, todayIn, coursesOffered, completionProblem, expiryFor, trainingStatus, type StoredRecord, type CalendarDate } from "@md/core";
 import { Door } from "./door";
-import { Refused } from "./accounts";
+import { Refused, keeping } from "./accounts";
 
 export class TrainingStore {
+  /** B270: saves checked against the rules first (see `keeping`). */
+  private get kept() { return keeping(this.door); }
   private queue: Promise<unknown> = Promise.resolve();
   constructor(private door: Door) {}
   private one<T>(fn: () => Promise<T>): Promise<T> { const done = this.door.hold(); const p = this.queue.then(fn, fn).finally(done); this.queue = p.catch(() => undefined); return p; }   // B37: counted from the click
@@ -38,7 +40,7 @@ export class TrainingStore {
       const c = this.door.get("course", courseId);
       if (!c || c.state !== "Active") throw new Refused("Pick a course from the list.");
       if (!this.offered(personId).some(x => x.id === courseId)) throw new Refused(`${p.name} already has ${c.name}.`);
-      const ch = await this.door.apply({ recordType: "training", op: "create", data: { personId, courseId, status: "required" }, by: me.id });
+      const ch = await this.kept.apply({ recordType: "training", op: "create", data: { personId, courseId, status: "required" }, by: me.id });
       return ch.recordId;
     });
   }
@@ -54,7 +56,7 @@ export class TrainingStore {
       if (p.state !== "Active") throw new Refused(`${p.name} is archived: their courses can't be changed.`);
       const why = completionProblem(completedOn, this.today()); if (why) throw new Refused(why);
       const expires = expiryFor(completedOn, this.door.get("course", String(r.courseId)));
-      await this.door.apply({ recordType: "training", recordId, op: "set", data: { status: "done", completedOn, expires }, by: me.id });
+      await this.kept.apply({ recordType: "training", recordId, op: "set", data: { status: "done", completedOn, expires }, by: me.id });
       return expires;
     });
   }

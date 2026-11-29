@@ -1,6 +1,6 @@
 {
   "name": "@md/desktop",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "private": true,
   "description": "REACH Medical Suite — the installed program (Electron) and its screens (React).",
   "type": "module",
@@ -20,13 +20,22 @@
     "electron-builder": "26.18.0",
     "react": "18.3.1",
     "react-dom": "18.3.1",
-    "vite": "5.4.21"
+    "vite": "6.4.6"
   },
   "build": {
     "appId": "org.reach.medicalsuite",
     "productName": "REACH Medical Suite",
     "directories": {
       "output": "release"
+    },
+    "electronFuses": {
+      "runAsNode": false,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "enableEmbeddedAsarIntegrityValidation": true,
+      "onlyLoadAppFromAsar": true,
+      "enableCookieEncryption": true,
+      "resetAdHocDarwinSignature": true
     },
     "files": [
       "dist/**/*",
@@ -44,7 +53,11 @@
         }
       ],
       "category": "public.app-category.medical",
-      "identity": null
+      "identity": null,
+      "hardenedRuntime": true,
+      "gatekeeperAssess": false,
+      "entitlements": "electron/entitlements.mac.plist",
+      "entitlementsInherit": "electron/entitlements.mac.plist"
     },
     "dmg": {
       "title": "REACH Medical Suite"

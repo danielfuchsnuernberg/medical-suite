@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { findEntry, MENU, can, needsMedicalCode, programName } from "@md/core";
+import { findEntry, MENU, can, needsMedicalCode, programName, formatCalendarDate, todayIn, formatTimeIn, isCalendarDate, findDuplicates } from "@md/core";
 import Sidebar from "./components/Sidebar.jsx";
 import SearchBox from "./components/SearchBox.jsx";
 import SyncLight from "./components/SyncLight.jsx";
+import { changeWords, thingWords, computerName, plainReason, dupText } from "./state/words.js";
 import Banners from "./components/Banners.jsx";
 import Toasts from "./components/Toasts.jsx";
 import Icon from "./components/Icon.jsx";
@@ -21,9 +22,16 @@ import { installSaveGuard } from "./state/saveGuard.js";
 import { setAppName } from "./state/appName.js";
 import Register from "./screens/Register.jsx";
 import Dialog from "./components/Dialog.jsx";
+import ErrorBoundary from "./components/ErrorBoundary.jsx";
 import { SignIn, ChooseOwn, SetUp, MedicalCode } from "./screens/SignIn.jsx";
+import DataLost from "./screens/DataLost.jsx";
+import CarryOver from "./screens/CarryOver.jsx";
+import DiskFull from "./screens/DiskFull.jsx";
 import useToday from "./state/useToday.js";
-import useDoor from "./state/useDoor.js";
+import useDoor, { markSignedOut, markStayKept } from "./state/useDoor.js";
+import useIdleSignOut from "./state/useIdleSignOut.js";
+import { lossChecks, markChecked } from "./state/lossChecks.js";
+import { alertClock } from "./state/alertAge.js";
 
 const crumbOf = (id) => {
   if (id === "home") return "Workspace";
@@ -34,20 +42,31 @@ const crumbOf = (id) => {
 };
 
 export default function App() {
-  const { door, accounts, settings: settingsStore, inventory, register, training, backups, error, tick } = useDoor();
+  const { door, backend, installed, lost, found, accounts, settings: settingsStore, inventory, register, training, backups, error, carry, diskFull, mayStay, tick } = useDoor();
+  // B234: on the recovery screen with nothing to put back, Management may set this computer up as a new one (after a warning)
+  const [startNew, setStartNew] = useState(false);
   // The base's settings (F5), from the store. Until they are set: the computer's own time zone, and it says so.
   const base = door ? door.get("settings", "base") : null;
-  setAppName(programName(base));   // B61: the name from Settings, before any screen draws
+  try { setAppName(programName(base)); } catch { setAppName(programName(null)); }   // B61: the name from Settings, before any screen draws
+  // B156: settings that came in broken (a time zone that doesn't exist, a name that isn't text) never stop the screens or the
+  // sign-in: the computer's own time zone and the plain defaults are used instead
   const settings = {
-    baseName: base?.baseName ? String(base.baseName) : "Base not named yet",
-    timeZone: base?.timeZone ? String(base.timeZone) : Intl.DateTimeFormat().resolvedOptions().timeZone,
+    baseName: typeof base?.baseName === "string" && base.baseName ? base.baseName : "Base not named yet",
+    timeZone: validZone(base?.timeZone) ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
     dateStyle: base?.dateStyle === "short" ? "short" : "long",
     set: !!base,
   };
   const today = useToday(settings.timeZone);
   // Who is signed in (F2). Read from the store every time, so a level change or archiving takes effect at once.
   const [auth, setAuth] = useState({ id: null, mustChange: false, ready: false });
-  useEffect(() => { if (accounts && !auth.ready) setAuth({ id: accounts.stayed(), mustChange: false, ready: true }); }, [accounts, auth.ready]);
+  // B321: honoured only when main says so (no sign-out since it was kept, no failed write at the last start); otherwise it is
+  // forgotten here too
+  useEffect(() => {
+    if (!accounts || auth.ready) return;
+    const id = accounts.stayed();
+    if (id && !mayStay) accounts.stay(null).catch(() => {});
+    setAuth({ id: mayStay ? id : null, mustChange: false, ready: true });
+  }, [accounts, auth.ready, mayStay]);
   const me = accounts && auth.id ? accounts.person(auth.id) : null;
   const signedIn = !!(me && me.state === "Active" && !auth.mustChange);
   const [view, setView] = useState("home");
@@ -58,8 +77,14 @@ export default function App() {
   const [count, setCount] = useState({ locationId: null, q: "", drafts: {} });
   const [countResult, setCountResult] = useState(null);
   const [leaving, setLeaving] = useState(null);   // where to go once unsaved counts are saved or thrown away
-  // whoever signs in next never sees, or saves, someone else's typed counts
-  useEffect(() => { setCount({ locationId: null, q: "", drafts: {} }); setCountResult(null); setLeaving(null); }, [auth.id]);
+  // Q56 = A: counts typed but not saved when the real side signed someone out for being idle, kept in memory for that person only
+  const [kept, setKept] = useState({});
+  // whoever signs in next never sees, or saves, someone else's typed counts; the same person gets their own kept counts back
+  useEffect(() => {
+    const mine = auth.id && Object.prototype.hasOwnProperty.call(kept, auth.id) ? kept[auth.id] : null;
+    setCount(mine ?? { locationId: null, q: "", drafts: {} }); setCountResult(null); setLeaving(null);
+    if (mine) { setKept(k => { const n = { ...k }; delete n[auth.id]; return n; }); setView("count"); }
+  }, [auth.id]);   // eslint-disable-line react-hooks/exhaustive-deps
   const [drawer, setDrawer] = useState(false);
   // B71 (A2, Q38 = A): the menu's width and fold, remembered on this computer (not per person)
   const [side, setSide] = useState(() => { try { const v = JSON.parse(localStorage.getItem("md.sidebar") || "{}"); return { w: Math.min(320, Math.max(180, Number(v.w) || 220)), folded: v.folded === true }; } catch { return { w: 220, folded: false }; } });
@@ -67,13 +92,14 @@ export default function App() {
   const [resizing, setResizing] = useState(false);
   const grip = (e) => {
     if (e.button !== 0) return;
+    window.dispatchEvent(new Event("md:screen"));   // B144: an open drop-down list closes when the menu edge is dragged
     e.preventDefault(); setResizing(true);
     const moveTo = (x) => setSide(s => ({ ...s, w: Math.round(Math.min(320, Math.max(180, x))) }));
     const mv = (ev) => moveTo(ev.clientX);
     const up = () => { setResizing(false); window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up); };
     window.addEventListener("pointermove", mv); window.addEventListener("pointerup", up);
   };
-  const toggleFold = useCallback(() => setSide(s => ({ ...s, folded: !s.folded })), []);
+  const toggleFold = useCallback(() => { if (window.innerWidth <= 720) return; window.dispatchEvent(new Event("md:screen")); setSide(s => ({ ...s, folded: !s.folded })); }, []);   // B111: no fold at phone width
   // B73 (A4, Q39 = A): where you came from, step by step. A menu click starts afresh; Back walks it in reverse.
   const [trail, setTrail] = useState([]);
   const contentRef = useRef(null);
@@ -82,16 +108,29 @@ export default function App() {
   const [offlineClosed, setOfflineClosed] = useState(false);
   const toast = useCallback((text, kind) => setToasts(t => [...t, { id: Math.random().toString(36).slice(2), text, kind }]), []);
   const dropToast = useCallback((id) => setToasts(t => t.filter(x => x.id !== id)), []);
-  const typedCounts = Object.values(count.drafts).filter(v => String(v).trim() !== "").length;
-  // closing the program window with typed counts asks too (electron/main.cjs shows the question)
+  // B267: counts typed by someone who was archived meanwhile can never be saved: they are dropped (so closing asks nothing)
+  const meGone = !!(auth.id && me && me.state !== "Active");
   useEffect(() => {
-    if (!typedCounts) return;
+    if (meGone) setCount(c => (Object.keys(c.drafts).length ? { locationId: null, q: "", drafts: {} } : c));
+    if (accounts) setKept(k => { const gone = Object.keys(k).filter(id => accounts.person(id)?.state !== "Active"); if (!gone.length) return k; const n = { ...k }; for (const id of gone) delete n[id]; return n; });
+  }, [meGone, accounts, tick]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const typedCounts = Object.values(count.drafts).filter(v => String(v).trim() !== "").length;   // (B312: counts kept for a line that waits for the Head Doctor count too: they are not saved yet)
+  // closing the program window with typed counts asks too (electron/main.cjs shows the question).
+  // B346 (hostile round 8): never about counts kept from an idle sign-out: the person who typed them is signed out, so whoever is at
+  // the computer can't save them (they would have to sign in as that person); closing then asks nothing and is not held up.
+  useEffect(() => {
+    if (!typedCounts || !auth.id) return;
     const ask = (e) => { e.preventDefault(); e.returnValue = ""; };
     window.addEventListener("beforeunload", ask);
     return () => window.removeEventListener("beforeunload", ask);
-  }, [typedCounts]);
+  }, [typedCounts, auth.id]);
+  // Q56 = A (gate 3): the real side signs out after 15 minutes without a click or key (never the DEMO side). Not held up by
+  // typed counts: they are kept for the same person (above). "Stay signed in on this computer" is forgotten too.
+  const idleOut = useRef(null);
+  const idleWarn = useIdleSignOut(!!(window.md && window.md.trial) && !!auth.id, () => { if (idleOut.current) idleOut.current(); });
+  const idleNotice = idleWarn ? <div className="idle-notice" role="alert" data-testid="idle-notice">Signing out in 1 minute — press any key to stay</div> : null;
   const [nav, setNav] = useState(0);              // every menu click starts the screen afresh (e.g. Stock takes goes back to the list)
-  const apply = (t) => { setNav(n => n + 1); setView(t.view); setPersonId(t.personId ?? null); setFilter(t.filter ?? null); if (t.itemId !== undefined) setItemId(t.itemId); setDrawer(false); if (t.view !== "count") setCountResult(null); scrollTo.current = t.scroll ?? 0; };
+  const apply = (t) => { window.dispatchEvent(new Event("md:screen")); setNav(n => n + 1); setView(t.view); setPersonId(t.personId ?? null); setFilter(t.filter ?? null); if (t.itemId !== undefined) setItemId(t.itemId); setDrawer(false); if (t.view !== "count") setCountResult(null); scrollTo.current = t.scroll ?? 0; };
   const here = () => ({ view, filter, itemId, personId, scroll: contentRef.current ? contentRef.current.scrollTop : 0 });
   // push: opened from inside a screen (Back comes back here); otherwise the menu: a new path
   const goNow = (id, f = null, push = true, extra = {}) => { setTrail(t => push ? [...t, here()] : []); apply({ view: id, filter: f, personId: null, ...extra }); };
@@ -110,12 +149,34 @@ export default function App() {
   const backRef = useRef(back); backRef.current = back;
   useEffect(() => { if (scrollTo.current != null && contentRef.current) { const y = scrollTo.current; scrollTo.current = null; requestAnimationFrame(() => { if (contentRef.current) contentRef.current.scrollTop = y; }); } });
 
+  // B111: the drawer closes when the window becomes wide again
+  useEffect(() => { const wide = () => { if (window.innerWidth > 720) setDrawer(false); }; window.addEventListener("resize", wide); return () => window.removeEventListener("resize", wide); }, []);
+  // B269: the open drawer holds the keyboard: focus starts on its first entry, Tab goes round the menu and “Close the menu”
+  // (never through the screen behind the grey cover), and on closing the cursor goes back where it was
+  useEffect(() => {
+    if (!drawer) return;
+    const back = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const els = () => [...document.querySelectorAll(".shell .side button:not([disabled]), .shell .scrim")].filter(e => e.getClientRects().length > 0);
+    const t = setTimeout(() => { const l = els(); if (l[0]) l[0].focus(); }, 0);
+    const onKey = (e) => {
+      if (e.key !== "Tab" || document.querySelector("[role=dialog]")) return;
+      const l = els(); if (!l.length) return;
+      const i = l.indexOf(document.activeElement);
+      if (e.shiftKey ? i <= 0 : (i === -1 || i === l.length - 1)) { e.preventDefault(); l[e.shiftKey ? l.length - 1 : 0].focus(); }
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => { clearTimeout(t); window.removeEventListener("keydown", onKey, true); if (back && back.isConnected && !document.querySelector("[role=dialog]")) back.focus(); };
+  }, [drawer]);
   useEffect(() => {
     const onKey = (e) => {
       if (e.key === "Escape") setDrawer(false);
       const mac = navigator.platform.startsWith("Mac");
       if ((mac ? e.metaKey : e.ctrlKey) && e.key === "\\") { e.preventDefault(); toggleFold(); }                    // B71: fold the menu
-      if ((mac && e.metaKey && e.key === "[") || (!mac && e.altKey && e.key === "ArrowLeft")) { e.preventDefault(); backRef.current(); }   // B73: Back
+      // B110: Back never acts while a box is open or while typing in a field
+      // B145: only fields that take typed text count as typing; a tick box, a choice or a button doesn't block Back
+      const field = e.target instanceof Element ? e.target.closest("input, textarea, [contenteditable=true]") : null;
+      const typing = !!field && !(field.tagName === "INPUT" && /^(checkbox|radio|button|submit|reset|range|color|file)$/i.test(field.type));
+      if (((mac && e.metaKey && e.key === "[") || (!mac && e.altKey && e.key === "ArrowLeft")) && !e.defaultPrevented && !typing && !document.querySelector('[role="dialog"]')) { e.preventDefault(); backRef.current(); }   // B73: Back
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -136,7 +197,9 @@ export default function App() {
     if (!door) return null;
     const items = new Map(door.records("item").map(r => [r.id, r]));
     const locs = new Map(door.records("location").map(r => [r.id, r]));
-    const lines = door.records("line").filter(l => l.state === "Active");
+    // B156: a line whose expiry isn't a real calendar date (e.g. 31 February, from another computer or an edited backup) is shown
+    // with no expiry and marked, instead of breaking Overview, Store and bags and the item list
+    const lines = door.records("line").filter(l => l.state === "Active").map(safeExpiry);
     // Places in the order of the June Overview: the Store first, then the bags by name. Archived places are left out.
     const locations = door.records("location").filter(l => l.state === "Active").sort((a, b) => (a.kind === "store" ? 0 : 1) - (b.kind === "store" ? 0 : 1) || String(a.name).localeCompare(String(b.name)));
     return {
@@ -144,7 +207,7 @@ export default function App() {
       inv: {
         lines: lines.filter(l => locs.get(l.locationId)?.state === "Active"),
         // archived lines, and lines in an archived place: shown only with "Show archived" (F7.1)
-        archivedLines: door.records("line").filter(l => l.state !== "Active" || locs.get(l.locationId)?.state !== "Active"),
+        archivedLines: door.records("line").filter(l => l.state !== "Active" || locs.get(l.locationId)?.state !== "Active").map(safeExpiry),
         items, locs, locations,
         categories: door.records("category").filter(c => c.state === "Active").sort((a, b) => String(a.name).localeCompare(String(b.name))),
         categoryName: (id) => String(door.get("category", id)?.name ?? ""),
@@ -160,35 +223,56 @@ export default function App() {
   const describe = (c) => {
     if (c.recordType === "line" && c.op === "delta") return `${nameOfLine(c.recordId)}: ${Number(c.data.by) > 0 ? "+" : "−"}${Math.abs(Number(c.data.by))}`;
     if (c.recordType === "line" && c.op === "count") return `${nameOfLine(c.recordId)}: counted ${c.data.qty}`;
-    return `${c.recordType}: ${c.op}`;
+    return changeWords(c.recordType, c.op);   // B263: plain words
   };
 
+  // B312: a line whose item waits for the Head Doctor (same name as a controlled drug) is never sent: its typed count is kept
+  // (it can be saved once she has decided), the rest is saved
+  const waitsHead = (lineId) => { const l = door && door.get("line", lineId); return !!(l && inventory && typeof inventory.sameDrugProblem === "function" && inventory.sameDrugProblem(String(l.itemId))); };
   const saveCounts = async () => {
     try {
-      const ids = Object.keys(count.drafts).filter(id => String(count.drafts[id]).trim() !== "");
+      const typedIds = Object.keys(count.drafts).filter(id => String(count.drafts[id]).trim() !== "");
+      const held = typedIds.filter(waitsHead);
+      const ids = typedIds.filter(id => !held.includes(id));
+      const itemsOf = (lineIds) => [...new Set(lineIds.map(id => String(door.get("item", String(door.get("line", id)?.itemId))?.name ?? "an item")))];
+      const heldWords = (lineIds) => { const n = itemsOf(lineIds); return `${n.map(x => `“${x}”`).join(", ")} ${n.length === 1 ? "waits" : "wait"} for the Head Doctor (Controlled drugs)`; };
+      if (!ids.length && held.length) { toast(`Nothing was saved: ${heldWords(held)}. The count stays typed.`, "danger"); return false; }
       const places = new Set(ids.map(id => door.get("line", id)?.locationId));
       const notCounted = data.inv.lines.filter(l => places.has(l.locationId) && !ids.includes(l.id) && door.get("item", l.itemId)?.controlled !== true).length;
-      const r = await inventory.saveCounts(me, count.drafts);
-      setCount(c => ({ ...c, drafts: {} }));
-      setCountResult(`Saved: ${r.changed} changed, ${r.same} the same${notCounted ? `, ${notCounted} not counted (left as they were, not set to 0)` : ""}.`);
-      return true;
+      const r = await inventory.saveCounts(me, Object.fromEntries(ids.map(id => [id, count.drafts[id]])));
+      const keep = [...held, ...(Array.isArray(r.skipped) ? r.skipped.map(x => String(x.lineId)) : [])];
+      setCount(c => ({ ...c, drafts: Object.fromEntries(Object.entries(c.drafts).filter(([id]) => keep.includes(id))) }));
+      setCountResult(`Saved: ${r.changed} changed, ${r.same} the same${notCounted ? `, ${notCounted} not counted (left as they were, not set to 0)` : ""}${keep.length ? `. Not saved: ${heldWords(keep)}` : ""}.`);
+      return keep.length === 0;
     } catch (e) { toast(String(e.message || e), "danger"); return false; }
   };
 
+  if (diskFull) return <DiskFull />;                 // B275: a write failed: nothing else, no way to start the page again
+  if (carry) return <CarryOver carry={carry} />;   // B237, B240: the older version's data first
+  // B183: the real side's data couldn't be read, or is empty on a computer that was set up: never “Set up this computer”
+  // B220: also when the store was found empty at opening on a computer that shares a folder (it is not refilled unasked)
+  if (installed && window.md && window.md.trial && !startNew && (error || lost || (door && !door.records("person").length))) return <DataLost backend={backend} error={error} door={door} onFound={() => { if (door && !door.records("person").length) setStartNew(true); found(); }} />;
   if (error) return <div className="opening"><div><div className="mark"><Icon name="plus" stroke={2.4} /></div><b>The program couldn't open its data.</b><br />{error}</div></div>;
   if (!door || !data || !auth.ready) return <div className="opening" data-testid="opening"><div><div className="mark"><Icon name="plus" stroke={2.4} /></div>Opening…</div></div>;
 
   const demo = door.records("person").some(p => p.demo === true) || door.records("item").some(i => i.demo === true);
   // Signing out takes effect at once; forgetting "stay signed in" is saved after.
   // Typed counts belong to the person who typed them: signing out asks first (like leaving) and always clears them.
-  const signOutNow = () => { setCount({ locationId: null, q: "", drafts: {} }); setCountResult(null); setAuth({ id: null, mustChange: false, ready: true }); setView("home"); setTrail([]); accounts.stay(null).catch(e => toast(String(e.message || e), "danger")); };
+  // B272: while “Stay signed in” is being forgotten, the program window waits to close (main.cjs, at most 3 s), so closing the
+  // program right after signing out never opens it signed in again
+  // B321: main writes the sign-out down first, outside the database (a full disk or a screen that hangs can't lose it)
+  const signOutNow = () => { markSignedOut(); setCount({ locationId: null, q: "", drafts: {} }); setCountResult(null); setAuth({ id: null, mustChange: false, ready: true }); setView("home"); setTrail([]);
+    if (window.md && window.md.writing) window.md.writing(true);
+    accounts.stay(null).catch(e => toast(String(e.message || e), "danger")).finally(() => { if (window.md && window.md.writing) window.md.writing(false); }); };
   const signOut = () => { if (typedCounts) { setLeaving({ id: "signout" }); return; } signOutNow(); };
+  idleOut.current = () => { if (auth.id && typedCounts) { const id = auth.id, c = count; setKept(k => ({ ...k, [id]: c })); } signOutNow(); };
   const after = (t) => { if (t.id === "signout") signOutNow(); else if (t.back) backNow(); else goNow(t.id, t.f, t.push !== false, t.extra); };
-  if (accounts.needsSetUp()) return <SetUp accounts={accounts} baseName={settings.baseName} demo={demo} onDone={(id) => setAuth({ id, mustChange: false, ready: true })} />;
-  if (me && me.state === "Active" && auth.mustChange) return <ChooseOwn accounts={accounts} person={me} proof={auth.proof} demo={demo} onDone={() => setAuth(a => ({ ...a, mustChange: false, proof: "" }))} onCancel={signOut} />;
-  if (signedIn && needsMedicalCode(me)) return <MedicalCode accounts={accounts} person={me} demo={demo} onDone={() => {}} onCancel={signOut} />;
+  if (accounts.needsSetUp()) return <SetUp accounts={accounts} door={door} baseName={settings.baseName} demo={demo} onDone={(id) => setAuth({ id, mustChange: false, ready: true })} />;
+  if (me && me.state === "Active" && auth.mustChange) return <>{idleNotice}<ChooseOwn accounts={accounts} person={me} proof={auth.proof} demo={demo} onDone={() => setAuth(a => ({ ...a, mustChange: false, proof: "" }))} onCancel={signOut} /></>;
+  if (signedIn && needsMedicalCode(me)) return <>{idleNotice}<MedicalCode accounts={accounts} person={me} demo={demo} onDone={() => {}} onCancel={signOut} /></>;
   if (!signedIn) return <SignIn accounts={accounts} demo={demo} baseName={settings.baseName} onSignedIn={async (id, o) => {
-    if (o.stay && !o.mustChange) { try { await accounts.stay(id); } catch (e) { toast(String(e.message || e), "danger"); } }
+    // B296: signed in; if "Stay signed in" can't be kept, a plain word (never the store's "Refused … Nothing was saved")
+    if (o.stay && !o.mustChange) { try { await accounts.stay(id); markStayKept(); } catch { toast("Signed in. “Stay signed in” couldn't be kept on this computer: you sign in again next time.", "danger"); } }
     setAuth({ id, mustChange: o.mustChange, proof: o.proof, ready: true });
   }} />;
 
@@ -198,10 +282,83 @@ export default function App() {
   const cdBadge = register.isDoctor(me.id) ? waitingCd.length : 0;
   const emergencies = waitingCd.filter(r => r.status === "emergency");
   // F12.14: Management is told when there is no Head Doctor (nobody can mark a controlled drug until it names one)
-  const noHead = can(me.level, "changeLevels") && register.heads().length === 0;
+  const noHead = can(me.level, "changeLevels") && register.heads().length === 0 ? (register.doctors().length ? "choose" : "no-doctor") : false;
+  // B280: every notice shown "for a week" is aged the same way: from the later of when it reached this computer and its own date
+  // (a Mac with its clock set back can't hide them); state/alertAge.js
+  const alerts = alertClock(door);
+  const week = (e) => alerts.recent(e);
   // B48: Management is told (for a week) when the program had to give someone Manage level back
-  const lockEv = can(me.level, "changeLevels") ? door.records("event").filter(e => e.what === "nobody was left at Manage level" && door.now() - Number(e.createdAt) < 7 * 864e5).sort((a, b) => Number(b.createdAt) - Number(a.createdAt))[0] : null;
+  const lockEv = can(me.level, "changeLevels") ? door.records("event").filter(e => e.what === "nobody was left at Manage level" && week(e)).sort((a, b) => Number(b.createdAt) - Number(a.createdAt))[0] : null;
   const lockout = lockEv ? String(door.get("person", String(lockEv.personId))?.name ?? "someone") : null;
+  // B85 (Q47 = B): every computer shows, for a week, who set up another computer (someone could pick a name that isn't theirs)
+  // B132: not the very first set-up (the person made on that same computer at set-up): that is the trial's first Management person, not a newcomer
+  const allLog = door.log();
+  const firstSetUp = (e) => { const pid = String(e.data.personId ?? e.by); return allLog.some(c => c.recordType === "person" && c.recordId === pid && c.op === "create" && c.by === "setup" && c.device === e.device); };
+  // B203: counted from when the set-up reached this computer, never only from its own date (a clock set back hid it)
+  const arrived = (e) => alerts.from(e);
+  const newComputers = allLog.filter(e => e.recordType === "event" && e.data && e.data.what === "this computer set up" && e.device && e.device !== door.device() && !firstSetUp(e) && alerts.recent(e))
+    .map(e => ({ key: e.messageId, name: String(door.get("person", String(e.data.personId ?? e.by))?.name ?? "Someone"), device: String(e.device), when: `${formatCalendarDate(todayIn(settings.timeZone, e.at), "long")}, ${formatTimeIn(e.at, settings.timeZone)}${arrived(e) - e.at > 864e5 ? ` (it arrived here ${formatCalendarDate(todayIn(settings.timeZone, arrived(e)), "long")}: that computer's date may be wrong)` : ""}` }));
+  // B221: things made twice by computers that were apart, for Management (Settings › Backup and import has the same list)
+  const duplicates = can(me.level, "changeSettings") ? findDuplicates({ location: door.records("location"), item: door.records("item"), person: door.records("person"), event: door.records("event") }).map(d => ({ ...d, text: dupText(door, d) })) : [];   // B316
+  // B197: a limit of what the other computers accept from one computer is near (the store says which)
+  // B193: changes in the folder claim this computer but weren't made here (a copied Mac): everyone at Manage level is told
+  const sameName = can(me.level, "changeSettings") && typeof door.sameNameChanges === "function" ? Number(door.sameNameChanges()) || 0 : 0;
+  const capWarnings = can(me.level, "changeSettings") && typeof door.capWarnings === "function" ? (door.capWarnings() || []).filter(w => !(w && w.limit === "same name")).map(w => typeof w === "string" ? w : String(w && (w.text ?? w.why ?? w.message) || "")).filter(Boolean) : [];
+  // B116: Management and the Head Doctor see what was kept although made after someone lost the right, until checked
+  const loss = lossChecks(door);
+  const mayCheck = can(me.level, "changeSettings") || register.isHead(me.id);
+  const toCheck = mayCheck ? loss.list.map(x => ({ key: x.key, name: String(door.get("person", x.by)?.name ?? "Someone"), what: x.recordTypes.map(k => ({ line: "stock", cdline: "controlled-drug register", stocktake: "stock take", item: "item" })[k] ?? k).join(", "), why: x.why, when: `${formatCalendarDate(todayIn(settings.timeZone, x.at), "long")}, ${formatTimeIn(x.at, settings.timeZone)}` })) : [];
+  const checkOne = (key) => markChecked(register, me, key).then(() => toast("Marked as checked.", "success"), e => toast(String(e.message || e), "danger"));
+  // B125: a doctor whose PIN was reset sees a red notice until she sets a new one
+  const pinEv = typeof register.pinNotice === "function" && register.isDoctor(me.id) ? register.pinNotice(me.id) : null;
+  const pinReset = pinEv ? { by: String(door.get("person", String(pinEv.createdBy))?.name ?? "someone"), when: `${formatCalendarDate(todayIn(settings.timeZone, Number(pinEv.createdAt)), "long")}, ${formatTimeIn(Number(pinEv.createdAt), settings.timeZone)}` } : null;
+  // gate 3: the person is told when signing in as them was paused after wrong passwords (for a week)
+  const signAlerts = typeof accounts.signInAlerts === "function" ? accounts.signInAlerts(me.id).filter(week) : [];
+  // B317: "on this computer" or "on <name>'s computer"
+  const signAlert = signAlerts.length ? { tries: Number(signAlerts[0].tries) || 5, when: `${formatCalendarDate(todayIn(settings.timeZone, Number(signAlerts[0].createdAt)), "long")}, ${formatTimeIn(Number(signAlerts[0].createdAt), settings.timeZone)}`, device: String(signAlerts[0].device ?? ""), where: signAlerts[0].device ? computerName(door, String(signAlerts[0].device)) : "another computer" } : null;
+  // B167: every wrong password (and, for a doctor, every wrong PIN) typed for this person in the last week, on any computer, is
+  // shown to them: a slow guesser who stays under the pause is seen too
+  const wrongPw = typeof accounts.wrongPasswordAlerts === "function" ? accounts.wrongPasswordAlerts(me.id).filter(week) : [];
+  const wrongPin = typeof register.wrongPinAlerts === "function" && register.isDoctor(me.id) ? register.wrongPinAlerts(me.id).filter(week) : [];
+  const at = (e) => `${formatCalendarDate(todayIn(settings.timeZone, Number(e.createdAt)), "long")}, ${formatTimeIn(Number(e.createdAt), settings.timeZone)}`;
+  const wrongTries = wrongPw.length || wrongPin.length ? { pw: wrongPw.length, pin: wrongPin.length, last: at([...wrongPw, ...wrongPin].sort((a, b) => Number(b.createdAt) - Number(a.createdAt))[0]) } : null;
+  // B179 (Q64 = A): every doctor is told (for a week) when Management named a Head Doctor without a handover
+  const headNote = register.isDoctor(me.id) && typeof register.headNotices === "function" ? register.headNotices().filter(week).map(e => ({ key: e.id, name: String(door.get("person", String(e.personId))?.name ?? "someone"), by: String(door.get("person", String(e.createdBy))?.name ?? "Management"), when: at(e) }))[0] ?? null : null;
+  const confirmPin = (pin) => register.confirmPinNotice(me, pin).then(() => toast("Thank you: the notice is confirmed.", "success"), e => toast(String(e.message || e), "danger"));
+  // B184 (Q63 = A): a doctor whose PIN on this computer is still the old short kind is asked to change it
+  const pinShort = typeof register.pinTooShort === "function" && register.isDoctor(me.id) && register.pinTooShort(me.id);
+  // B166 (Q60 = A): a restore made on another computer waits here until Management takes it over or keeps this computer apart
+  const restores = typeof door.waitingRestores === "function" ? door.waitingRestores().map(h => {
+    const ms = new Set(h.messageIds); const parts = door.messages().filter(m => ms.has(m.messageId));
+    const ev = parts.find(m => m.recordType === "event" && m.data && m.data.what === "restored a backup");
+    // B263; B345 (hostile round 8): the same item and place words as the restoring computer's own preview ("Gauze in Bag 1"),
+    // from the record here or else from the restore's own part (a record this computer doesn't hold yet)
+    const nm = (t, id, data) => {
+      const r = door.get(t, id) ?? (data && typeof data === "object" ? data : null);
+      if (t === "line" && r) { const item = door.get("item", String(r.itemId))?.name, place = door.get("location", String(r.locationId))?.name; if (typeof item === "string") return typeof place === "string" ? `${item} in ${place}` : item; }
+      const n = r && (typeof r.name === "string" ? r.name : null); return n ?? thingWords(t);
+    };
+    const what = parts.filter(m => m !== ev).slice(0, 12).map(m => `${m.op === "archive" ? "archives" : m.op === "restore" ? "brings back" : m.op === "create" ? "makes again" : "sets back"} ${nm(m.recordType, m.recordId, m.data)}`);
+    return { save: h.save, name: String(door.get("person", String(h.by))?.name ?? "Someone"), made: ev && typeof ev.data.made === "string" ? ev.data.made : "", records: h.records, what, more: Math.max(0, parts.length - 1 - what.length), device: h.device ? computerName(door, String(h.device)) : "" };
+  }) : [];
+  const answerRestore = (save, yes) => (yes ? door.acceptRestore(me, save) : door.refuseRestore(me, save)).then(() => toast(yes ? "Restore taken over on this computer." : "Kept this computer apart from that restore. It is recorded.", "success"), e => toast(String(e.message || e), "danger"));
+  // B170: a change made on this computer that the rules refused afterwards (e.g. the person had lost the right on another
+  // computer) is not silently gone: its author and Management see it on Home for a week
+  const mayManage = can(me.level, "changeSettings");
+  const ownRefused = door.refused().filter(r => r.device === door.device() && (mayManage || r.by === me.id) && week(r));
+  // B241: another computer runs a different version of the program (the store sees it in the shared folder): a banner on Home
+  // and an amber sharing light, for everyone, in plain words
+  const versionWarn = (typeof door.versionProblems === "function" ? door.versionProblems() : []).map(v => {
+    const who = v.device && v.device !== "?" ? computerName(door, v.device) : "Another computer";
+    const Who = who.charAt(0).toUpperCase() + who.slice(1);
+    // B317: an older copy of the program used on THIS computer is named so (never "update that computer" about this one)
+    const own = !!v.device && v.device === door.device();
+    if (own && v.kind !== "newer") return { key: v.kind + v.device, kind: v.kind, own: true, text: `An older copy of the program was used on this computer after the update: it wrote ${v.count} ${v.count === 1 ? "change" : "changes"}. Open only the new version on this computer.` };
+    return { key: v.kind + v.device, kind: v.kind, text: v.kind === "newer"
+      ? `${Who} runs a newer version of the program: ${v.count} of its ${v.count === 1 ? "change waits" : "changes wait"} here until this computer is updated. Update this computer, so that both run the same version.`
+      : `${Who} wrote ${v.count} ${v.count === 1 ? "change" : "changes"} with an older version of the program after it had been updated (an old copy still in use there?). Update that computer and open only the new version, so that both run the same version.` };
+  });
+  const refusedHere = ownRefused.length ? ownRefused.slice(-3).reverse().map(r => ({ key: r.messageId, name: String(door.get("person", String(r.by))?.name ?? "someone"), what: changeWords(r.recordType, r.op), why: plainReason(r.why), when: `${formatCalendarDate(todayIn(settings.timeZone, Number(r.at)), "long")}, ${formatTimeIn(Number(r.at), settings.timeZone)}` })).concat(ownRefused.length > 3 ? [{ key: "more", more: ownRefused.length - 3 }] : []) : [];
   const entry = findEntry(view);
   const title = view === "home" ? "Home" : view === "item" ? String(door.get("item", itemId)?.name ?? "Item") : entry ? entry.label : "";
   const nameOf = (t) => t.view === "home" ? "Home" : t.view === "item" ? String(door.get("item", t.itemId)?.name ?? "the item")
@@ -217,32 +374,36 @@ export default function App() {
   };
   return (
     <div className={`shell${drawer ? " drawer" : ""}${side.folded ? " folded" : ""}${resizing ? " resizing" : ""}`} style={{ "--side-w": `${side.folded ? 56 : side.w}px` }}>
-      <Sidebar view={view === "item" ? (trail.find(t => t.view === "items") ? "items" : "where") : view} badges={{ cd: cdBadge }} go={menu} baseName={settings.baseName} folded={side.folded} onFold={toggleFold} />
+      <ErrorBoundary part="The menu" resetKey={tick}><Sidebar view={view === "item" ? ([...trail].reverse().find(t => t.view === "items" || t.view === "where")?.view ?? "where") : view} badges={{ cd: cdBadge }} go={menu} baseName={settings.baseName} folded={side.folded} onFold={toggleFold} /></ErrorBoundary>
       {side.folded ? null : <div className={`sidegrip${resizing ? " dragging" : ""}`} role="separator" aria-orientation="vertical" aria-label="Menu width: drag, or double-click for the normal width" aria-valuemin={180} aria-valuemax={320} aria-valuenow={side.w} data-testid="sidegrip"
-        onPointerDown={grip} onDoubleClick={() => setSide(s => ({ ...s, w: 220 }))} />}
+        onPointerDown={grip} onDoubleClick={() => { window.dispatchEvent(new Event("md:screen")); setSide(s => ({ ...s, w: 220 })); }} tabIndex={0}
+        onKeyDown={(e) => { if (e.altKey || e.metaKey || e.ctrlKey) return; /* B145: Alt+← stays Back */ if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); setSide(s => ({ ...s, w: Math.min(320, Math.max(180, s.w + (e.key === "ArrowRight" ? 10 : -10))) })); } }} />}
       {drawer ? <button type="button" className="scrim" aria-label="Close the menu" onClick={() => setDrawer(false)} /> : null}
       <div className="main">
         <header className="topbar">
           <button type="button" className="hamb" aria-label="Open the menu" aria-expanded={drawer} onClick={() => setDrawer(true)}><Icon name="menu" stroke={2} /></button>
-          <div><div className="crumb">{crumbOf(view)}</div><h1>{title}</h1></div>
-          <SearchBox source={data.source} today={today} dateStyle={settings.dateStyle} onOpen={openResult} />
-          <div className="tb-right"><span className="who" data-testid="who">{String(me.name)} · {String(me.level)}</span><button type="button" className="btn small" onClick={signOut}>Sign out</button><SyncLight status={status} waiting={door.waiting()} describe={describe} timeZone={settings.timeZone} /></div>
+          <div><div className="crumb">{crumbOf(view)}{demo ? <span className="demo-crumb" data-testid="demo-crumb"> · DEMO DATA</span> : null}</div><h1>{title}</h1></div>
+          <ErrorBoundary part="Search" resetKey={tick}><SearchBox source={data.source} today={today} dateStyle={settings.dateStyle} onOpen={openResult} /></ErrorBoundary>
+          <div className="tb-right"><span className="who" data-testid="who"><span className="who-name">{String(me.name)}</span> · <span className="who-lvl">{String(me.level)}</span></span><button type="button" className="btn small" onClick={signOut}>Sign out</button><ErrorBoundary part="Sharing light" resetKey={tick}><SyncLight status={status} waiting={door.waiting()} describe={describe} timeZone={settings.timeZone} versionWarn={versionWarn} /></ErrorBoundary></div>
         </header>
-        <Banners status={status} flags={door.flags()} nameOf={nameOfLine} timeZone={settings.timeZone} offlineClosed={offlineClosed} onCloseOffline={() => setOfflineClosed(true)} />
-        <main className="content" id="content" ref={contentRef}>
+        <ErrorBoundary part="A notice" resetKey={tick}><Banners status={status} flags={door.flags()} nameOf={nameOfLine} timeZone={settings.timeZone} offlineClosed={offlineClosed} onCloseOffline={() => setOfflineClosed(true)} /></ErrorBoundary>
+        <main className="content" id="content" ref={contentRef} tabIndex={-1}>
           {prev && !ownBack ? <div className="backbar"><button type="button" className="btn small backlink" data-testid="back" onClick={back}><Icon name="back" width={14} stroke={2} />{backLabel}</button></div> : null}
-          {view === "home" ? <Home go={go} today={today} baseName={settings.baseName} emergencies={emergencies.length} noHead={noHead} lockout={lockout} below={data.inv.lines.filter(l => Number(l.qty) < 0).length} />
+          <ErrorBoundary resetKey={`${view}|${nav}|${itemId}|${personId}`} onHome={() => go("home", null, false)}>
+          {window.__mdTest && window.__mdTest.breakScreen === view ? <Broken /> : null}
+          {view === "home" ? <Home go={go} today={today} baseName={settings.baseName} emergencies={emergencies.length} noHead={noHead} lockout={lockout} newComputers={newComputers} toCheck={toCheck} onChecked={checkOne} pinReset={pinReset} signAlert={signAlert} refusedHere={refusedHere} versionWarn={versionWarn} wrongTries={wrongTries} pinShort={pinShort} headNote={headNote} onConfirmPin={confirmPin} restores={restores} mayManage={mayManage} onRestore={answerRestore} duplicates={duplicates} capWarnings={capWarnings} sameName={sameName} below={data.inv.lines.filter(l => Number(l.qty) < 0).length} />
             : view === "overview" ? <Overview inv={data.inv} today={today} dateStyle={settings.dateStyle} open={(f) => go("where", f)} openItem={openItem} openItems={() => go("items")} />
-            : view === "where" ? <StockList inv={data.inv} today={today} dateStyle={settings.dateStyle} filter={filter} setFilter={setFilter} openItem={openItem} me={me} store={inventory} toast={toast} openRegister={() => go("cd")} />
+            : view === "where" ? <StockList inv={data.inv} today={today} dateStyle={settings.dateStyle} filter={filter} setFilter={setFilter} openItem={openItem} me={me} store={inventory} toast={toast} openRegister={() => go("cd")} lossIds={loss.ids} />
             : view === "item" ? <ItemPage itemId={itemId} me={me} door={door} inv={data.inv} store={inventory} tick={tick} today={today} timeZone={settings.timeZone} dateStyle={settings.dateStyle} back={back} backLabel={backLabel} toast={toast} openRegister={() => go("cd")} register={register} />
             : view === "items" ? <ItemList inv={data.inv} door={door} me={me} today={today} dateStyle={settings.dateStyle} openItem={openItem} store={inventory} toast={toast} tick={tick} filter={filter} setFilter={setFilter} />
-            : view === "count" ? <Count inv={data.inv} me={me} state={count} setState={(f) => { setCount(f); setCountResult(null); }} save={saveCounts} result={countResult} />
+            : view === "count" ? <Count inv={data.inv} me={me} frozen={(itemId) => (typeof inventory.sameDrugProblem === "function" ? inventory.sameDrugProblem(String(itemId)) : null)} state={count} setState={(f) => { setCount(f); setCountResult(null); }} save={saveCounts} result={countResult} />
             : view === "takes" ? <StockTakes key={nav} door={door} me={me} store={inventory} tick={tick} timeZone={settings.timeZone} dateStyle={settings.dateStyle} toast={toast} typedCounts={typedCounts} />
-            : view === "cd" ? <Register door={door} me={me} reg={register} tick={tick} timeZone={settings.timeZone} dateStyle={settings.dateStyle} toast={toast} />
+            : view === "cd" ? <Register door={door} me={me} reg={register} lossIds={loss.ids} tick={tick} timeZone={settings.timeZone} dateStyle={settings.dateStyle} toast={toast} />
             : view === "staff" ? <Staff door={door} me={me} accounts={accounts} training={training} register={register} tick={tick} toast={toast} timeZone={settings.timeZone} dateStyle={settings.dateStyle} openId={personId} setOpenId={openPerson} backLabel={backLabel} />
-            : view === "log" ? <Activity door={door} tick={tick} timeZone={settings.timeZone} dateStyle={settings.dateStyle} />
-            : view === "settings" ? <Settings me={me} accounts={accounts} store={settingsStore} door={door} tick={tick} toast={toast} backups={backups} register={register} inventory={inventory} />
+            : view === "log" ? <Activity door={door} tick={tick} timeZone={settings.timeZone} dateStyle={settings.dateStyle} me={me} register={register} />
+            : view === "settings" ? <Settings me={me} accounts={accounts} store={settingsStore} door={door} tick={tick} toast={toast} backups={backups} register={register} inventory={inventory} timeZone={settings.timeZone} dateStyle={settings.dateStyle} />
             : <Placeholder view={view} />}
+          </ErrorBoundary>
         </main>
       </div>
       {leaving ? (
@@ -254,7 +415,24 @@ export default function App() {
         </Dialog>
       ) : null}
       <Toasts items={toasts} drop={dropToast} />
+      {idleNotice}
       {demo ? <span className="demo-mark">DEMO DATA</span> : null}
     </div>
   );
+}
+
+// Program tests only (window.__mdTest exists only in test mode): a screen that breaks, to prove the safe message (gate 8).
+function Broken() { throw new Error("test: this screen broke on purpose"); }
+
+// B156: a time zone the computer knows, or null
+function validZone(z) {
+  if (typeof z !== "string" || !z) return null;
+  try { new Intl.DateTimeFormat("en", { timeZone: z }).format(0); todayIn(z); return z; } catch { return null; }
+}
+// B156: a line's expiry that isn't a real calendar date is set aside (kept as text in expiryBad) so no screen breaks on it
+function safeExpiry(l) {
+  const e = l.expiry;
+  if (e === null || e === undefined || e === "" || (typeof e === "string" && isCalendarDate(e))) return l;
+  let bad = ""; try { bad = typeof e === "string" || typeof e === "number" ? String(e) : JSON.stringify(e); } catch { bad = "?"; }
+  return { ...l, expiry: null, expiryBad: bad.slice(0, 40) };
 }

@@ -28,6 +28,7 @@ export function wholeNumber(raw: unknown, o: { min?: number; max?: number; what?
 export function itemNameProblem(items: { id: string; name?: unknown; state?: unknown }[], name: string, selfId?: string): string | null {
   const n = name.trim().replace(/\s+/g, " ");
   if (!n) return "Give the item a name.";
+  if (n.length > 200) return "A name of at most 200 characters, please.";   // B92
   const same = items.find(i => i.id !== selfId && String(i.name ?? "").trim().replace(/\s+/g, " ").toLowerCase() === n.toLowerCase());
   if (!same) return null;
   return same.state === "Archived"

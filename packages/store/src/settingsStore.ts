@@ -3,9 +3,11 @@
 import { can, programName, checkBaseSettings, countryProblem, COUNTRIES, type Country, checkListName, checkListDelete, checkBagArchive, usesOf, LIST_STORE, LIST_WORD,
   type ListKind, type BaseSettings, type StoredRecord } from "@md/core";
 import { Door } from "./door";
-import { Refused } from "./accounts";
+import { Refused, keeping, createArrival } from "./accounts";
 
 export class SettingsStore {
+  /** B270: saves checked against the rules first (see `keeping`). */
+  private get kept() { return keeping(this.door); }
   private queue: Promise<unknown> = Promise.resolve();
   constructor(private door: Door) {}
   private one<T>(fn: () => Promise<T>): Promise<T> { const done = this.door.hold(); const p = this.queue.then(fn, fn).finally(done); this.queue = p.catch(() => undefined); return p; }   // B37: counted from the click
@@ -26,7 +28,7 @@ export class SettingsStore {
     return this.one(async () => {
       const me = this.manager(actor);
       const why = countryProblem(c, this.countries()); if (why) throw new Refused(why);
-      await this.door.apply({ recordType: "country", op: "create", data: { code: c.code.trim().toUpperCase(), name: c.name.trim().replace(/\s+/g, " "), timeZone: c.timeZone, country: c.code.trim().toUpperCase() }, by: me.id });
+      await this.kept.apply({ recordType: "country", op: "create", data: { code: c.code.trim().toUpperCase(), name: c.name.trim().replace(/\s+/g, " "), timeZone: c.timeZone, country: c.code.trim().toUpperCase() }, by: me.id });
     });
   }
 
@@ -42,7 +44,7 @@ export class SettingsStore {
   uses(kind: ListKind, id: string) { return usesOf(kind, id, t => this.door.records(t), this.nameOf); }
   canDelete(actor: StoredRecord, kind: ListKind, id: string): boolean {
     const e = this.door.get(LIST_STORE[kind].recordType, id);
-    return !!e && checkListDelete(kind, e, this.uses(kind, id), actor, this.door.now()).ok;
+    return !!e && checkListDelete(kind, e, this.uses(kind, id), actor, this.door.now(), createArrival(this.door, LIST_STORE[kind].recordType, id)).ok;
   }
 
   saveBase(actor: StoredRecord, values: Partial<BaseSettings>) {
@@ -52,9 +54,9 @@ export class SettingsStore {
       const ok = checkBaseSettings(v, this.countries()); if (!ok.ok) throw new Refused(ok.why);
       const cur = this.base();
       const data = { programName: programName(v), baseName: v.baseName, country: v.country, timeZone: v.timeZone, dateStyle: v.dateStyle, dayShift: v.dayShift, nightShift: v.nightShift };
-      if (!cur) { await this.door.apply({ recordType: "settings", recordId: "base", op: "create", data, by: me.id }); return; }
+      if (!cur) { await this.kept.apply({ recordType: "settings", recordId: "base", op: "create", data, by: me.id }); return; }
       const changed = Object.fromEntries(Object.entries(data).filter(([k, x]) => k === "programName" ? x !== programName(cur) : cur[k] !== x));   // B61: the default name isn't a change
-      if (Object.keys(changed).length) await this.door.apply({ recordType: "settings", recordId: "base", op: "set", data: changed, by: me.id });
+      if (Object.keys(changed).length) await this.kept.apply({ recordType: "settings", recordId: "base", op: "set", data: changed, by: me.id });
     });
   }
 
@@ -62,11 +64,11 @@ export class SettingsStore {
     return this.one(async () => {
       const me = this.manager(actor);
       const ok = checkListName(kind, this.entries(kind), name); if (!ok.ok) throw new Refused(ok.why);
-      const { name: _n, kind: _k, state: _s, ...rest } = extra;   // B53: extra fields can't replace the checked name
-      const data: Record<string, unknown> = { ...rest, name: name.trim().replace(/\s+/g, " ") };
+      // B53, B128: no extra field travels with a new entry (only a course's months, checked below); the name is the checked one
+      const data: Record<string, unknown> = { name: name.trim().replace(/\s+/g, " ") };
       if (kind === "bag") data.kind = "bag";
       if (kind === "course") { const m = Number(extra.validMonths); if (!Number.isInteger(m) || m < 1 || m > 120) throw new Refused("Valid for: a whole number of months, 1 to 120."); data.validMonths = m; }
-      return (await this.door.apply({ recordType: LIST_STORE[kind].recordType, op: "create", data, by: me.id })).recordId;
+      return (await this.kept.apply({ recordType: LIST_STORE[kind].recordType, op: "create", data, by: me.id })).recordId;
     });
   }
 
@@ -84,7 +86,7 @@ export class SettingsStore {
       const ok = checkListName(kind, this.entries(kind), name, id); if (!ok.ok) throw new Refused(ok.why);
       const n = name.trim().replace(/\s+/g, " ");
       if (this.door.get(LIST_STORE[kind].recordType, id)?.name === n) return;
-      await this.door.apply({ recordType: LIST_STORE[kind].recordType, recordId: id, op: "set", data: { name: n }, by: me.id });
+      await this.kept.apply({ recordType: LIST_STORE[kind].recordType, recordId: id, op: "set", data: { name: n }, by: me.id });
     });
   }
 
@@ -93,7 +95,7 @@ export class SettingsStore {
       const me = this.manager(actor);
       if (!Number.isInteger(months) || months < 1 || months > 120) throw new Refused("Valid for: a whole number of months, 1 to 120.");
       this.entry("course", id);
-      await this.door.apply({ recordType: "course", recordId: id, op: "set", data: { validMonths: months }, by: me.id });
+      await this.kept.apply({ recordType: "course", recordId: id, op: "set", data: { validMonths: months }, by: me.id });
     });
   }
 
@@ -102,22 +104,22 @@ export class SettingsStore {
       const me = this.manager(actor);
       const e = this.entry(kind, id);
       if (kind === "bag") { const ok = checkBagArchive(e, this.uses(kind, id)); if (!ok.ok) throw new Refused(ok.why); }
-      await this.door.apply({ recordType: LIST_STORE[kind].recordType, recordId: id, op: "archive", by: me.id });
+      await this.kept.apply({ recordType: LIST_STORE[kind].recordType, recordId: id, op: "archive", by: me.id });
     });
   }
   restore(actor: StoredRecord, kind: ListKind, id: string) {
     return this.one(async () => {
       const me = this.manager(actor);
       this.entry(kind, id);
-      await this.door.apply({ recordType: LIST_STORE[kind].recordType, recordId: id, op: "restore", by: me.id });
+      await this.kept.apply({ recordType: LIST_STORE[kind].recordType, recordId: id, op: "restore", by: me.id });
     });
   }
   delete(actor: StoredRecord, kind: ListKind, id: string) {
     return this.one(async () => {
       const me = this.manager(actor);
       const e = this.entry(kind, id);
-      const ok = checkListDelete(kind, e, this.uses(kind, id), me, this.door.now()); if (!ok.ok) throw new Refused(ok.why);
-      await this.door.apply({ recordType: LIST_STORE[kind].recordType, recordId: id, op: "delete", data: { reason: "mistake", name: e.name }, by: me.id });
+      const ok = checkListDelete(kind, e, this.uses(kind, id), me, this.door.now(), createArrival(this.door, LIST_STORE[kind].recordType, id)); if (!ok.ok) throw new Refused(ok.why);
+      await this.kept.apply({ recordType: LIST_STORE[kind].recordType, recordId: id, op: "delete", data: { reason: "mistake", name: e.name }, by: me.id });
     });
   }
   word(kind: ListKind) { return LIST_WORD[kind]; }

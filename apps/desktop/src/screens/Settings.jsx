@@ -2,12 +2,16 @@ import { useEffect, useState } from "react";
 import { can, programName, LEVELS, COUNTRIES, PROFESSIONS, formatCalendarDate, todayIn, mayApprove, needsMedicalCode, isClinical } from "@md/core";
 import Icon from "../components/Icon.jsx";
 import BackupImport from "./BackupImport.jsx";
+import SharePanel from "../components/SharePanel.jsx";
+import ModeSwitch from "../components/ModeSwitch.jsx";
+import Dialog from "../components/Dialog.jsx";
+import MyPin, { needsMyPin } from "../components/MyPin.jsx";
 
 // Settings (F5) and People and access (F2). Everyone may look at the base's settings and lists; only Manage level
 // changes them, and only Manage level sees People and access (Q23 = C). Every rule is checked again where the
 // change is saved (SettingsStore, Accounts), not only here.
 
-export default function Settings({ me, accounts, store, door, tick, toast, backups, register, inventory }) {
+export default function Settings({ me, accounts, store, door, tick, toast, backups, register, inventory, timeZone, dateStyle }) {
   const edit = can(me.level, "changeSettings");
   return (
     <div className="settings">
@@ -23,7 +27,9 @@ export default function Settings({ me, accounts, store, door, tick, toast, backu
         </div>
       </div>
       {can(me.level, "seePeopleAccess") ? <PeopleAccess me={me} accounts={accounts} tick={tick} toast={toast} register={register} /> : null}
-      {can(me.level, "changeSettings") && backups ? <BackupImport me={me} store={backups} tick={tick} toast={toast} door={door} inventory={inventory} accounts={accounts} /> : null}
+      {edit ? <ModeSwitch /> : null}
+      <SharePanel door={door} tick={tick} toast={toast} timeZone={timeZone} dateStyle={dateStyle} edit={edit} me={me} />
+      {can(me.level, "changeSettings") && backups ? <BackupImport me={me} store={backups} tick={tick} toast={toast} door={door} inventory={inventory} accounts={accounts} timeZone={timeZone} dateStyle={dateStyle} /> : null}
     </div>
   );
 }
@@ -171,19 +177,19 @@ const PW_TEXT = { own: "Own password", "one-time": "One-time, not used yet", dem
 
 // Profession (Management sets it), the doctor's medical code (the doctor types it), Head Doctor (Management names it).
 // Danny with the medical staff, 28 Nov: F12.12–F12.14. Management can do nothing else around controlled drugs.
-function Profession({ p, me, accounts, register, run }) {
+function Profession({ p, me, accounts, register, run, askHead }) {
   const head = register ? register.heads().some(h => h.id === p.id) : false;
   const auto = head && p.headDoctor !== true;
   return (
     <div className="prof">
-      <select aria-label={`Profession of ${p.name}`} value={String(p.profession ?? "")} onChange={e => run(() => accounts.setProfession(me, p.id, e.target.value))}>
+      <select aria-label={`Profession of ${p.name}`} disabled={p.id === me.id} title={p.id === me.id ? "Nobody changes their own profession (B94)" : undefined} value={String(p.profession ?? "")} onChange={e => run(() => accounts.setProfession(me, p.id, e.target.value))}>
         {p.profession ? null : <option value="">Not set</option>}
         {PROFESSIONS.map(x => <option key={x} value={x}>{x}</option>)}
       </select>
-      {can(p.level, "changeStock") && p.state === "Active" && !isClinical(p) ? <span className="muted small" data-testid="no-stock">{p.profession ? "can't change stock (not a doctor or nurse)" : "profession not set: can't change stock"}</span> : null}
+      {can(p.level, "changeStock") && p.state === "Active" && !isClinical(p) ? <span className="muted small" data-testid="no-stock">{p.profession === "Doctor" ? "can't change stock until the medical code is typed" : p.profession ? "can't change stock (not a doctor or nurse)" : "profession not set: can't change stock"}</span> : null}
       {p.profession === "Doctor" ? (needsMedicalCode(p) ? <span className="badge b-warning nodot" data-testid="code-missing">medical code not typed yet</span> : <span className="muted small">code {String(p.medicalCode)}</span>) : null}
       {mayApprove(p) ? (
-        <label className="check inline small"><input type="checkbox" aria-label={`Head Doctor: ${p.name}`} checked={p.headDoctor === true || auto} disabled={auto} onChange={e => run(() => register.setHead(me, p.id, e.target.checked))} />
+        <label className="check inline small"><input type="checkbox" aria-label={`Head Doctor: ${p.name}`} checked={p.headDoctor === true || auto} disabled={auto} onChange={e => { const on = e.target.checked; const cur = typeof register.namedHead === "function" ? register.namedHead() : null; const head = cur && cur.id !== me.id && (on ? cur.id !== p.id : cur.id === p.id) ? cur : null; /* B179 (Q64 = A): a handover asks the current Head Doctor's PIN */ if (needsMyPin(me) || head) askHead({ p, on, head }); else run(() => register.setHead(me, p.id, on)); }} />
           <span>Head Doctor{auto ? " (the only doctor)" : ""}</span></label>
       ) : null}
     </div>
@@ -195,6 +201,12 @@ function PeopleAccess({ me, accounts, tick, toast, register }) {
   const [refusal, run] = useRun(toast);
   const [adding, setAdding] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
+  const [deleting, setDeleting] = useState(null);
+  const [headAsk, setHeadAsk] = useState(null);       // B125: a doctor at Manage level naming the Head Doctor types their PIN
+  const [headPin, setHeadPin] = useState("");
+  const [headWhy, setHeadWhy] = useState("");     // B313: a refusal shows inside the box, which stays open with the PINs typed
+  const [headBusy, setHeadBusy] = useState(false);
+  const [handPin, setHandPin] = useState("");     // B179: the current Head Doctor's PIN for a handover     // B126 (Q55 = A): deleting a mistake asks first, naming the person
   void tick;
 
   const people = accounts.people(true).filter(p => showArchived || p.state === "Active");
@@ -226,17 +238,17 @@ function PeopleAccess({ me, accounts, tick, toast, register }) {
                 <tr key={p.id} data-person={p.id} className={archived ? "archived" : ""}>
                   <td>{String(p.name)}{p.id === me.id ? <span className="you">you</span> : null}</td>
                   <td>{String(p.job ?? "")}</td>
-                  <td>{archived ? null : <Profession p={p} me={me} accounts={accounts} register={register} run={run} />}</td>
+                  <td>{archived ? null : <Profession p={p} me={me} accounts={accounts} register={register} run={run} askHead={setHeadAsk} />}</td>
                   <td>{archived ? <span className="muted">Archived</span> : (
                     <select aria-label={`Level of ${p.name}`} value={String(p.level)} onChange={e => run(() => accounts.setLevel(me, p.id, e.target.value))}>
                       {LEVELS.map(l => <option key={l} value={l}>{l}</option>)}
                     </select>)}</td>
-                  <td className="muted">{archived ? "" : PW_TEXT[accounts.passwordState(p)]}</td>
+                  <td className="muted">{archived ? "" : PW_TEXT[accounts.passwordState(p)]}{!archived && typeof accounts.signInLocked === "function" && accounts.signInLocked(p.id) ? <> · <span data-testid="signin-paused">signing in paused ({accounts.signInLocked(p.id)} min)</span> <button type="button" className="btn small" onClick={() => run(() => accounts.liftPause(me, p.id))}>Lift pause</button></> : null}</td>
                   <td className="actions">
                     {archived ? <button type="button" className="btn small" onClick={() => run(() => accounts.restore(me, p.id))}>Restore</button> : (<>
                       <button type="button" className="btn small" onClick={() => run(async () => setCode({ name: String(p.name), code: await accounts.giveOneTime(me, p.id) }))}>One-time password</button>
-                      <button type="button" className="btn small" onClick={() => run(() => accounts.archive(me, p.id))}>Archive</button>
-                      {accounts.canDelete(me, p.id) ? <button type="button" className="btn small danger" title="Only for a mistake, within 24 hours of adding" onClick={() => run(() => accounts.deleteMistake(me, p.id))}>Delete (mistake)</button> : null}
+                      {p.id === me.id ? null : <button type="button" className="btn small" onClick={() => run(() => accounts.archive(me, p.id))}>Archive</button>}   {/* B266: nobody archives themselves */}
+                      {accounts.canDelete(me, p.id) ? <button type="button" className="btn small danger" title="Only for a mistake, within 24 hours of adding" onClick={() => setDeleting(p)}>Delete (mistake)</button> : null}
                     </>)}
                   </td>
                 </tr>
@@ -246,6 +258,36 @@ function PeopleAccess({ me, accounts, tick, toast, register }) {
         </table>
         <label className="check inline"><input type="checkbox" checked={showArchived} onChange={e => setShowArchived(e.target.checked)} aria-label="Show archived people" /><span>Show archived people</span></label>
       </section>
+      {headAsk ? (
+        <Dialog title={headAsk.on ? `Name ${String(headAsk.p.name)} Head Doctor?` : `${String(headAsk.p.name)}: no longer Head Doctor?`} onClose={() => { setHeadAsk(null); setHeadPin(""); setHandPin(""); setHeadWhy(""); }} testid="head-pin" footer={<>
+          <button type="button" className="btn" onClick={() => { setHeadAsk(null); setHeadPin(""); setHandPin(""); setHeadWhy(""); }}>Cancel</button>
+          {/* B311: never sent with an empty PIN (it would count as a wrong one). B313: the box closes only once it is done */}
+          <button type="button" className="btn primary" disabled={headBusy || (!!headAsk.head && !handPin) || (needsMyPin(me) && !headPin)} onClick={async () => {
+            const a = headAsk, pin = headPin, hp = handPin;
+            if ((a.head && !hp) || (needsMyPin(me) && !pin)) return;
+            setHeadWhy(""); setHeadBusy(true);
+            try { await register.setHead(me, a.p.id, a.on, pin || undefined, hp || undefined); setHeadAsk(null); setHeadPin(""); setHandPin(""); }
+            catch (e) { setHeadWhy(String(e.message || e)); }
+            finally { setHeadBusy(false); }
+          }}>{headAsk.on ? "Name Head Doctor" : "Take it away"}</button></>}>
+          {headAsk.head ? <>
+            <p data-testid="head-handover">Changing the Head Doctor is a handover: <b>{String(headAsk.head.name)}</b> (Head Doctor now) types their PIN here. If the Head Doctor has left or can't approve any more, archive them or take them off the doctors' list first; then Management names the next one without it.</p>
+            <label className="field"><span>{String(headAsk.head.name)}'s PIN</span><input aria-label="Head Doctor's PIN" type="password" inputMode="numeric" autoComplete="off" value={handPin} onChange={e => setHandPin(e.target.value)} /></label>
+          </> : null}
+          {needsMyPin(me) ? <><p>You're a doctor, so this controlled-drug step needs your PIN.</p>
+          <MyPin me={me} reg={register} value={headPin} onChange={setHeadPin} /></> : null}
+          {headWhy ? <div className="form-err" role="alert" data-testid="head-refusal">{headWhy}</div> : null}
+        </Dialog>
+      ) : null}
+      {deleting ? (
+        <Dialog title={`Delete ${String(deleting.name)}?`} onClose={() => setDeleting(null)} testid="delete-person" footer={<>
+          <button type="button" className="btn" onClick={() => setDeleting(null)}>Cancel</button>
+          <button type="button" className="btn danger-fill" disabled={!!(accounts.deleteProblem && accounts.deleteProblem(me, deleting.id))} onClick={async () => { const p = deleting; setDeleting(null); if (await run(() => accounts.deleteMistake(me, p.id))) toast(`${String(p.name)} deleted.`, "success"); }}>Delete {String(deleting.name)}</button></>}>
+          <p>Only for a person added by mistake: <b>{String(deleting.name)}</b> is removed for good, on every computer. This can't be undone.</p>
+          {accounts.deleteProblem && accounts.deleteProblem(me, deleting.id) ? <div className="form-err" role="alert" data-testid="delete-problem">{accounts.deleteProblem(me, deleting.id)}</div> : null}
+          <p className="muted">Someone who has worked here is archived instead (Archive keeps their history).</p>
+        </Dialog>
+      ) : null}
     </>
   );
 }

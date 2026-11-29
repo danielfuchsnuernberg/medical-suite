@@ -9,14 +9,16 @@
 export const PROFESSIONS = ["Doctor", "Nurse", "Other"] as const;
 export type Profession = (typeof PROFESSIONS)[number];
 
-type P = { id: string; state?: unknown; profession?: unknown; medicalCode?: unknown; cdRight?: unknown; headDoctor?: unknown; changedAt?: unknown };
+type P = { id: string; state?: unknown; level?: unknown; profession?: unknown; medicalCode?: unknown; cdRight?: unknown; headDoctor?: unknown; headAt?: unknown; changedAt?: unknown };
 const active = (p: P | undefined) => !!p && p.state === "Active";
 const hasCode = (p: P | undefined) => !!p && typeof p.medicalCode === "string" && p.medicalCode.trim() !== "";
 
 /** A doctor by profession: entered as a Doctor, with their own medical code typed in. */
 export const isDoctorByProfession = (p: P | undefined) => active(p) && p!.profession === "Doctor" && hasCode(p);
 /** May approve controlled drugs: a doctor by profession on the doctors' list (F12.6, F12.13). */
-export const mayApprove = (p: P | undefined) => isDoctorByProfession(p) && p!.cdRight === true;
+/** B96: at Work or Manage level too (a doctor lowered to View looks only, and approves nothing). B124: someone without a level
+ *  (for example made again by a restore) never counts as a doctor. */
+export const mayApprove = (p: P | undefined) => isDoctorByProfession(p) && p!.cdRight === true && (p!.level === "Work" || p!.level === "Manage");
 /** Entered as a Doctor but hasn't typed their medical code yet: asked at sign-in. */
 export const needsMedicalCode = (p: P | undefined) => active(p) && p!.profession === "Doctor" && !hasCode(p);
 
@@ -26,7 +28,8 @@ export const needsMedicalCode = (p: P | undefined) => active(p) && p!.profession
  */
 export function headDoctors<T extends P>(people: T[]): T[] {
   const doctors = people.filter(mayApprove);
-  const named = doctors.filter(p => p.headDoctor === true).sort((a, b) => Number(b.changedAt ?? 0) - Number(a.changedAt ?? 0));
+  // B97: the one named last by the time of naming (headAt), never by an unrelated later edit
+  const named = doctors.filter(p => p.headDoctor === true).sort((a, b) => Number(b.headAt ?? b.changedAt ?? 0) - Number(a.headAt ?? a.changedAt ?? 0) || (a.id < b.id ? -1 : 1));
   if (named.length) return named.slice(0, 1);
   return doctors.length === 1 ? doctors : [];
 }

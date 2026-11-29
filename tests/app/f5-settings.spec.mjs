@@ -11,7 +11,7 @@ let app, page, dir;
 
 async function launch({ who = "Cara Demo", tz = "Pacific/Port_Moresby", fresh = true } = {}) {
   if (fresh || !dir) dir = fs.mkdtempSync(path.join(os.tmpdir(), "md-test-"));
-  app = await electron.launch({ args: [path.join(ROOT, "apps/desktop")], env: { ...process.env, TZ: tz, MD_TEST: "1", MD_USER_DATA: dir } });
+  app = await electron.launch({ args: [path.join(ROOT, "apps/desktop"), "-ApplePersistenceIgnoreState", "YES"], env: { ...process.env, TZ: tz, MD_TEST: "1", MD_USER_DATA: dir } });
   page = await app.firstWindow();
   await signIn(page, who);
   await page.waitForSelector(".shell");

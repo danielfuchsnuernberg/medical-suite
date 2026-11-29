@@ -66,3 +66,6 @@ Danny chose (Q35 = A, Q36 = A) to give the Medical Suite its own calm medical lo
 - Icons: Lucide (ISC), one per menu entry.
 - Drop-downs shaped like text boxes, with the program's own open list.
 Danny on 26 Nov (EDP PLAN): medical apps keep their own colours; something common pulls the family together. Teal is meant to be the “medical” colour F53 keeps.
+
+## Checking changes from other computers (Q46 = A, 28 Nov 2026) — for the server (SD2)
+On the real side the Medical Suite applies its rules to every change when it works out the records, in time order: who made it, and whether they were allowed at that moment (levels, professions, doctors' list, Head Doctor, stock rights). A change that breaks a rule is left out and listed. So every computer with the same changes ends up with the same records, and a forged or mistaken change can't hand out rights. The future server should check the same way before passing changes on; the rules live in `packages/store/src/incoming.ts`.

@@ -68,3 +68,18 @@ describe("activity log (F4)", () => {
     expect(buildLog([]).length).toBe(0);
   });
 });
+
+describe("B80 two changes in the same millisecond keep their order", () => {
+  it("a profession set right after adding the person stays (the clock doesn't move between the two)", async () => {
+    const { Door, MemoryBackend, Accounts } = await import("../src");
+    const frozen = () => Date.UTC(2026, 10, 28, 6, 0);                              // the same millisecond, every time
+    for (let i = 0; i < 20; i++) {
+      const door = await Door.open({ backend: new MemoryBackend(), now: frozen });
+      const acc = new Accounts(door);
+      const me = acc.person((await acc.setUp({ name: "Trial Manager", job: "", office: "Management" }, "trial-pass-123", "trial-pass-123")).id)!;
+      const p = await acc.addPerson(me, { name: "Dr Alex Example", job: "Physician", level: "Work" });
+      await acc.setProfession(me, p.id, "Doctor");
+      expect(door.get("person", p.id)!.profession).toBe("Doctor");
+    }
+  });
+});

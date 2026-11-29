@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { can, todayIn, formatCalendarDate, formatTimeIn, isDoctorByProfession, mayApprove } from "@md/core";
+import { can, todayIn, formatCalendarDate, formatTimeIn, isDoctorByProfession, mayApprove, mayChangeStock, witnessProblem, visibleFields, sameDrugOf, SAME_DRUG_ANSWERS, sameDrugDone } from "@md/core";
 import Icon from "../components/Icon.jsx";
 import Dialog from "../components/Dialog.jsx";
+import MyPin, { needsMyPin } from "../components/MyPin.jsx";
 
 // F12 — Controlled-drug register (Q8, Q13–Q16, Q25). Every rule is checked again in the register store (packages/store/src/registerStore.ts).
 // Lines are never edited or deleted; a doctor adds a correction line. The doctors' list, not the level, gives the rights.
@@ -9,7 +10,7 @@ import Dialog from "../components/Dialog.jsx";
 const KIND = { opening: "Opening", in: "In", out: "Out", moved: "Moved", correction: "Correction" };
 const HOW = { self: "took it out personally", pin: "in the room (PIN)", remote: "from own device", after: "approved afterwards" };
 
-export default function Register({ door, me, reg, tick, timeZone, dateStyle, toast }) {
+export default function Register({ door, me, reg, tick, timeZone, dateStyle, toast, lossIds }) {
   const former = reg.formerDrugs();                 // no longer controlled: register kept, read-only (F12.15)
   const drugs = [...reg.drugs(), ...former];
   const [sel, setSel] = useState(null);
@@ -17,19 +18,38 @@ export default function Register({ door, me, reg, tick, timeZone, dateStyle, toa
   const drug = drugs.find(d => d.id === sel) ?? drugs[0];
   const readOnly = former.some(d => d.id === drug?.id);
   const doctor = reg.isDoctor(me.id) && !readOnly;
-  const work = can(me.level, "changeStock") && !readOnly;
+  const work = mayChangeStock(me) && !readOnly;   // B95 (Q49 = A): booking controlled drugs needs a doctor or nurse
   const name = (id) => id ? String(door.get("person", id)?.name ?? id) : "—";
   const when = (at) => `${formatCalendarDate(todayIn(timeZone, at), dateStyle === "short" ? "short" : "long")}, ${formatTimeIn(at, timeZone)}`;
-  const place = (lineId) => { const l = door.get("line", String(lineId)); return l ? String(door.get("location", String(l.locationId))?.name ?? "?") : "?"; };
+  // B316: never a bare "?": a line without a place (an opening balance, lines of the older program) covers all places
+  const place = (lineId) => { if (lineId === undefined || lineId === null || lineId === "") return "all places"; const l = door.get("line", String(lineId)); const n = l ? door.get("location", String(l.locationId))?.name : null; return n ? String(n) : "no place"; };
   const waitingAll = reg.waitingAll();
   const mine = drugs.flatMap(d => reg.ledger(d.id)).filter(r => r.line.createdBy === me.id && r.line.how === "request" && r.status === "pending");
   const close = () => setDlg(null);
   const done = (t) => { setDlg(null); toast(t, "success"); };
 
   const imports = reg.waitingImports();
-  const importPanel = imports.length ? <ImportWaits door={door} me={me} reg={reg} waits={imports} name={name} when={when} toast={toast} /> : null;
-  if (!drugs.length) return importPanel ? <div className="register" data-testid="register">{importPanel}</div> : <div className="placeholder" data-testid="register"><Icon name="pill" width={42} /><h2>No controlled drugs yet</h2><p>An item marked as a controlled drug gets its register here.</p></div>;
+  // B215: ordinary items with the same name as a controlled drug are frozen until the Head Doctor decides
+  const items = door.records("item");
+  const twins = typeof reg.sameDrugOpen === "function" ? reg.sameDrugOpen() : items.filter(i => i.state === "Active" && i.controlled !== true).map(i => ({ item: i, drug: sameDrugOf(i, items), how: "same" })).filter(x => x.drug);
+  const importPanel = imports.length || twins.length ? <>{imports.length ? <ImportWaits door={door} me={me} reg={reg} waits={imports} name={name} when={when} toast={toast} /> : null}{twins.length ? <SameDrugWaits door={door} me={me} reg={reg} twins={twins} toast={toast} /> : null}</> : null;
+  // B130: with no controlled drugs yet, the doctors' list still shows: Management names the first doctor here, she is then
+  // Head Doctor (the only one) and can mark the first drug controlled. Without it nobody could ever start (guide step 10).
+  if (!drugs.length) return (
+    <div className="register" data-testid="register">
+      {importPanel}
+      <div className="placeholder" data-testid="no-drugs"><Icon name="pill" width={42} /><h2>No controlled drugs yet</h2><p>An item marked as a controlled drug gets its register here. The Head Doctor marks it, on the item's page.</p></div>
+      <Doctors door={door} me={me} reg={reg} name={name} when={when} setDlg={setDlg} toast={toast} />
+      {dlg?.kind === "revoke" ? <Revoke me={me} reg={reg} person={dlg.person} close={close} done={done} /> : null}
+      {dlg?.kind === "pin" ? <SetPin me={me} reg={reg} close={close} done={done} /> : null}
+      {dlg?.kind === "reset-pin" ? <ResetPin me={me} reg={reg} person={dlg.person} close={close} done={done} /> : null}
+    </div>
+  );
   const rows = reg.ledger(drug.id);
+  const struck = typeof reg.refusedLines === "function" ? reg.refusedLines(drug.id) : [];   // B259: refused or set-aside lines, struck through
+  // B255: names as they were when the line was written (names now only for older lines)
+  const nm = (r, k, id) => (r.names && r.names[k]) || name(id);
+  const late = (r) => typeof reg.lateNote === "function" ? reg.lateNote(r) : null;   // B256
   const bal = reg.balance(drug.id), shelves = reg.onShelves(drug.id);
 
   return (
@@ -49,9 +69,9 @@ export default function Register({ door, me, reg, tick, timeZone, dateStyle, toa
                     {r.queries.length ? ` · asked: “${r.queries.at(-1).note}”` : ""}</div>
                   {blocked ? <div className="muted small">You {r.line.createdBy === me.id ? "made" : "witnessed"} this, so another doctor answers it.</div> : (
                     <div className="acts">
-                      <button type="button" className="btn small ok-fill" onClick={() => reg.decide(me, r.line.id, "approve").then(() => toast(r.status === "emergency" ? "Approved afterwards. The red flag is gone." : "Approved. Booked.", "success"), e => toast(e.message, "danger"))}>Approve</button>
+                      <button type="button" className="btn small ok-fill" onClick={() => setDlg({ kind: "decide", row: r, decision: "approve" })}>Approve</button>
                       <button type="button" className="btn small" onClick={() => setDlg({ kind: "ask", row: r })}>Ask {name(r.line.createdBy).split(" ")[0]}</button>
-                      {r.line.how === "request" ? <button type="button" className="btn small danger" onClick={() => reg.decide(me, r.line.id, "refuse").then(() => toast("Refused. Nothing comes off the balance."), e => toast(e.message, "danger"))}>Refuse</button> : null}
+                      {r.line.how === "request" ? <button type="button" className="btn small danger" onClick={() => setDlg({ kind: "decide", row: r, decision: "refuse" })}>Refuse</button> : null}
                     </div>
                   )}
                 </li>
@@ -68,18 +88,30 @@ export default function Register({ door, me, reg, tick, timeZone, dateStyle, toa
       ) : null}
 
       <div className="cdcards">
-        {drugs.map(d => {
+        {drugs.filter(d => !former.some(f => f.id === d.id)).map(d => {
           const w = waitingAll.some(r => r.line.itemId === d.id);
           return (
             <button type="button" key={d.id} className="cdcard" data-drug={d.id} aria-pressed={d.id === drug.id} onClick={() => setSel(d.id)}>
               <span className="cdname">{String(d.name)}</span>
+              {typeof d.controlledNote === "string" && d.controlledNote ? <small className="muted" data-testid="cd-note">{d.controlledNote}</small> : null}
               <span className="bal">{reg.balance(d.id)} <small>{String(d.unit ?? "")} · {reg.placesOf(d.id).map(l => String(door.get("location", String(l.locationId))?.name)).join(", ") || "nowhere"}</small></span>
               {w ? <span className="badge b-danger">waiting for doctor</span> : null}
-              {former.some(f => f.id === d.id) ? <span className="badge b-muted nodot">no longer controlled</span> : null}
             </button>
           );
         })}
       </div>
+      {/* B252: former controlled drugs (no longer controlled, or archived), each with its register, never hidden */}
+      {former.length ? <><h3 className="cdgroup" data-testid="former-drugs">Former controlled drugs</h3>
+        <div className="cdcards">
+          {former.map(d => (
+            <button type="button" key={d.id} className="cdcard" data-drug={d.id} aria-pressed={d.id === drug.id} onClick={() => setSel(d.id)}>
+              <span className="cdname">{String(d.name)}</span>
+              <span className="bal">{reg.balance(d.id)} <small>{String(d.unit ?? "")} · on the shelves {reg.onShelves(d.id)}</small></span>
+              <span className="badge b-muted nodot">{d.state !== "Active" ? "archived" : "no longer controlled"}</span>
+              {typeof reg.archivedWithStock === "function" && reg.archivedWithStock(d.id) ? <span className="badge b-danger nodot">stock still there</span> : null}
+            </button>
+          ))}
+        </div></> : null}
 
       <section className="panel">
         <div className="panel-head">
@@ -92,30 +124,49 @@ export default function Register({ door, me, reg, tick, timeZone, dateStyle, toa
             </div>
           ) : null}
         </div>
-        {readOnly ? <div className="lockm" data-testid="former"><Icon name="lock" width={13} /> No longer a controlled drug{drug.controlledNote ? `: ${String(drug.controlledNote)}` : ""}. Its register stays here, read-only.</div> : null}
+        {!work && !readOnly ? <p className="lockm" data-testid="cd-why"><Icon name="lock" width={13} /> {can(me.level, "changeStock") ? `Only doctors and nurses book controlled drugs (receive, move, take out); ${me.profession ? `your profession is ${String(me.profession)}` : "your profession isn't set yet"}.` : "View level can look but not book anything."}</p> : null}
+        {readOnly ? <div className="lockm" data-testid="former"><Icon name="lock" width={13} /> {drug.state !== "Active" ? "Archived" : "No longer a controlled drug"}{drug.controlledNote ? `: ${String(drug.controlledNote)}` : ""}. Its register stays here, read-only.</div> : null}
+        {readOnly && typeof reg.archivedWithStock === "function" && reg.archivedWithStock(drug.id) ? <div className="form-err" role="alert" data-testid="archived-stock">This controlled drug is archived, but the Store and bags still hold {shelves} {String(drug.unit ?? "")}. Find them and book them through the register: a doctor restores the drug (on its page) first.</div> : null}
         {rows.length === 0 ? <div className="att att-warning" data-testid="not-opened"><Icon name="alertT" width={16} stroke={2} /><span>This drug has no register yet; the Store and bags hold {shelves}. {doctor ? "Open the register at that number, with a witness." : "A doctor opens it."}</span>
           {doctor ? <button type="button" className="btn small" onClick={() => setDlg({ kind: "open" })}>Open the register at {shelves}</button> : null}</div>
           : !readOnly && bal !== shelves ? <div className="form-err" data-testid="mismatch">The register says {bal}, but the Store and bags hold {shelves}. A doctor adds a correction line to match what is really there.</div> : null}
         <div className="tscroll">
           <table className="table ledger" data-testid="ledger">
-            <thead><tr><th>When</th><th>Line</th><th className="n">Qty</th><th className="n">Balance</th><th>By</th><th>Doctor</th><th>Witness</th><th>Reason / case</th>{doctor ? <th></th> : null}</tr></thead>
+            <thead><tr><th>When</th><th>Line</th><th className="n">Qty</th><th className="n">Balance</th><th>Place</th><th>Lot</th><th>Expiry</th><th>By</th><th>Doctor</th><th>Witness</th><th>Reason / case</th>{doctor ? <th></th> : null}</tr></thead>
             <tbody>
               {rows.map(r => (
                 <tr key={r.line.id} data-cd={r.line.id} data-status={r.status} className={`st-${r.status} k-${r.line.kind}`}>
-                  <td className="nowrap" data-label="When">{when(r.at)}</td>
+                  <td className="nowrap" data-label="When">{when(r.at)}{late(r) ? <><br /><span className="badge b-warning nodot" data-testid="late">{late(r)}</span></> : null}</td>
                   <td data-label="Line">{KIND[r.line.kind]}
                     {r.status === "pending" ? <><br /><span className="badge b-warning nodot">waiting for doctor</span></> : null}
                     {r.status === "emergency" ? <><br /><span className="badge b-danger nodot">emergency · waiting for doctor</span></> : null}
                     {r.status === "queried" ? <><br /><span className="badge b-warning nodot">emergency · asked about</span></> : null}
-                    {r.status === "refused" ? <><br /><span className="badge b-muted nodot">refused</span></> : null}</td>
+                    {r.status === "refused" ? <><br /><span className="badge b-muted nodot">refused</span></> : null}
+                    {lossIds && lossIds.has(`cdline:${r.line.id}`) ? <><br /><span className="badge b-warning nodot" data-testid="loss-check">made after a right was lost: check</span></> : null}</td>
                   <td className="n" data-label="Qty">{r.line.kind === "correction" ? (r.line.qty > 0 ? "+" : "") + r.line.qty : r.line.qty}</td>
                   <td className="n" data-label="Balance">{r.balance === null ? "—" : r.balance}</td>
-                  <td data-label="By">{name(r.line.createdBy)}</td>
-                  <td data-label="Doctor">{r.doctor ? <>{name(r.doctor)}<br /><span className="muted small">{r.line.kind === "correction" ? "made the correction" : HOW[r.how] ?? ""}</span></> : r.line.kind === "in" || r.line.kind === "moved" ? <span className="muted">not needed</span> : "—"}</td>
-                  <td data-label="Witness">{name(r.line.witness)}</td>
+                  <td data-label="Place" data-testid="cd-place">{r.place ?? place(r.line.lineId)}{r.toPlace ? <> → {r.toPlace}</> : null}</td>
+                  <td data-label="Lot" data-testid="cd-lot">{r.lot || "—"}</td>
+                  <td className="nowrap" data-label="Expiry" data-testid="cd-expiry">{r.expiry ? formatCalendarDate(String(r.expiry).slice(0, 10), dateStyle === "short" ? "short" : "long") : "—"}</td>
+                  <td data-label="By">{nm(r, "by", r.line.createdBy)}</td>
+                  <td data-label="Doctor">{r.doctor ? <>{nm(r, "doctor", r.doctor)}<br /><span className="muted small">{r.line.kind === "correction" ? "made the correction" : r.line.kind === "opening" ? "opened the register" : HOW[r.how] ?? ""}</span></> : r.line.kind === "in" || r.line.kind === "moved" ? <span className="muted">not needed</span> : "—"}</td>
+                  <td data-label="Witness">{nm(r, "witness", r.line.witness)}</td>
                   <td className="reason" data-label="Reason / case">{String(r.line.reason ?? "")}{r.line.ref ? <><br /><span className="muted small">corrects the line of {when(door.get("cdline", r.line.ref)?.createdAt)}</span></> : null}
                     {r.queries.length ? <><br /><span className="muted small">{name(r.queries.at(-1).createdBy)} asked: “{r.queries.at(-1).note}”</span></> : null}</td>
                   {doctor ? <td>{r.counts && r.line.kind !== "moved" && r.line.kind !== "correction" ? <button type="button" className="btn small" onClick={() => setDlg({ kind: "correct", row: r })}>Correct</button> : null}</td> : null}
+                </tr>
+              ))}
+              {struck.map(x => (
+                <tr key={"x-" + x.messageId} className="st-struck" data-struck={x.messageId} data-testid="struck-line">
+                  <td className="nowrap" data-label="When"><s>{when(x.at)}</s></td>
+                  <td data-label="Line"><s>{x.what === "decision" ? (x.decision === "approve" ? "Approval" : x.decision === "refuse" ? "Refusal" : "Doctor's answer") : x.what === "stock" ? "Stock change" : KIND[x.kind] ?? "Line"}</s><br /><span className="badge b-danger nodot">{x.setAside ? "set aside" : "not counted"}</span></td>
+                  <td className="n" data-label="Qty"><s>{Number.isFinite(x.qty) ? x.qty : "—"}</s></td>
+                  <td className="n" data-label="Balance">—</td>
+                  <td data-label="Place">—</td><td data-label="Lot">—</td><td data-label="Expiry">—</td>
+                  <td data-label="By"><s>{x.byName}</s></td>
+                  <td data-label="Doctor">—</td><td data-label="Witness">—</td>
+                  <td className="reason" data-label="Reason / case">{x.reason ? <><s>{x.reason}</s><br /></> : null}<span className="small">Not counted: {x.why}</span></td>
+                  {doctor ? <td></td> : null}
                 </tr>
               ))}
             </tbody>
@@ -131,45 +182,95 @@ export default function Register({ door, me, reg, tick, timeZone, dateStyle, toa
       {dlg?.kind === "move" ? <Move door={door} me={me} reg={reg} drug={drug} close={close} done={done} /> : null}
       {dlg?.kind === "correct" ? <Correct door={door} me={me} reg={reg} row={dlg.row} when={when} close={close} done={done} /> : null}
       {dlg?.kind === "ask" ? <Ask me={me} reg={reg} row={dlg.row} name={name} close={close} done={done} /> : null}
+      {dlg?.kind === "decide" ? <Decide door={door} me={me} reg={reg} row={dlg.row} decision={dlg.decision} name={name} close={close} done={done} /> : null}
       {dlg?.kind === "revoke" ? <Revoke me={me} reg={reg} person={dlg.person} close={close} done={done} /> : null}
       {dlg?.kind === "open" ? <OpenRegister door={door} me={me} reg={reg} drug={drug} close={close} done={done} /> : null}
       {dlg?.kind === "pin" ? <SetPin me={me} reg={reg} close={close} done={done} /> : null}
+      {dlg?.kind === "reset-pin" ? <ResetPin me={me} reg={reg} person={dlg.person} close={close} done={done} /> : null}
     </div>
   );
 }
 
 // ---- import rows waiting for the Head Doctor (F13.6) ----
+// B215: an ordinary item named like a controlled drug (made on a computer that hadn't seen the marking, or loaded before it):
+// its stock is frozen until the Head Doctor says whether it is that drug or another strength of it (controlled too, each with its own
+// register: B343/B344, hostile round 8) or a different drug
+function SameDrugWaits({ door, me, reg, twins, toast }) {
+  const head = reg.isHead(me.id);
+  const [pin, setPin] = useState("");
+  const [witness, setWitness] = useState("");
+  const people = door.records("person").filter(p => p.state === "Active" && p.id !== me.id && witnessProblem(p) === null).sort((a, b) => String(a.name).localeCompare(String(b.name)));   // B180
+  const [why, setWhy] = useState("");
+  const can = typeof reg.decideSameDrug === "function";
+  const decide = async (x, answer) => {
+    setWhy("");
+    if (needsMyPin(me) && !pin) return;   // B311: never sent with an empty PIN (it would count as a wrong one)
+    try { await reg.decideSameDrug(me, x.item.id, x.drug.id, answer, pin, answer !== "different" ? witness : undefined); setPin(""); setWitness(""); toast(sameDrugDone(answer, String(x.item.name), String(x.drug.name)), "success"); }
+    catch (e) { setWhy(String(e.message || e)); }
+  };
+  return (
+    <section className="panel waitpanel" data-testid="same-drug">
+      <div className="panel-head"><div><h2>Same name as a controlled drug: waiting for the Head Doctor ({twins.length})</h2>
+        <p className="muted">{head ? "Decide each one. Until then its stock can't change anywhere." : "Only the Head Doctor decides these. Until then their stock can't change."}</p></div>
+        {head && can ? <div style={{ minWidth: 200 }}><MyPin me={me} reg={reg} value={pin} onChange={setPin} /></div> : null}</div>
+      <ul className="reqs">
+        {twins.map(x => (
+          <li key={x.item.id} data-same={x.item.id}>
+            <div><b>{String(x.item.name)}</b> has {x.how === "near" ? "a name close to" : "the same name as"} the controlled drug <b>{String(x.drug.name)}</b>.</div>
+            {head && can ? <div className="acts">
+              <select aria-label={`Witness for ${String(x.item.name)}`} value={witness} onChange={e => setWitness(e.target.value)}><option value="">Witness (for a controlled drug)…</option>{people.map(p => <option key={p.id} value={p.id}>{String(p.name)}</option>)}</select>
+              {/* B343/B344: "another strength" only for a close name (the store refuses it for the same name) */}
+              {SAME_DRUG_ANSWERS.filter(a => a.value !== "strength" || x.how === "near").map(a => <button type="button" key={a.value} className={`btn small${a.value === "controlled" ? " primary" : ""}`} disabled={needsMyPin(me) && !pin} onClick={() => decide(x, a.value)}>{a.label}</button>)}
+            </div> : null}
+          </li>
+        ))}
+      </ul>
+      {why ? <div className="form-err" role="alert" data-testid="refusal">{why}</div> : null}
+    </section>
+  );
+}
+
 function ImportWaits({ door, me, reg, waits, name, when, toast }) {
   const head = reg.isHead(me.id);
   const [open, setOpen] = useState(null);
   const [witness, setWitness] = useState("");
+  const [pin, setPin] = useState("");                // B125: the Head Doctor's own PIN, for either decision
   const [why, setWhy] = useState("");
-  const place = (id) => String(door.get("location", String(id))?.name ?? "?");
-  const people = door.records("person").filter(p => p.state === "Active" && p.id !== me.id).sort((a, b) => String(a.name).localeCompare(String(b.name)));
+  const place = (id) => String(door.get("location", String(id))?.name ?? "no place");   // B316
+  const people = door.records("person").filter(p => p.state === "Active" && p.id !== me.id && witnessProblem(p) === null).sort((a, b) => String(a.name).localeCompare(String(b.name)));   // B180
+  // B134 (Q52 = A): the list's number is what was counted on the shelf; show it next to what the register has there now
+  const norm = (s) => String(s ?? "").toLowerCase().replace(/\s+/g, " ").replace(/[^a-z0-9 ]/g, "").trim();
+  const itemOf = (w) => (w.itemId ? door.get("item", String(w.itemId)) : null) ?? door.records("item").find(i => i.state === "Active" && norm(i.name) === norm(w.item));
+  const nowThere = (w) => { const it = itemOf(w); if (!it || it.controlled !== true) return null; return door.records("line").filter(l => l.state === "Active" && l.itemId === it.id && String(l.locationId) === String(w.locationId)).reduce((s, l) => s + Number(l.qty || 0), 0); };
   const decide = async (w, controlled) => {
     setWhy("");
-    try { await reg.confirmImport(me, w.id, controlled, witness); setOpen(null); setWitness(""); toast(controlled ? `${String(w.item)}: in the register now.` : `${String(w.item)} loaded as ordinary stock.`, "success"); }
+    if (needsMyPin(me) && !pin) return;   // B311
+    try { await reg.confirmImport(me, w.id, controlled, witness, pin); setOpen(null); setWitness(""); setPin(""); toast(controlled ? `${String(w.item)}: in the register now.` : `${String(w.item)} loaded as ordinary stock.`, "success"); }
     catch (e) { setWhy(String(e.message || e)); }
   };
   return (
     <section className="panel waitpanel" data-testid="import-waits">
       <div className="panel-head"><div><h2>From an import: waiting for the Head Doctor ({waits.length})</h2>
-        <p className="muted">{head ? "Decide each one: a controlled drug comes in through the register with a witness; otherwise it loads as ordinary stock." : "Only the Head Doctor decides these. Nothing has been loaded for them yet."}</p></div></div>
+        <p className="muted">{head ? "Decide each one: a controlled drug comes in through the register with a witness; otherwise it loads as ordinary stock." : "Only the Head Doctor decides these. Nothing has been loaded for them yet."}</p></div>
+        {head ? <div style={{ minWidth: 200 }}><MyPin me={me} reg={reg} value={pin} onChange={setPin} /></div> : null}</div>
       <ul className="reqs">
         {waits.map(w => (
           <li key={w.id} data-wait={w.id}>
             <div><b>{String(w.item)}</b> · {Number(w.qty)}{w.unit ? ` ${String(w.unit)}` : ""} into {place(w.locationId)}{w.lot ? ` · lot ${String(w.lot)}` : ""}{w.expiry ? ` · exp ${String(w.expiry)}` : ""}</div>
+            {(() => { const n = Number(w.qty) || 0, had = nowThere(w); return <div className="small" data-testid="import-count">Counted on the shelf in {place(w.locationId)} (the list's number): <b>{n}</b>{had === null ? " · no register for it there yet" : <> · the register has <b>{had}</b> there now · difference <b>{n - had > 0 ? "+" : ""}{n - had}</b></>}</div>; })()}
+            {w.near ? <div className="tocheck" data-testid="import-near"><span className="badge b-warning nodot">check</span> {String(w.near)}</div> : null}
+            {w.toCheck ? <div className="tocheck" data-testid="import-to-check"><span className="badge b-warning nodot">to check</span> {String(w.toCheck)}</div> : null}
             <div className="muted small">{String(w.file)} · {String(w.sheet)}, row {String(w.row)} · {w.why === "controlled" ? "already a controlled drug" : `marked as a controlled drug by ${name(w.createdBy)}`} · {when(w.createdAt)}</div>
             {head ? (open === w.id ? (
               <div className="acts">
                 <select aria-label={`Witness for ${String(w.item)}`} value={witness} onChange={e => setWitness(e.target.value)}><option value="">Pick who saw it…</option>{people.map(p => <option key={p.id} value={p.id}>{String(p.name)}</option>)}</select>
-                <button type="button" className="btn small primary" onClick={() => decide(w, true)}>Confirm as controlled drug</button>
+                <button type="button" className="btn small primary" disabled={needsMyPin(me) && !pin} onClick={() => decide(w, true)}>Confirm as controlled drug</button>
                 <button type="button" className="btn small" onClick={() => { setOpen(null); setWhy(""); }}>Cancel</button>
               </div>
             ) : (
               <div className="acts">
                 <button type="button" className="btn small primary" onClick={() => { setOpen(w.id); setWhy(""); }}>Controlled drug…</button>
-                {w.why === "controlled" ? null : <button type="button" className="btn small" onClick={() => decide(w, false)}>Not a controlled drug</button>}
+                {w.why === "controlled" ? null : <button type="button" className="btn small" disabled={needsMyPin(me) && !pin} onClick={() => decide(w, false)}>Not a controlled drug</button>}
               </div>
             )) : null}
             {why && (open === w.id || !open) ? <div className="form-err" role="alert" data-testid="refusal">{why}</div> : null}
@@ -190,7 +291,11 @@ function Doctors({ door, me, reg, name, when, setDlg, toast }) {
   const people = door.records("person").filter(p => isDoctorByProfession(p) && !mayApprove(p) && (first || p.id !== me.id)).sort((a, b) => String(a.name).localeCompare(String(b.name)));
   const [pick, setPick] = useState("");
   const [why, setWhy] = useState("");
-  const grant = async () => { setWhy(""); try { await reg.grant(me, pick); toast(`${name(pick)} may now approve controlled drugs. Logged, and every doctor sees it here.`, "success"); setPick(""); } catch (e) { setWhy(e.message); } };
+  // B347: the store says whether the only doctor stays Head Doctor, or whether nobody is Head now
+  const grant = async () => { setWhy(""); try { const r = (await reg.grant(me, pick)) || {};
+    if (r.headEnds) toast(`${name(pick)} may now approve controlled drugs. Nobody is Head Doctor now: Management ticks one in Settings › People and access.`, "danger");
+    else toast(`${name(pick)} may now approve controlled drugs.${r.staysHead ? ` ${r.staysHead} stays Head Doctor.` : ""} Logged, and every doctor sees it here.`, "success");
+    setPick(""); } catch (e) { setWhy(e.message); } };
   return (
     <section className="panel" data-testid="doctors">
       <div className="panel-head"><div><h2>Who may approve controlled drugs</h2><p className="muted">Only a doctor gives this right, never to themselves. Levels don't count here.</p></div>
@@ -198,7 +303,8 @@ function Doctors({ door, me, reg, name, when, setDlg, toast }) {
       {first ? <div className="att att-warning" data-testid="no-doctor"><Icon name="alertT" width={16} stroke={2} /><span>Nobody can approve controlled drugs yet. {canGrant ? "Set the first doctor now: this is done once." : "Management sets the first doctor, once."}</span></div> : null}
       <ul className="entries">
         {docs.map(p => (
-          <li key={p.id} data-doctor={p.id}><span className="en"><b>{String(p.name)}</b>{reg.isHead(p.id) ? <span className="badge b-accent nodot" data-testid="head-badge">Head Doctor</span> : null}<small>{String(p.job ?? "")}{p.medicalCode ? ` · code ${String(p.medicalCode)}` : ""}{p.id === me.id ? " · you" : ""}</small></span>
+          <li key={p.id} data-doctor={p.id}><span className="en"><b>{String(p.name)}</b>{reg.isHead(p.id) ? <span className="badge b-accent nodot" data-testid="head-badge">Head Doctor</span> : null}<small>{String(p.job ?? "")}{p.medicalCode && visibleFields(me, p).has("medicalCode") ? ` · code ${String(p.medicalCode)}` : ""}{p.id === me.id ? " · you" : ""}</small></span>
+            {p.id !== me.id && (doctor || (docs.length === 1 && can(me.level, "changeLevels"))) ? <button type="button" className="btn small" onClick={() => setDlg({ kind: "reset-pin", person: p })}>Reset PIN</button> : null}
             {doctor ? <button type="button" className="iconbtn danger" aria-label={`Remove ${String(p.name)}'s right to approve`} title="Remove the right" onClick={() => setDlg({ kind: "revoke", person: p })}>✕</button> : null}</li>
         ))}
       </ul>
@@ -209,7 +315,7 @@ function Doctors({ door, me, reg, name, when, setDlg, toast }) {
             {people.map(p => <option key={p.id} value={p.id}>{String(p.name)} · {String(p.job ?? "")}</option>)}
           </select>
           <button type="button" className="btn small" disabled={!pick} onClick={grant}>{first ? "Set as first doctor" : "Give the right"}</button>
-          {!first ? <span className="muted small">You're not in this list: nobody can give the right to themselves.</span> : null}
+          {!first ? <span className="muted small">Your own name isn't in the drop-down: nobody can give the right to themselves.</span> : null}
         </div>
       ) : !first ? <p className="lockm" data-testid="doctors-lock"><Icon name="lock" width={13} /> Only a doctor can change this list.{can(me.level, "changeLevels") ? " Manage level doesn't change that." : ""}</p> : null}
       {why ? <div className="form-err" role="alert" data-testid="refusal">{why}</div> : null}
@@ -231,7 +337,7 @@ function useRun(close) {
 const Err = ({ why, what = "Nothing was booked." }) => why ? <div className="form-err" role="alert" data-testid="refusal">{why} {what}</div> : null;
 
 function WitnessSelect({ door, me, value, onChange, not }) {
-  const people = door.records("person").filter(p => p.state === "Active" && p.id !== me.id && p.id !== not).sort((a, b) => String(a.name).localeCompare(String(b.name)));
+  const people = door.records("person").filter(p => p.state === "Active" && p.id !== me.id && p.id !== not && witnessProblem(p) === null).sort((a, b) => String(a.name).localeCompare(String(b.name)));
   return <select aria-label="Witness" value={value} onChange={e => onChange(e.target.value)}><option value="">Pick who saw it…</option>{people.map(p => <option key={p.id} value={p.id}>{String(p.name)}</option>)}</select>;
 }
 function PlaceSelect({ door, reg, drug, value, onChange, label = "From where" }) {
@@ -243,14 +349,16 @@ function TakeOut({ door, me, reg, drug, close, done }) {
   const doctor = reg.isDoctor(me.id);
   const docs = reg.doctors().filter(p => p.id !== me.id);
   const [mode, setMode] = useState(doctor ? "self" : "pin");
-  const [v, setV] = useState({ lineId: reg.placesOf(drug.id)[0]?.id ?? "", qty: "1", witness: "", reason: "", doctor: docs[0]?.id ?? "", pin: "" });
+  const [v, setV] = useState({ lineId: reg.placesOf(drug.id)[0]?.id ?? "", qty: "1", witness: "", reason: "", doctor: docs[0]?.id ?? "", pin: "", myPin: "" });
   const set = (k) => (x) => setV(s => ({ ...s, [k]: x?.target ? x.target.value : x }));
   const [why, run] = useRun();
-  const go = () => run(() => reg.takeOut(me, { itemId: drug.id, lineId: v.lineId, qty: v.qty, witness: v.witness, reason: v.reason, how: mode, doctor: v.doctor, pin: v.pin }),
+  const go = () => run(() => reg.takeOut(me, { itemId: drug.id, lineId: v.lineId, qty: v.qty, witness: v.witness, reason: v.reason, how: mode, doctor: v.doctor, pin: v.pin, myPin: v.myPin }),
     () => done(mode === "request" ? `Sent to ${String(door.get("person", v.doctor)?.name)}. Nothing comes off the balance until it's approved.` : mode === "emergency" ? "Booked as an emergency. Flagged red until a doctor approves." : `Booked. Balance now ${reg.balance(drug.id)}.`));
+  // B311: a PIN field left empty is never sent (it would count as a wrong PIN): the button waits for it
+  const pinGap = (doctor && needsMyPin(me) && !v.myPin) || (!doctor && mode === "pin" && !v.pin);
   const label = doctor ? "Take out" : mode === "request" ? "Send for approval" : mode === "emergency" ? "Book as emergency" : "Take out";
   return (
-    <Dialog title={`Take out: ${String(drug.name)}`} onClose={close} testid="take-out" footer={<><button type="button" className="btn" onClick={close}>Cancel</button><button type="button" className={`btn primary${mode === "emergency" ? " danger-fill" : ""}`} onClick={go}>{label}</button></>}>
+    <Dialog title={`Take out: ${String(drug.name)}`} onClose={close} testid="take-out" footer={<><button type="button" className="btn" onClick={close}>Cancel</button><button type="button" className={`btn primary${mode === "emergency" ? " danger-fill" : ""}`} disabled={pinGap} onClick={go}>{label}</button></>}>
       <p className="muted">Balance <b>{reg.balance(drug.id)}</b> {String(drug.unit ?? "")}</p>
       <div className="form-grid">
         <label className="field"><span>From where</span><PlaceSelect door={door} reg={reg} drug={drug} value={v.lineId} onChange={set("lineId")} /></label>
@@ -258,7 +366,8 @@ function TakeOut({ door, me, reg, drug, close, done }) {
         <label className="field"><span>Witness (was there)</span><WitnessSelect door={door} me={me} value={v.witness} onChange={set("witness")} not={mode === "pin" || mode === "request" ? v.doctor : null} /></label>
         <label className="field"><span>Reason / case</span><input aria-label="Reason / case" placeholder="e.g. pain relief · EDP case number" value={v.reason} onChange={set("reason")} /></label>
       </div>
-      {doctor ? <div className="att att-ok"><Icon name="check" width={15} stroke={2} /><span>You're a doctor: you take it out yourself. A witness still signs.</span></div> : (
+      {doctor ? <><div className="att att-ok"><Icon name="check" width={15} stroke={2} /><span>You're a doctor: you take it out yourself. A witness still signs.</span></div>
+        <MyPin me={me} reg={reg} value={v.myPin} onChange={set("myPin")} /></> : (
         <div className="cdmode">
           <span className="k">Doctor's approval</span>
           <div className="seg" role="group" aria-label="Doctor's approval">
@@ -279,11 +388,11 @@ function TakeOut({ door, me, reg, drug, close, done }) {
 
 function Receive({ door, me, reg, drug, close, done }) {
   const places = door.records("location").filter(l => l.state === "Active").sort((a, b) => (a.kind === "store" ? 0 : 1) - (b.kind === "store" ? 0 : 1) || String(a.name).localeCompare(String(b.name)));
-  const [v, setV] = useState({ locationId: places[0]?.id ?? "", qty: "1", witness: "", reason: "", lot: "", expiry: "" });
+  const [v, setV] = useState({ locationId: places[0]?.id ?? "", qty: "1", witness: "", reason: "", lot: "", expiry: "", myPin: "" });
   const set = (k) => (x) => setV(s => ({ ...s, [k]: x?.target ? x.target.value : x }));
   const [why, run] = useRun();
   return (
-    <Dialog title={`Receive: ${String(drug.name)}`} onClose={close} testid="receive" footer={<><button type="button" className="btn" onClick={close}>Cancel</button><button type="button" className="btn primary" onClick={() => run(() => reg.receive(me, { itemId: drug.id, ...v }), () => done(`Received. Balance now ${reg.balance(drug.id)}.`))}>Receive</button></>}>
+    <Dialog title={`Receive: ${String(drug.name)}`} onClose={close} testid="receive" footer={<><button type="button" className="btn" onClick={close}>Cancel</button><button type="button" className="btn primary" disabled={needsMyPin(me) && !v.myPin} onClick={() => run(() => reg.receive(me, { itemId: drug.id, ...v }), () => done(`Received. Balance now ${reg.balance(drug.id)}.`))}>Receive</button></>}>
       <div className="form-grid">
         <label className="field"><span>Into</span><select aria-label="Into" value={v.locationId} onChange={set("locationId")}>{places.map(p => <option key={p.id} value={p.id}>{String(p.name)}</option>)}</select></label>
         <label className="field"><span>How many</span><input aria-label="How many" inputMode="numeric" value={v.qty} onChange={set("qty")} /></label>
@@ -291,6 +400,7 @@ function Receive({ door, me, reg, drug, close, done }) {
         <label className="field"><span>Expiry</span><input aria-label="Expiry" type="date" value={v.expiry} onChange={set("expiry")} /></label>
         <label className="field"><span>Witness</span><WitnessSelect door={door} me={me} value={v.witness} onChange={set("witness")} /></label>
         <label className="field"><span>From where</span><input aria-label="From where" placeholder="e.g. delivery, invoice number" value={v.reason} onChange={set("reason")} /></label>
+        <MyPin me={me} reg={reg} value={v.myPin} onChange={set("myPin")} />
       </div>
       <p className="muted small">Receiving needs a witness, no doctor. It joins the line with the same lot and expiry in that place, or starts a new one.</p>
       <Err why={why} />
@@ -300,19 +410,20 @@ function Receive({ door, me, reg, drug, close, done }) {
 
 function Move({ door, me, reg, drug, close, done }) {
   const places = door.records("location").filter(l => l.state === "Active");
-  const [v, setV] = useState({ lineId: reg.placesOf(drug.id)[0]?.id ?? "", toLocationId: "", qty: "1", witness: "" });
+  const [v, setV] = useState({ lineId: reg.placesOf(drug.id)[0]?.id ?? "", toLocationId: "", qty: "1", witness: "", myPin: "" });
   const set = (k) => (x) => setV(s => ({ ...s, [k]: x?.target ? x.target.value : x }));
   const fromPlace = door.get("line", v.lineId)?.locationId;
   const targets = places.filter(p => p.id !== fromPlace);
   const to = v.toLocationId && targets.some(p => p.id === v.toLocationId) ? v.toLocationId : targets[0]?.id ?? "";
   const [why, run] = useRun();
   return (
-    <Dialog title={`Move: ${String(drug.name)}`} onClose={close} testid="cd-move" footer={<><button type="button" className="btn" onClick={close}>Cancel</button><button type="button" className="btn primary" onClick={() => run(() => reg.move(me, { itemId: drug.id, ...v, toLocationId: to }), () => done(`Moved. The balance stays ${reg.balance(drug.id)}.`))}>Move</button></>}>
+    <Dialog title={`Move: ${String(drug.name)}`} onClose={close} testid="cd-move" footer={<><button type="button" className="btn" onClick={close}>Cancel</button><button type="button" className="btn primary" disabled={needsMyPin(me) && !v.myPin} onClick={() => run(() => reg.move(me, { itemId: drug.id, ...v, toLocationId: to }), () => done(`Moved. The balance stays ${reg.balance(drug.id)}.`))}>Move</button></>}>
       <div className="form-grid">
         <label className="field"><span>From where</span><PlaceSelect door={door} reg={reg} drug={drug} value={v.lineId} onChange={set("lineId")} /></label>
         <label className="field"><span>Move to</span><select aria-label="Move to" value={to} onChange={set("toLocationId")}>{targets.map(p => <option key={p.id} value={p.id}>{String(p.name)}</option>)}</select></label>
         <label className="field"><span>How many</span><input aria-label="How many" inputMode="numeric" value={v.qty} onChange={set("qty")} /></label>
         <label className="field"><span>Witness</span><WitnessSelect door={door} me={me} value={v.witness} onChange={set("witness")} /></label>
+        <MyPin me={me} reg={reg} value={v.myPin} onChange={set("myPin")} />
       </div>
       <p className="muted small">A move is a register line with a witness, no doctor. The balance doesn't change. (Q25)</p>
       <Err why={why} what="Nothing was moved." />
@@ -321,16 +432,17 @@ function Move({ door, me, reg, drug, close, done }) {
 }
 
 function Correct({ door, me, reg, row, when, close, done }) {
-  const [v, setV] = useState({ change: "", witness: "", reason: "" });
+  const [v, setV] = useState({ change: "", witness: "", reason: "", myPin: "" });
   const set = (k) => (x) => setV(s => ({ ...s, [k]: x?.target ? x.target.value : x }));
   const [why, run] = useRun();
   return (
-    <Dialog title="Correct a line" onClose={close} testid="correct" footer={<><button type="button" className="btn" onClick={close}>Cancel</button><button type="button" className="btn primary" onClick={() => run(() => reg.correct(me, { refId: row.line.id, ...v }), () => done("Correction added. The old line is unchanged."))}>Add correction</button></>}>
+    <Dialog title="Correct a line" onClose={close} testid="correct" footer={<><button type="button" className="btn" onClick={close}>Cancel</button><button type="button" className="btn primary" disabled={needsMyPin(me) && !v.myPin} onClick={() => run(() => reg.correct(me, { refId: row.line.id, ...v }), () => done("Correction added. The old line is unchanged."))}>Add correction</button></>}>
       <p>{KIND[row.line.kind]} {row.line.qty}, {when(row.at)}. The line stays as it is; your correction is added below it.</p>
       <div className="form-grid">
         <label className="field"><span>Change to the balance</span><input aria-label="Change to the balance" placeholder="e.g. 1 or -1" value={v.change} onChange={set("change")} /><small className="hint">+ adds back, − takes off</small></label>
         <label className="field"><span>Witness</span><WitnessSelect door={door} me={me} value={v.witness} onChange={set("witness")} /></label>
         <label className="field wide"><span>What was wrong</span><input aria-label="What was wrong" placeholder="e.g. 1 ampoule broken, not given" value={v.reason} onChange={set("reason")} /></label>
+        <MyPin me={me} reg={reg} value={v.myPin} onChange={set("myPin")} />
       </div>
       <Err why={why} what="Nothing was added." />
     </Dialog>
@@ -339,50 +451,99 @@ function Correct({ door, me, reg, row, when, close, done }) {
 
 function Ask({ me, reg, row, name, close, done }) {
   const [note, setNote] = useState("Please call me about this.");
+  const [pin, setPin] = useState("");
   const [why, run] = useRun();
   return (
-    <Dialog title={`Ask ${name(row.line.createdBy)}`} onClose={close} testid="ask" footer={<><button type="button" className="btn" onClick={close}>Cancel</button><button type="button" className="btn primary" onClick={() => run(() => reg.decide(me, row.line.id, "query", note), () => done(row.status === "emergency" ? "Asked. The emergency shows as “asked about”." : "Asked. It stays waiting."))}>Send</button></>}>
+    <Dialog title={`Ask ${name(row.line.createdBy)}`} onClose={close} testid="ask" footer={<><button type="button" className="btn" onClick={close}>Cancel</button><button type="button" className="btn primary" disabled={needsMyPin(me) && !pin} onClick={() => run(() => reg.decide(me, row.line.id, "query", note, pin), () => done(row.status === "emergency" ? "Asked. The emergency shows as “asked about”." : "Asked. It stays waiting."))}>Send</button></>}>
       <label className="field"><span>Message</span><input aria-label="Message" value={note} onChange={e => setNote(e.target.value)} /></label>
+      <MyPin me={me} reg={reg} value={pin} onChange={setPin} />
       <p className="muted small">{row.status === "emergency" ? "The red flag goes; the line shows that you asked." : "The request stays waiting; nothing comes off the balance."}</p>
       <Err why={why} what="" />
     </Dialog>
   );
 }
 
+// B260: removing the Head Doctor's right takes the Head Doctor mark with it, so it is a handover: the Head Doctor types their
+// PIN, and the doctor removing it types their own. The Head Doctor removing their own right hands the mark over first.
 function Revoke({ me, reg, person, close, done }) {
   const [why, run] = useRun();
+  const [myPin, setMyPin] = useState("");
+  const [headPin, setHeadPin] = useState("");
   const self = person.id === me.id;
+  const head = reg.isHead(person.id) || person.headDoctor === true;
+  if (head && self && reg.doctors().length > 1) return (   // (the only doctor: the store says why not, below)
+    <Dialog title="Remove your right?" onClose={close} testid="revoke" footer={<button type="button" className="btn" onClick={close}>Close</button>}>
+      <p data-testid="revoke-handover">You are the Head Doctor. Hand the Head Doctor mark over first: Management names the next Head Doctor in Settings › People and access, and you type your PIN there. Then you can remove your right here.</p>
+    </Dialog>
+  );
   return (
-    <Dialog title="Remove the right?" onClose={close} testid="revoke" footer={<><button type="button" className="btn" onClick={close}>Cancel</button><button type="button" className="btn primary danger-fill" onClick={() => run(() => reg.revoke(me, person.id), () => done(`${String(person.name)} can no longer approve controlled drugs.`))}>Remove</button></>}>
+    <Dialog title="Remove the right?" onClose={close} testid="revoke" footer={<><button type="button" className="btn" onClick={close}>Cancel</button><button type="button" className="btn primary danger-fill" disabled={head && !self && (!headPin || (needsMyPin(me) && !myPin))} onClick={() => run(() => reg.revoke(me, person.id, myPin, head ? headPin : undefined), () => done(`${String(person.name)} can no longer approve controlled drugs.`))}>Remove</button></>}>
       <p>{self ? "You" : String(person.name)} will no longer be able to approve controlled drugs. Lines already in the register stay as they are.</p>
+      {head ? <>
+        <div className="att att-warning" data-testid="revoke-head"><span>{String(person.name)} is the Head Doctor. Removing the right also takes the Head Doctor mark, so {String(person.name)} has to agree: they type their PIN here, and you type yours.</span></div>
+        <label className="field"><span>{String(person.name)}'s PIN (Head Doctor)</span><input aria-label="Head Doctor's PIN" type="password" inputMode="numeric" autoComplete="off" value={headPin} onChange={e => setHeadPin(e.target.value)} /></label>
+        <MyPin me={me} reg={reg} value={myPin} onChange={setMyPin} />
+      </> : null}
       <p className="muted small">Logged, and every doctor sees it in this list's changes.</p>
-      <Err why={why} what="" />
+      <Err why={why} what="Nothing was changed." />
     </Dialog>
   );
 }
 
 function OpenRegister({ door, me, reg, drug, close, done }) {
   const [w, setW] = useState("");
+  const [pin, setPin] = useState("");
   const [why, run] = useRun();
   return (
-    <Dialog title={`Open the register: ${String(drug.name)}`} onClose={close} testid="open-register" footer={<><button type="button" className="btn" onClick={close}>Cancel</button><button type="button" className="btn primary" onClick={() => run(() => reg.openRegister(me, drug.id, w), () => done("Register opened."))}>Open at {reg.onShelves(drug.id)}</button></>}>
+    <Dialog title={`Open the register: ${String(drug.name)}`} onClose={close} testid="open-register" footer={<><button type="button" className="btn" onClick={close}>Cancel</button><button type="button" className="btn primary" disabled={needsMyPin(me) && !pin} onClick={() => run(() => reg.openRegister(me, drug.id, w, pin), () => done("Register opened."))}>Open at {reg.onShelves(drug.id)}</button></>}>
       <p>The first line will be an opening balance of <b>{reg.onShelves(drug.id)}</b>: what the Store and bags hold now. Count them first, with a witness.</p>
       <label className="field"><span>Witness</span><WitnessSelect door={door} me={me} value={w} onChange={setW} /></label>
+      <MyPin me={me} reg={reg} value={pin} onChange={setPin} />
       <Err why={why} />
     </Dialog>
   );
 }
 
 function SetPin({ me, reg, close, done }) {
-  const [v, setV] = useState({ pin: "", repeat: "" });
+  const [v, setV] = useState({ pin: "", repeat: "", old: "" });
+  const has = reg.hasPin(me.id) === "own";             // B125: changing a PIN asks the old one
   const [why, run] = useRun();
   return (
-    <Dialog title="My PIN for approving in the room" onClose={close} testid="set-pin" footer={<><button type="button" className="btn" onClick={close}>Cancel</button><button type="button" className="btn primary" onClick={() => run(() => reg.setPin(me, v.pin, v.repeat), () => done("PIN saved on this computer."))}>Save PIN</button></>}>
+    <Dialog title="My PIN for approving in the room" onClose={close} testid="set-pin" footer={<><button type="button" className="btn" onClick={close}>Cancel</button><button type="button" className="btn primary" disabled={(has && !v.old) || !v.pin || !v.repeat} onClick={() => run(() => reg.setPin(me, v.pin, v.repeat, has ? v.old : undefined), () => done("PIN saved on this computer."))}>Save PIN</button></>}>
+      {typeof reg.pinTooShort === "function" && reg.pinTooShort(me.id) ? <div className="att att-warning" data-testid="pin-short-note"><span>Your PIN is shorter than 6 digits. Choose a new one of 6 to 8 digits.</span></div> : null}
       <div className="form-grid">
-        <label className="field"><span>PIN (4–8 digits)</span><input aria-label="PIN" type="password" inputMode="numeric" autoComplete="new-password" value={v.pin} onChange={e => setV(s => ({ ...s, pin: e.target.value }))} /></label>
+        {has ? <label className="field wide"><span>Your PIN now</span><input aria-label="Old PIN" type="password" inputMode="numeric" autoComplete="current-password" value={v.old} onChange={e => setV(s => ({ ...s, old: e.target.value }))} /><small className="hint">Forgot it? Another doctor resets it (Management, if you're the only doctor).</small></label> : null}
+        <label className="field"><span>{has ? "New PIN (6–8 digits)" : "PIN (6–8 digits)"}</span><input aria-label="PIN" type="password" inputMode="numeric" autoComplete="new-password" value={v.pin} onChange={e => setV(s => ({ ...s, pin: e.target.value }))} /></label>
         <label className="field"><span>PIN again</span><input aria-label="PIN again" type="password" inputMode="numeric" autoComplete="new-password" value={v.repeat} onChange={e => setV(s => ({ ...s, repeat: e.target.value }))} /></label>
       </div>
-      <p className="muted small">Kept on this computer only, like your password, never sent anywhere. You type it on a nurse's screen when you approve in the room.</p>
+      <p className="muted small">Kept on this computer only, like your password, never sent anywhere. You type it for every controlled-drug action, and on a nurse's screen when you approve in the room.</p>
+      <Err why={why} what="" />
+    </Dialog>
+  );
+}
+
+// B125: approving or refusing asks for the doctor's own PIN, in a box
+function Decide({ door, me, reg, row, decision, name, close, done }) {
+  const [pin, setPin] = useState("");
+  const [why, run] = useRun();
+  const it = door.get("item", row.line.itemId);
+  const approve = decision === "approve";
+  const ok = approve ? (row.status === "emergency" ? "Approved afterwards. The red flag is gone." : "Approved. Booked.") : "Refused. Nothing comes off the balance.";
+  return (
+    <Dialog title={approve ? "Approve?" : "Refuse?"} onClose={close} testid="decide" footer={<><button type="button" className="btn" onClick={close}>Cancel</button><button type="button" className={`btn ${approve ? "ok-fill" : "danger-fill"}`} disabled={needsMyPin(me) && !pin} onClick={() => run(() => reg.decide(me, row.line.id, decision, "", pin), () => done(ok))}>{approve ? "Approve" : "Refuse"}</button></>}>
+      <p>{name(row.line.createdBy)}: {row.line.qty} × {String(it?.name)} · {String(row.line.reason ?? "")}</p>
+      <MyPin me={me} reg={reg} value={pin} onChange={setPin} />
+      <Err why={why} what="" />
+    </Dialog>
+  );
+}
+
+// B125: a forgotten PIN is reset on this computer by another doctor (Management, if she is the only doctor); she sets a new one
+function ResetPin({ me, reg, person, close, done }) {
+  const [why, run] = useRun();
+  return (
+    <Dialog title={`Reset ${String(person.name)}'s PIN?`} onClose={close} testid="reset-pin" footer={<><button type="button" className="btn" onClick={close}>Cancel</button><button type="button" className="btn primary danger-fill" onClick={() => run(() => reg.resetPin(me, person.id), () => done(`${String(person.name)}'s PIN on this computer was reset. They set a new one.`))}>Reset PIN</button></>}>
+      <p>The PIN on this computer stops working at once. Until a new one is set, nothing can be done with it in the register here, and a red notice shows at the next sign-in. Logged (never the PIN).</p>
       <Err why={why} what="" />
     </Dialog>
   );

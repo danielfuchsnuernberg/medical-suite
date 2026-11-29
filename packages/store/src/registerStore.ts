@@ -4,21 +4,34 @@
 //
 // Rights (F2.8, F12.2, Q16): the doctors' list (person.cdRight) decides, never the level. Manage level gives nothing here,
 // except setting the very first doctor once, while there is none (F12.6: "set once at setup").
-import { can, nextNumber, ledger, balanceOf, waiting, checkWitness, pinProblem, wholeNumber, matchingLine, expiryProblem, makeCredential, verifyPassword, newRecordId,
-  mayApprove, isDoctorByProfession, needsMedicalCode, headDoctors,
-  type CdLine, type CdDecision, type LedgerRow, type Credential, type StoredRecord } from "@md/core";
+import { can, nextNumber, ledger, balanceOf, waiting, checkWitness, witnessProblem, MIN_PIN, pinProblem, wholeNumber, matchingLine, expiryProblem, makeCredential, verifyPassword, newRecordId,
+  mayApprove, isDoctorByProfession, needsMedicalCode, headDoctors, needsRehash, nameKey,
+  type CdLine, type CdDecision, type LedgerRow, type Credential, type StoredRecord, type Change, stockRefusal, sameOrNearItemsOf, sameOrNearOpen, activeDrugs, sameDrugKey, sameDrugNote, type SameDrugAnswer, todayIn, formatCalendarDate, formatTimeIn } from "@md/core";
 import { Door } from "./door";
-import { Refused } from "./accounts";
+import { Refused, keeping, pauseLeft, boundPause, secretAfterNote } from "./accounts";
 
 /** DEMO doctors (R11) approve with this PIN until they set their own on this computer, like the DEMO password. */
 export const DEMO_PIN = "1234";
 const pinKey = (id: string) => "pin:" + id;
 const triesKey = (id: string) => "pintries:" + id;
+const shortKey = (id: string) => "pinshort:" + id;
 /** B46: after this many wrong PINs for one doctor, PIN approval for that doctor stops on this computer for a while. */
 export const PIN_TRIES = 5, PIN_LOCK_MS = 15 * 60 * 1000;
-type Msg = { recordType: string; recordId?: string; op: "create" | "delta" | "set" | "archive"; data: Record<string, unknown>; by: string };
+/** B347: set to true once incoming.ts accepts the only doctor marking herself Head Doctor in the save that gives a second doctor
+ *  the right (see the round-8 "people" report); until then only a Manage-level only doctor is marked. */
+const SELF_HEAD_RULE = true;
+type Msg = { recordType: string; recordId?: string; op: "create" | "delta" | "set" | "archive" | "restore"; data: Record<string, unknown>; by: string };
+/** B256: a change that reached this computer more than this long after it was made is "entered late" (the door keeps those). */
+const LATE_MS = 10 * 60 * 1000;
+/** B248 (hostile round 5): what the screen says when a sync changed what a save depends on while a PIN was being checked. */
+export const CHANGED_DURING_PIN = "Something this depends on was changed on another computer while the PIN was being checked. Nothing was saved. Look at it again and try again.";
+/** B259: a register line, decision or controlled-drug stock change the rules refused or that was set aside (shown struck through). */
+export interface RefusedLine { messageId: string; what: "line" | "decision" | "stock"; itemId: string | null; at: number; by: string; byName: string; why: string;
+  kind?: string; how?: string; qty?: number; decision?: string; cdlineId?: string; reason?: string; setAside?: boolean }
 
 export class RegisterStore {
+  /** B270: saves checked against the rules first (see `keeping`). */
+  private get kept() { return keeping(this.door); }
   private queue: Promise<unknown> = Promise.resolve();
   constructor(private door: Door) {}
   private one<T>(fn: () => Promise<T>): Promise<T> { const done = this.door.hold(); const p = this.queue.then(fn, fn).finally(done); this.queue = p.catch(() => undefined); return p; }   // B37: counted from the click
@@ -33,14 +46,79 @@ export class RegisterStore {
   isHead(id: string | null | undefined) { return this.heads().some(p => p.id === id); }
   drugs() { return this.door.records("item").filter(i => i.controlled === true && i.state === "Active").sort((a, b) => String(a.name).localeCompare(String(b.name))); }
   /** No longer controlled, but with a register: shown read-only (F12.15). */
-  formerDrugs() { const ids = new Set(this.lines().map(l => l.itemId)); return this.door.records("item").filter(i => i.controlled !== true && ids.has(i.id)).sort((a, b) => String(a.name).localeCompare(String(b.name))); }
+  /** B252 (hostile round 5): also an archived controlled drug with a register or with stock still on the shelves: read-only,
+   *  never hidden (`archivedWithStock` says when its shelves still hold some). */
+  formerDrugs() {
+    const ids = new Set(this.lines().map(l => l.itemId));
+    return this.door.records("item").filter(i => (i.controlled !== true && ids.has(i.id)) || (i.controlled === true && i.state !== "Active" && (ids.has(i.id) || this.onShelves(i.id) > 0)))
+      .sort((a, b) => String(a.name).localeCompare(String(b.name)));
+  }
+  /** B252: an archived controlled drug whose Store or bags still hold some (an alarm on the screen), or a former one that is archived. */
+  archivedWithStock(itemId: string): boolean { const i = this.door.get("item", itemId); return !!i && i.controlled === true && i.state !== "Active" && this.onShelves(itemId) > 0; }
   private lines() { return this.door.records("cdline") as unknown as CdLine[]; }
   private decisions() { return this.door.records("cddecision") as unknown as CdDecision[]; }
-  ledger(itemId: string): LedgerRow[] { return ledger(this.lines(), this.decisions(), itemId); }
-  balance(itemId: string) { return balanceOf(this.ledger(itemId)); }
+  /** The register of one drug, with names, place, lot and expiry as they were (B255, B257) and late lines marked (B256). */
+  ledger(itemId: string): LedgerRow[] {
+    const made = new Map<string, Change>();   // record -> the change that made it
+    for (const c of this.door.messages()) if ((c.recordType === "cdline" || c.recordType === "cddecision") && c.op === "create") made.set(c.recordType + "|" + c.recordId, c);
+    return ledger(this.lines(), this.decisions(), itemId, {
+      nameOf: id => { const p = this.person(id); return p ? String(p.name ?? "") : undefined; },
+      placeOf: id => { const l = this.door.get("line", id); return l ? { place: String(this.door.get("location", String(l.locationId))?.name ?? ""), lot: String(l.lot ?? ""), expiry: (l.expiry as string) ?? null } : undefined; },
+      arrivedLate: (type, id) => {
+        const c = made.get(type + "|" + id); if (!c) return null;
+        const got = this.door.arrivedAt(c.messageId);
+        return typeof got === "number" && got - c.at > LATE_MS ? got : null;
+      },
+    });
+  }
+  /** B256: the words shown on a late row: "entered late (received 3 December 2026, 14:05)", in base time. */
+  lateNote(row: LedgerRow): string | null {
+    if (row.late === null) return null;
+    const tz = String(this.door.get("settings", "base")?.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone);
+    return `entered late (received ${formatCalendarDate(todayIn(tz, row.late), "long")}, ${formatTimeIn(row.late, tz)})`;
+  }
+  private plainLedger(itemId: string): LedgerRow[] { return ledger(this.lines(), this.decisions(), itemId); }
+  balance(itemId: string) { return balanceOf(this.plainLedger(itemId)); }
+  /**
+   * B259 (hostile round 5): register lines and doctors' decisions that the rules refused or that were set aside, and refused stock
+   * changes of a controlled drug, with the reason, oldest first (for one drug, or all). The register shows them struck through, so
+   * a real event that didn't count still leaves a trace in the register itself.
+   */
+  refusedLines(itemId?: string): RefusedLine[] {
+    const byId = new Map(this.door.messages().map(c => [c.messageId, c] as const));
+    const cd = new Set(this.door.records("item").filter(i => i.controlled === true).map(i => i.id));
+    for (const l of this.lines()) cd.add(l.itemId);
+    const out: RefusedLine[] = [];
+    const add = (c: Change, why: string, setAside = false) => {
+      const d = (c.data ?? {}) as Record<string, unknown>;
+      const base = { messageId: c.messageId, at: c.at, by: c.by, byName: String(this.person(c.by)?.name ?? c.by), why, ...(setAside ? { setAside: true } : {}) };
+      if (c.recordType === "cdline") out.push({ ...base, what: "line", itemId: typeof d.itemId === "string" ? d.itemId : null, kind: String(d.kind ?? ""), how: d.how === undefined ? undefined : String(d.how), qty: Number(d.qty), reason: d.reason === undefined ? undefined : String(d.reason) });
+      else if (c.recordType === "cddecision") {
+        const l = this.door.get("cdline", String(d.cdlineId)) ?? (() => { const m = [...byId.values()].find(x => x.recordType === "cdline" && x.op === "create" && x.recordId === d.cdlineId); return m ? { itemId: m.data.itemId } : undefined; })();
+        out.push({ ...base, what: "decision", itemId: l && typeof l.itemId === "string" ? l.itemId : null, decision: String(d.decision ?? ""), cdlineId: String(d.cdlineId ?? ""), reason: d.note === undefined ? undefined : String(d.note) });
+      } else if (c.recordType === "line" && c.op === "delta") {
+        const line = this.door.get("line", c.recordId), it = line ? String(line.itemId) : null;
+        if (it && cd.has(it)) out.push({ ...base, what: "stock", itemId: it, qty: Number(d.by) });
+      }
+    };
+    for (const r of this.door.refused()) { const c = byId.get(r.messageId); if (c) add(c, r.why); }
+    for (const c of this.door.setAside) add(c, "it arrived damaged and couldn't be used", true);
+    return out.filter(r => itemId === undefined || r.itemId === itemId).sort((a, b) => a.at - b.at);
+  }
   /** What the stock lines of this drug hold now; should equal the register balance. */
   onShelves(itemId: string) { return this.door.records("line").filter(l => l.itemId === itemId && l.state === "Active").reduce((s, l) => s + Number(l.qty), 0); }
   waitingAll(): LedgerRow[] { return this.drugs().flatMap(d => waiting(this.ledger(d.id))); }
+  /** B255: the names of everyone a register line names, as they are now (kept on the line, so a later rename never changes it). */
+  private names(ids: { by: string; witness?: string | null; doctor?: string | null; askedDoctor?: string | null }): Record<string, string> {
+    const out: Record<string, string> = {};
+    for (const [k, id] of Object.entries(ids)) if (id) { const p = this.person(id); if (p) out[k] = String(p.name ?? ""); }
+    return out;
+  }
+  /** B257: where a stock line is (the Store or which bag), its lot and its expiry, as they are now (kept on the register line). */
+  private where(l: StoredRecord | undefined, prefix = ""): Record<string, unknown> {
+    if (!l) return {};
+    return { [prefix ? "toPlace" : "place"]: String(this.door.get("location", String(l.locationId))?.name ?? ""), ...(prefix ? {} : { lot: String(l.lot ?? ""), expiry: (l.expiry as string) ?? null }) };
+  }
   placesOf(itemId: string) { return this.door.records("line").filter(l => l.itemId === itemId && l.state === "Active"); }
   rightsLog() { return this.door.log().filter(e => e.recordType === "person" && e.changes.some(c => c.field === "cdRight")).slice(0, 10); }
 
@@ -53,6 +131,12 @@ export class RegisterStore {
   private worker(actor: StoredRecord): StoredRecord {
     const p = this.person(actor.id);
     if (!p || p.state !== "Active" || !can(p.level, "changeStock")) throw new Refused("View level can look but not change anything.");
+    return p;
+  }
+  /** B95 (Q49 = A): booking controlled drugs (take out, receive, move) needs a doctor or a nurse, like all stock (A9). */
+  private booker(actor: StoredRecord): StoredRecord {
+    const p = this.worker(actor);
+    const why = stockRefusal(p); if (why) throw new Refused(why.replace("change stock", "book controlled drugs"));
     return p;
   }
   private doctor(actor: StoredRecord): StoredRecord {
@@ -77,55 +161,186 @@ export class RegisterStore {
   }
   private witnessOk(witness: string | null | undefined, actor: string, doctor?: string | null) {
     const c = checkWitness(witness, actor, doctor); if (!c.ok) throw new Refused(c.why);
-    const w = this.person(witness); if (!w || w.state !== "Active") throw new Refused("Pick a witness from the people list.");
+    const why = witnessProblem(this.person(witness)); if (why) throw new Refused(why);   // B180 (Q65 = A)
+  }
+  /** B180 (Q65 = A): who can witness for this person: active doctors and nurses at Work or Manage level, never themself. */
+  witnesses(actor: StoredRecord): StoredRecord[] {
+    return this.door.records("person").filter(p => p.id !== actor.id && witnessProblem(p) === null).sort((a, b) => String(a.name).localeCompare(String(b.name)));
   }
   private amount(raw: unknown, max?: number) {
     const q = wholeNumber(raw, max === undefined ? { min: 1 } : { min: 1, max }); if (!q.ok) throw new Refused(q.why);
     return q.n;
   }
   private reason(r: unknown, what = "Give a reason or case.") { const s = String(r ?? "").trim(); if (!s) throw new Refused(what); return s; }
-  private async save(msgs: Msg[]) { await this.door.applyAll(msgs as any); }
+  /** Saves all of it or nothing; B248: if this computer's own rules refused any part of it at once (a change from another computer
+   *  arrived while it was being saved), says so instead of "booked". */
+  private async save(msgs: Msg[]): Promise<Change[]> {
+    const cs = await this.kept.applyAll(msgs as any);
+    const ids = new Set(cs.map(c => c.messageId));
+    const no = this.door.refused().find(r => ids.has(r.messageId) && !/^part of one save/.test(r.why)) ?? this.door.refused().find(r => ids.has(r.messageId));
+    if (no) throw new Refused(`Not saved: a change from another computer arrived at the same moment, and now this isn't allowed (${no.why}). Nothing counts. Look at it again.`);
+    return cs;
+  }
+  /**
+   * B248 (hostile round 5): every save that needs a PIN is worked out twice: before the PIN check and again right after it, inside
+   * this one-at-a-time section, from what this computer holds then (a sync may have landed while the PIN was checked, which takes
+   * a moment). If the second time refuses, or would save anything different, nothing is saved and the screen says why.
+   * `build` reads everything it depends on and returns the save; `id()` gives the same new ids both times.
+   */
+  private async checked(build: (id: () => string) => Msg[], pins: () => Promise<void>): Promise<Change[]> {
+    const ids: string[] = []; let i = 0;
+    const id = () => { if (i >= ids.length) ids.push(newRecordId()); return ids[i++]; };
+    const first = build(id);
+    if (!first.length) return [];   // nothing to do (nothing asked, nothing saved)
+    await pins();
+    i = 0;
+    let again: Msg[];
+    try { again = build(id); }
+    catch (e) { if (e instanceof Refused) throw new Refused(`${e.message} (This was changed on another computer while the PIN was being checked. Nothing was saved.)`); throw e; }
+    if (JSON.stringify(again) !== JSON.stringify(first)) throw new Refused(CHANGED_DURING_PIN);
+    return this.save(again);
+  }
   private line(data: Record<string, unknown>, by: string, id = newRecordId()): Msg { return { recordType: "cdline", recordId: id, op: "create", data, by }; }
   private take(lineId: string, n: number, cdlineId: string, by: string): Msg { return { recordType: "line", recordId: lineId, op: "delta", data: { field: "qty", by: -n, cdline: cdlineId }, by }; }
   private add(lineId: string, n: number, cdlineId: string, by: string): Msg { return { recordType: "line", recordId: lineId, op: "delta", data: { field: "qty", by: n, cdline: cdlineId }, by }; }
 
   // ---- PIN (Q13): a check value on this computer only, never sent anywhere ----
+  /** B184 (Q63 = A): this doctor's own PIN on this computer is shorter than 6 digits (found when it was last used): the screen
+   *  asks her to change it. The DEMO PIN 1234 (DEMO side, no own PIN) never counts. */
+  pinTooShort(personId: string): boolean { return this.hasPin(personId) === "own" && this.door.local(shortKey(personId)) === true; }
   hasPin(personId: string): "own" | "demo" | "none" {
     if (this.door.local<Credential>(pinKey(personId))) return "own";
     return this.person(personId)?.demo === true ? "demo" : "none";
   }
-  async setPin(actor: StoredRecord, pin: string, repeat: string) {
-    this.doctor(actor);
-    const why = pinProblem(pin, repeat); if (why) throw new Refused(why);
-    await this.door.setLocal(pinKey(actor.id), await makeCredential(pin, { mustChange: false, setBy: actor.id, at: this.door.now() }));
+  /** B125 (Q53 = A): a doctor sets their own PIN; changing one they have needs the old PIN (wrong ones count towards the pause). */
+  setPin(actor: StoredRecord, pin: string, repeat: string, old?: string) {
+    return this.one(async () => {
+      const me = this.doctor(actor);
+      const why = pinProblem(pin, repeat); if (why) throw new Refused(why);
+      if (this.hasPin(me.id) === "own") {
+        if (!old) throw new Refused("Type your old PIN first. Forgot it? Another doctor (or Management, if you are the only doctor) resets it.");
+        await this.pinTry(me.id, old, me);
+      }
+      const changed = this.hasPin(me.id) === "own";
+      const cred = await makeCredential(pin, { mustChange: false, setBy: me.id, at: this.door.now() });
+      // B167: logged (never the PIN). B277 (hostile round 6): the note is written FIRST, then the PIN: a crash or a failed write
+      // never leaves a changed PIN without its note.
+      // B325 (hostile round 7): the note written before the PIN says "PIN being set" (it never clears a reset). "PIN set" / "PIN
+      // changed" and "PIN reset seen" (naming the resets she has now seen: their red notice goes, on every computer) are written
+      // only AFTER the PIN is stored: a crash at any point leaves the notice showing (no PIN, or a PIN she can confirm it with),
+      // never a cleared notice and no PIN, and never a "PIN set" line without a stored PIN.
+      const open = this.openResets(me.id).map(e => e.id);
+      await this.kept.apply({ recordType: "event", op: "create", data: { what: "PIN being set", personId: me.id }, by: me.id });
+      let partly: unknown = null;
+      try {
+        await secretAfterNote(this.door, [[pinKey(me.id), cred], [triesKey(me.id), null], [shortKey(me.id), null]],   // B184: a new PIN is always long enough
+          `Your PIN was not ${changed ? "changed" : "set"}: this computer couldn't store it. ${changed ? "Your old PIN still works. " : ""}The activity log says a ${changed ? "change" : "new PIN"} was tried.${open.length ? " The PIN-reset notice stays until a new PIN is stored." : ""} Try again.`,
+          `Your new PIN is stored (the activity log says so), but this computer couldn't store everything that goes with it (the count of wrong PINs). Your new PIN is the one to use.`);
+      } catch (e) {
+        if (JSON.stringify(this.door.local(pinKey(me.id)) ?? null) !== JSON.stringify(cred)) throw e;   // the PIN isn't stored: the notice stays
+        partly = e;
+      }
+      try {
+        await this.kept.apply({ recordType: "event", op: "create", data: { what: changed ? "PIN changed" : "PIN set", personId: me.id }, by: me.id });
+        if (open.length) await this.kept.apply({ recordType: "event", op: "create", data: { what: "PIN reset seen", personId: me.id, seen: open }, by: me.id });
+      } catch {
+        throw new Refused(`Your new PIN is stored (the activity log says it was being set), but this computer couldn't finish the log${open.length ? " or clear the PIN-reset notice. Confirm the notice with your new PIN (Home)" : ""}. Your new PIN is the one to use.`);
+      }
+      if (partly) throw partly;
+    });
+  }
+  /** B169: the doctor confirms a PIN-reset notice with her PIN on this computer (when she still has one here, for example because
+   *  the reset was on another computer). Wrong PINs count towards the pause. Logged, never the PIN. */
+  confirmPinNotice(actor: StoredRecord, pin: string) {
+    return this.one(async () => {
+      const me = this.doctor(actor);
+      const open = this.openResets(me.id); if (!open.length) return;
+      if (this.hasPin(me.id) === "none") throw new Refused("Set a new PIN (Controlled drugs › My PIN). That also clears this notice.");
+      await this.pinTry(me.id, pin, me);
+      await this.kept.apply({ recordType: "event", op: "create", data: { what: "PIN reset seen", personId: me.id, seen: open.map(e => e.id) }, by: me.id });
+    });
+  }
+  /** B125 (Q53 = A): a forgotten PIN is reset on this computer by another doctor, or, if there is no other doctor, by Management.
+   *  The doctor sets a new one, and sees a red notice (pinNotice) until then. Logged, never the PIN. */
+  resetPin(actor: StoredRecord, doctorId: string) {
+    return this.one(async () => {
+      const me = this.worker(actor);
+      const t = this.person(doctorId); if (!t || t.state !== "Active") throw new Refused("Pick someone from the people list.");
+      if (me.id === doctorId) throw new Refused("Nobody resets their own PIN. Change it with your old PIN, or ask another doctor.");
+      const others = this.doctors().filter(d => d.id !== doctorId);
+      if (others.length ? !mayApprove(me) : !can(me.level, "changeLevels")) throw new Refused(others.length ? "Only another doctor resets a doctor's PIN." : "Only Management resets the PIN of the only doctor.");
+      // B277 (hostile round 6): the note FIRST, then the PIN is erased: never an erased PIN without its note and red notice
+      await this.kept.apply({ recordType: "event", op: "create", data: { what: "PIN reset", personId: doctorId, ...(this.door.device() ? { computer: this.door.device() } : {}) }, by: me.id });
+      await secretAfterNote(this.door, [[pinKey(doctorId), null], [triesKey(doctorId), null], [shortKey(doctorId), null]],
+        `The PIN was not reset: this computer couldn't store it. ${String(t.name)}'s PIN still works; the activity log says a reset was tried. Try again.`,
+        `The PIN was reset (the activity log says so), but this computer couldn't store everything that goes with it (the count of wrong PINs). ${String(t.name)} sets a new PIN as usual.`);
+    });
+  }
+  /** B125, B169: the newest reset of this doctor's PIN that she hasn't yet confirmed herself (a red notice at sign-in), or null.
+   *  On every computer, whatever the clocks say: a reset counts as seen only when one of her own "PIN set / changed / reset seen"
+   *  events names it (by its id). */
+  pinNotice(personId: string): StoredRecord | null { return this.openResets(personId)[0] ?? null; }
+  /** B169: the PIN resets of this doctor that no event of her own names as seen, newest first. */
+  private openResets(personId: string): StoredRecord[] {
+    const evs = this.door.records("event");
+    const seen = new Set<string>();
+    for (const e of evs) if (e.personId === personId && e.createdBy === personId && e.what !== "PIN being set" && Array.isArray(e.seen)) for (const id of e.seen as unknown[]) if (typeof id === "string") seen.add(id);   // B325: "PIN being set" never clears a reset
+    return evs.filter(e => e.what === "PIN reset" && e.personId === personId && !seen.has(e.id)).sort((a, b) => Number(b.createdAt) - Number(a.createdAt));
   }
   private async pinOk(doctorId: string, pin: string): Promise<boolean> {
     const c = this.door.local<Credential>(pinKey(doctorId));
-    if (c) return verifyPassword(c, String(pin));
+    if (c) {
+      const ok = await verifyPassword(c, String(pin));
+      if (ok && needsRehash(c)) {   // gate 3
+        const again = await makeCredential(String(pin), { mustChange: false, setBy: c.setBy, at: c.setAt });
+        // B211 (hostile round 4): never over a PIN set or reset meanwhile
+        const now = this.door.local<Credential>(pinKey(doctorId));
+        if (now && now.salt === c.salt && now.hash === c.hash) await this.door.setLocal(pinKey(doctorId), again);
+      }
+      // B184 (Q63 = A): a PIN shorter than 6 digits (set before the rule) still works; the screen asks the doctor to change it
+      if (ok && (String(pin).length < MIN_PIN) !== (this.door.local(shortKey(doctorId)) === true)) await this.door.setLocal(shortKey(doctorId), String(pin).length < MIN_PIN ? true : null);
+      return ok;
+    }
     return this.person(doctorId)?.demo === true && String(pin) === DEMO_PIN;
+  }
+  /** B125 (Q53 = A): every controlled-drug action by a doctor needs their own PIN, checked on this computer at that moment. */
+  private async ownPin(me: StoredRecord, pin: unknown): Promise<void> {
+    if (this.hasPin(me.id) === "none") throw new Refused("Set your PIN first (Controlled drugs › My PIN). Every controlled-drug action by a doctor needs it.");
+    if (pin === undefined || pin === null || String(pin) === "") throw new Refused("Type your PIN. Every controlled-drug action by a doctor needs it.");
+    await this.pinTry(me.id, pin, me);
   }
 
   /** B46: is PIN approval for this doctor paused on this computer (too many wrong PINs)? Minutes left, or 0. */
   pinLocked(doctorId: string): number {
-    const t = this.door.local<{ n: number; until: number }>(triesKey(doctorId));
-    const left = t && t.until ? t.until - this.door.now() : 0;
-    return left > 0 ? Math.ceil(left / 60000) : 0;
+    return pauseLeft(this.door.local<{ n: number; until: number }>(triesKey(doctorId)), this.door.now(), PIN_LOCK_MS);   // B174: bounded, even after a clock jump
   }
+  /** B167: wrong PINs typed for this doctor on this computer since the last right one. */
+  pinTries(doctorId: string): number { const t = this.door.local<{ n: number }>(triesKey(doctorId)); return t ? Number(t.n) || 0 : 0; }
+  /** B167, gate 9: every wrong PIN typed for this doctor (any computer, synced), newest first: shown to the doctor; never the PIN. */
+  wrongPinAlerts(doctorId: string) { return this.door.records("event").filter(e => e.what === "wrong PIN" && e.personId === doctorId).sort((a, b) => Number(b.createdAt) - Number(a.createdAt)); }
   /** B46: wrong-PIN pauses for this doctor (logged, synced), newest first: shown to the doctor in the register. */
   pinAlerts(doctorId: string) { return this.door.records("event").filter(e => e.what === "PIN approval paused" && e.personId === doctorId).sort((a, b) => Number(b.createdAt) - Number(a.createdAt)); }
-  private async pinTry(doctorId: string, pin: string, me: StoredRecord): Promise<void> {
+  private async pinTry(doctorId: string, typed: unknown, me: StoredRecord): Promise<void> {
     const name = String(this.person(doctorId)!.name);
+    // B311 (hostile round 7): an empty PIN box is not a guess: refused before any check, never counted as a wrong PIN
+    if (typed === undefined || typed === null || String(typed).trim() === "") throw new Refused(doctorId === me.id ? "Type your PIN." : `Type ${name}'s PIN.`);
+    const pin = String(typed);
+    await boundPause(this.door, triesKey(doctorId), PIN_LOCK_MS);   // B212: a clock set back never ends the pause
     const mins = this.pinLocked(doctorId);
     if (mins) throw new Refused(`Too many wrong PINs for ${name}. PIN approval for ${name} is paused for ${mins} more minute${mins === 1 ? "" : "s"}; ask for approval another way.`);
     if (await this.pinOk(doctorId, pin)) { await this.door.setLocal(triesKey(doctorId), null); return; }
     const t = this.door.local<{ n: number; until: number }>(triesKey(doctorId));
     const n = (t && !t.until ? t.n : 0) + 1;
+    // B167, gate 9: every wrong PIN is recorded (for whom, by whom, which computer, when; never what was typed)
+    const record = () => this.kept.apply({ recordType: "event", op: "create", data: { what: "wrong PIN", personId: doctorId, tries: n }, by: me.id });
     if (n >= PIN_TRIES) {
       await this.door.setLocal(triesKey(doctorId), { n, until: this.door.now() + PIN_LOCK_MS });
-      await this.door.apply({ recordType: "event", op: "create", data: { what: "PIN approval paused", personId: doctorId, tries: n }, by: me.id });
+      await record();
+      await this.kept.apply({ recordType: "event", op: "create", data: { what: "PIN approval paused", personId: doctorId, tries: n }, by: me.id });
       throw new Refused(`That isn't ${name}'s PIN. After ${n} wrong tries, PIN approval for ${name} is paused for 15 minutes, and ${name} is told.`);
     }
     await this.door.setLocal(triesKey(doctorId), { n, until: 0 });
+    await record();
     throw new Refused(`That isn't ${name}'s PIN. ${PIN_TRIES - n} ${PIN_TRIES - n === 1 ? "try" : "tries"} left.`);
   }
 
@@ -134,128 +349,156 @@ export class RegisterStore {
    * how: "self" (the actor is a doctor), "pin" (a doctor in the room types their PIN), "request" (sent to a doctor; nothing comes off
    * until approved), "emergency" (no doctor reachable: booked at once, flagged until a doctor approves or queries it).
    */
-  takeOut(actor: StoredRecord, p: { itemId: string; lineId: string; qty: unknown; witness: string; reason: string; how: "self" | "pin" | "request" | "emergency"; doctor?: string; pin?: string }) {
+  takeOut(actor: StoredRecord, p: { itemId: string; lineId: string; qty: unknown; witness: string; reason: string; how: "self" | "pin" | "request" | "emergency"; doctor?: string; pin?: string; myPin?: string }) {
     return this.one(async () => {
-      const me = this.worker(actor);
-      this.drug(p.itemId);
-      const l = this.stockLine(p.lineId, p.itemId);
-      const n = this.amount(p.qty, Math.min(Number(l.qty), this.balance(p.itemId)));
-      const reason = this.reason(p.reason);
-      const id = newRecordId();
-      const base = { itemId: p.itemId, kind: "out", qty: n, lineId: p.lineId, witness: p.witness, reason };
-      if (p.how === "self") {
-        this.doctor(me); this.witnessOk(p.witness, me.id);
-        await this.save([this.line({ ...base, how: "self", doctor: me.id }, me.id, id), this.take(p.lineId, n, id, me.id)]);
-      } else if (p.how === "pin") {
-        if (!this.isDoctor(p.doctor)) throw new Refused("Pick a doctor from the doctors' list.");
-        if (p.doctor === me.id) throw new Refused("You're the doctor: take it out yourself.");
-        this.witnessOk(p.witness, me.id, p.doctor);
-        await this.pinTry(String(p.doctor), String(p.pin ?? ""), me);
-        await this.save([this.line({ ...base, how: "pin", doctor: p.doctor }, me.id, id), this.take(p.lineId, n, id, me.id)]);
-      } else if (p.how === "request") {
-        if (!this.isDoctor(p.doctor)) throw new Refused("Pick a doctor from the doctors' list.");
-        if (p.doctor === me.id) throw new Refused("You're the doctor: take it out yourself.");
-        this.witnessOk(p.witness, me.id, p.doctor);
-        await this.save([this.line({ ...base, how: "request", askedDoctor: p.doctor }, me.id, id)]);   // nothing comes off yet
-      } else if (p.how === "emergency") {
-        this.witnessOk(p.witness, me.id);
-        await this.save([this.line({ ...base, how: "emergency" }, me.id, id), this.take(p.lineId, n, id, me.id)]);
-      } else throw new Refused("Say how it is approved: by you as a doctor, a doctor in the room, a request, or an emergency.");   // never guessed
-      return id;
+      // B125: a doctor taking out (any way) types their own PIN; for "self" it may come as `pin`
+      const myPin = p.how === "self" ? p.myPin ?? p.pin : p.myPin;
+      let me!: StoredRecord;
+      // B248: worked out before and again after the PIN checks (`checked`)
+      const build = (nid: () => string): Msg[] => {
+        me = this.booker(actor);
+        this.drug(p.itemId);
+        const l = this.stockLine(p.lineId, p.itemId);
+        const n = this.amount(p.qty, Math.min(Number(l.qty), this.balance(p.itemId)));
+        const reason = this.reason(p.reason);
+        const id = nid();
+        const base = { itemId: p.itemId, kind: "out", qty: n, lineId: p.lineId, witness: p.witness, reason, ...this.where(l) };   // B257
+        if (p.how === "self") {
+          this.doctor(me); this.witnessOk(p.witness, me.id);
+          return [this.line({ ...base, how: "self", doctor: me.id, names: this.names({ by: me.id, witness: p.witness, doctor: me.id }) }, me.id, id), this.take(p.lineId, n, id, me.id)];
+        }
+        if (p.how === "pin") {
+          if (!this.isDoctor(p.doctor)) throw new Refused("Pick a doctor from the doctors' list.");
+          if (p.doctor === me.id) throw new Refused("You're the doctor: take it out yourself.");
+          this.witnessOk(p.witness, me.id, p.doctor);
+          return [this.line({ ...base, how: "pin", doctor: p.doctor, names: this.names({ by: me.id, witness: p.witness, doctor: p.doctor }) }, me.id, id), this.take(p.lineId, n, id, me.id)];
+        }
+        if (p.how === "request") {
+          if (!this.isDoctor(p.doctor)) throw new Refused("Pick a doctor from the doctors' list.");
+          if (p.doctor === me.id) throw new Refused("You're the doctor: take it out yourself.");
+          this.witnessOk(p.witness, me.id, p.doctor);
+          return [this.line({ ...base, how: "request", askedDoctor: p.doctor, names: this.names({ by: me.id, witness: p.witness, askedDoctor: p.doctor }) }, me.id, id)];   // nothing comes off yet
+        }
+        if (p.how === "emergency") {
+          this.witnessOk(p.witness, me.id);
+          return [this.line({ ...base, how: "emergency", names: this.names({ by: me.id, witness: p.witness }) }, me.id, id), this.take(p.lineId, n, id, me.id)];
+        }
+        throw new Refused("Say how it is approved: by you as a doctor, a doctor in the room, a request, or an emergency.");   // never guessed
+      };
+      const saved = await this.checked(build, async () => {
+        if (p.how === "self") await this.ownPin(me, myPin);
+        else {
+          if (mayApprove(me)) await this.ownPin(me, myPin);
+          if (p.how === "pin") await this.pinTry(String(p.doctor), p.pin, me);
+        }
+      });
+      return saved[0].recordId;
     });
   }
 
   /** A doctor answers a request or an emergency: approve, refuse (requests only) or query ("Ask"). */
-  decide(actor: StoredRecord, cdlineId: string, decision: "approve" | "refuse" | "query", note = "") {
+  decide(actor: StoredRecord, cdlineId: string, decision: "approve" | "refuse" | "query", note = "", myPin?: string) {
     return this.one(async () => {
-      const me = this.doctor(actor);
-      const l = this.door.get("cdline", cdlineId) as unknown as CdLine | undefined;
-      if (!l) throw new Refused("That register line isn't there.");
-      this.stillControlled(l.itemId);
-      const row = this.ledger(l.itemId).find(r => r.line.id === cdlineId)!;
-      if (row.status !== "pending" && row.status !== "emergency" && row.status !== "queried") throw new Refused("This line has already been answered.");
-      if (l.createdBy === me.id) throw new Refused("A doctor can't approve their own request or emergency.");
-      if (l.witness === me.id) throw new Refused("You were the witness, so another doctor has to answer it.");
-      if (decision === "refuse" && l.how !== "request") throw new Refused("An emergency has already been given; approve it or ask about it.");
-      const msgs: Msg[] = [{ recordType: "cddecision", op: "create", data: { cdlineId, decision, note: String(note ?? "").trim() }, by: me.id }];
-      if (decision === "approve" && l.how === "request") {
-        const s = this.door.get("line", String(l.lineId));
-        if (!s || s.state !== "Active" || Number(s.qty) < l.qty || this.balance(l.itemId) < l.qty) throw new Refused("Not enough on the balance any more. Ask the nurse.");
-        msgs.push(this.take(String(l.lineId), l.qty, cdlineId, me.id));                        // it comes off now
-      }
-      await this.save(msgs);
+      let me!: StoredRecord;
+      await this.checked(() => {
+        me = this.doctor(actor);
+        const l = this.door.get("cdline", cdlineId) as unknown as CdLine | undefined;
+        if (!l) throw new Refused("That register line isn't there.");
+        this.stillControlled(l.itemId);
+        const row = this.plainLedger(l.itemId).find(r => r.line.id === cdlineId)!;
+        if (row.status !== "pending" && row.status !== "emergency" && row.status !== "queried") throw new Refused("This line has already been answered.");
+        if (l.createdBy === me.id) throw new Refused("A doctor can't approve their own request or emergency.");
+        if (l.witness === me.id) throw new Refused("You were the witness, so another doctor has to answer it.");
+        if (decision === "refuse" && l.how !== "request") throw new Refused("An emergency has already been given; approve it or ask about it.");
+        const msgs: Msg[] = [{ recordType: "cddecision", op: "create", data: { cdlineId, decision, note: String(note ?? "").trim(), names: this.names({ by: me.id }) }, by: me.id }];   // B255
+        if (decision === "approve" && l.how === "request") {
+          const s = this.door.get("line", String(l.lineId));
+          if (!s || s.state !== "Active" || Number(s.qty) < l.qty || this.balance(l.itemId) < l.qty) throw new Refused("Not enough on the balance any more. Ask the nurse.");
+          msgs.push(this.take(String(l.lineId), l.qty, cdlineId, me.id));                        // it comes off now
+        }
+        return msgs;
+      }, () => this.ownPin(me, myPin));   // B125
     });
   }
 
   // ---- receiving (F12.9), moving (F12.11, Q25 = A), correcting (F12.8) ----
-  receive(actor: StoredRecord, p: { itemId: string; locationId: string; qty: unknown; witness: string; reason: string; lot?: string; expiry?: string }) {
+  receive(actor: StoredRecord, p: { itemId: string; locationId: string; qty: unknown; witness: string; reason: string; lot?: string; expiry?: string; myPin?: string }) {
     return this.one(async () => {
-      const me = this.worker(actor);
-      this.drug(p.itemId);
-      const place = this.door.get("location", p.locationId); if (!place || place.state !== "Active") throw new Refused("Pick where it goes (the Store or a bag).");
-      const n = this.amount(p.qty);
-      this.witnessOk(p.witness, me.id);
-      const reason = this.reason(p.reason, "Say where it came from.");
-      const lot = String(p.lot ?? "").trim(), expiry = String(p.expiry ?? "").trim();
-      const ep = expiryProblem(expiry); if (ep) throw new Refused(ep);
-      const probe = { id: "", itemId: p.itemId, locationId: p.locationId, lot, expiry: expiry || null };
-      const dest = matchingLine(this.door.records("line"), probe, p.locationId);
-      const id = newRecordId(), destId = dest ? dest.id : newRecordId();
-      const msgs: Msg[] = [this.line({ itemId: p.itemId, kind: "in", qty: n, lineId: destId, witness: p.witness, reason }, me.id, id)];
-      if (!dest) msgs.push({ recordType: "line", recordId: destId, op: "create", data: { itemId: p.itemId, locationId: p.locationId, qty: 0, required: null, lot, expiry: expiry || null }, by: me.id });
-      msgs.push(this.add(destId, n, id, me.id));
-      await this.save(msgs);
-      return id;
+      let me!: StoredRecord;
+      const saved = await this.checked(nid => {
+        me = this.booker(actor);
+        this.drug(p.itemId);
+        const place = this.door.get("location", p.locationId); if (!place || place.state !== "Active") throw new Refused("Pick where it goes (the Store or a bag).");
+        const n = this.amount(p.qty);
+        this.witnessOk(p.witness, me.id);
+        const reason = this.reason(p.reason, "Say where it came from.");
+        const lot = String(p.lot ?? "").trim(), expiry = String(p.expiry ?? "").trim();
+        const ep = expiryProblem(expiry); if (ep) throw new Refused(ep);
+        const probe = { id: "", itemId: p.itemId, locationId: p.locationId, lot, expiry: expiry || null };
+        const dest = matchingLine(this.door.records("line"), probe, p.locationId);
+        const id = nid(), destId = dest ? dest.id : nid();
+        const msgs: Msg[] = [this.line({ itemId: p.itemId, kind: "in", qty: n, lineId: destId, witness: p.witness, reason, place: String(place.name ?? ""), lot, expiry: expiry || null, names: this.names({ by: me.id, witness: p.witness }) }, me.id, id)];   // B255, B257
+        if (!dest) msgs.push({ recordType: "line", recordId: destId, op: "create", data: { itemId: p.itemId, locationId: p.locationId, qty: 0, required: null, lot, expiry: expiry || null }, by: me.id });
+        msgs.push(this.add(destId, n, id, me.id));
+        return msgs;
+      }, async () => { if (mayApprove(me)) await this.ownPin(me, p.myPin); });   // B125
+      return saved[0].recordId;
     });
   }
 
-  move(actor: StoredRecord, p: { itemId: string; lineId: string; toLocationId: string; qty: unknown; witness: string }) {
+  move(actor: StoredRecord, p: { itemId: string; lineId: string; toLocationId: string; qty: unknown; witness: string; myPin?: string }) {
     return this.one(async () => {
-      const me = this.worker(actor);
-      this.drug(p.itemId);
-      const from = this.stockLine(p.lineId, p.itemId);
-      if (from.locationId === p.toLocationId) throw new Refused("Pick a different place to move to.");
-      const place = this.door.get("location", p.toLocationId); if (!place || place.state !== "Active") throw new Refused("Pick a place that is in use.");
-      const n = this.amount(p.qty, Number(from.qty));
-      this.witnessOk(p.witness, me.id);
-      const dest = matchingLine(this.door.records("line"), from as any, p.toLocationId);
-      const id = newRecordId(), destId = dest ? dest.id : newRecordId();
-      const msgs: Msg[] = [this.line({ itemId: p.itemId, kind: "moved", qty: n, fromLineId: p.lineId, toLineId: destId, witness: p.witness,
-        reason: `${String(this.door.get("location", String(from.locationId))?.name)} → ${String(place.name)}` }, me.id, id)];
-      msgs.push(this.take(p.lineId, n, id, me.id));
-      if (!dest) msgs.push({ recordType: "line", recordId: destId, op: "create", data: { itemId: p.itemId, locationId: p.toLocationId, qty: 0, required: null, lot: from.lot ?? "", expiry: from.expiry ?? null }, by: me.id });
-      msgs.push(this.add(destId, n, id, me.id));
-      // Q24 = C, as for any move: an emptied line with no required amount is archived
-      if (n === Number(from.qty) && (from.required === null || from.required === undefined)) msgs.push({ recordType: "line", recordId: p.lineId, op: "archive", data: {}, by: me.id });
-      await this.save(msgs);
-      return id;
+      let me!: StoredRecord;
+      const saved = await this.checked(nid => {
+        me = this.booker(actor);
+        this.drug(p.itemId);
+        const from = this.stockLine(p.lineId, p.itemId);
+        if (from.locationId === p.toLocationId) throw new Refused("Pick a different place to move to.");
+        const place = this.door.get("location", p.toLocationId); if (!place || place.state !== "Active") throw new Refused("Pick a place that is in use.");
+        const n = this.amount(p.qty, Number(from.qty));
+        this.witnessOk(p.witness, me.id);
+        const dest = matchingLine(this.door.records("line"), from as any, p.toLocationId);
+        const id = nid(), destId = dest ? dest.id : nid();
+        const msgs: Msg[] = [this.line({ itemId: p.itemId, kind: "moved", qty: n, fromLineId: p.lineId, toLineId: destId, witness: p.witness,
+          reason: `${String(this.door.get("location", String(from.locationId))?.name)} → ${String(place.name)}`, ...this.where(from), toPlace: String(place.name ?? ""), names: this.names({ by: me.id, witness: p.witness }) }, me.id, id)];   // B255, B257
+        msgs.push(this.take(p.lineId, n, id, me.id));
+        if (!dest) msgs.push({ recordType: "line", recordId: destId, op: "create", data: { itemId: p.itemId, locationId: p.toLocationId, qty: 0, required: null, lot: from.lot ?? "", expiry: from.expiry ?? null }, by: me.id });
+        msgs.push(this.add(destId, n, id, me.id));
+        // Q24 = C, as for any move: an emptied line with no required amount is archived
+        if (n === Number(from.qty) && (from.required === null || from.required === undefined)) msgs.push({ recordType: "line", recordId: p.lineId, op: "archive", data: {}, by: me.id });
+        return msgs;
+      }, async () => { if (mayApprove(me)) await this.ownPin(me, p.myPin); });   // B125
+      return saved[0].recordId;
     });
   }
 
   /** F12.8: a doctor adds a correction line naming the original, with a witness and a reason; nothing is edited; the balance can't go below 0. */
-  correct(actor: StoredRecord, p: { refId: string; change: unknown; witness: string; reason: string }) {
+  correct(actor: StoredRecord, p: { refId: string; change: unknown; witness: string; reason: string; myPin?: string }) {
     return this.one(async () => {
-      const me = this.doctor(actor);
-      const ref = this.door.get("cdline", p.refId) as unknown as CdLine | undefined;
-      if (!ref) throw new Refused("That register line isn't there.");
-      this.stillControlled(ref.itemId);
-      const row = this.ledger(ref.itemId).find(r => r.line.id === ref.id)!;
-      if (!row.counts) throw new Refused("Only a booked line can be corrected.");
-      if (ref.kind === "moved") throw new Refused("A move doesn't change the balance. Correct the line that does.");
-      const s = String(p.change ?? "").trim().replace("−", "-");
-      const n = /^[+-]?\d+$/.test(s) ? parseInt(s, 10) : NaN;
-      if (!Number.isInteger(n) || n === 0) throw new Refused("Type a whole number other than 0, like 1 or -1.");
-      if (this.balance(ref.itemId) + n < 0) throw new Refused("That would take the balance below 0.");
-      this.witnessOk(p.witness, me.id);
-      const reason = this.reason(p.reason, "Say what was wrong.");
-      const stockId = ref.lineId ? String(ref.lineId) : this.placesOf(ref.itemId)[0]?.id;
-      const stock = stockId ? this.door.get("line", stockId) : undefined;
-      if (!stock || stock.state !== "Active") throw new Refused("The stock line this line booked is gone. Reactivate it first.");
-      if (Number(stock.qty) + n < 0) throw new Refused(`That would take ${String(this.door.get("location", String(stock.locationId))?.name)} below 0.`);
-      const id = newRecordId();
-      await this.save([this.line({ itemId: ref.itemId, kind: "correction", qty: n, lineId: stock.id, ref: ref.id, witness: p.witness, reason, doctor: me.id, how: "self" }, me.id, id),
-        { recordType: "line", recordId: stock.id, op: "delta", data: { field: "qty", by: n, cdline: id }, by: me.id }]);
-      return id;
+      let me!: StoredRecord;
+      const saved = await this.checked(nid => {
+        me = this.doctor(actor);
+        const ref = this.door.get("cdline", p.refId) as unknown as CdLine | undefined;
+        if (!ref) throw new Refused("That register line isn't there.");
+        this.stillControlled(ref.itemId);
+        const row = this.plainLedger(ref.itemId).find(r => r.line.id === ref.id)!;
+        if (!row.counts) throw new Refused("Only a booked line can be corrected.");
+        if (ref.kind === "moved") throw new Refused("A move doesn't change the balance. Correct the line that does.");
+        const s = String(p.change ?? "").trim().replace("−", "-");
+        const n = /^[+-]?\d+$/.test(s) ? parseInt(s, 10) : NaN;
+        if (!Number.isInteger(n) || n === 0) throw new Refused("Type a whole number other than 0, like 1 or -1.");
+        if (this.balance(ref.itemId) + n < 0) throw new Refused("That would take the balance below 0.");
+        this.witnessOk(p.witness, me.id);
+        const reason = this.reason(p.reason, "Say what was wrong.");
+        const stockId = ref.lineId ? String(ref.lineId) : this.placesOf(ref.itemId)[0]?.id;
+        const stock = stockId ? this.door.get("line", stockId) : undefined;
+        if (!stock || stock.state !== "Active") throw new Refused("The stock line this line booked is gone. Reactivate it first.");
+        if (Number(stock.qty) + n < 0) throw new Refused(`That would take ${String(this.door.get("location", String(stock.locationId))?.name)} below 0.`);
+        const id = nid();
+        return [this.line({ itemId: ref.itemId, kind: "correction", qty: n, lineId: stock.id, ref: ref.id, witness: p.witness, reason, doctor: me.id, how: "self", ...this.where(stock), names: this.names({ by: me.id, witness: p.witness, doctor: me.id }) }, me.id, id),
+          { recordType: "line", recordId: stock.id, op: "delta", data: { field: "qty", by: n, cdline: id }, by: me.id }];
+      }, () => this.ownPin(me, p.myPin));   // B125
+      return saved[0].recordId;
     });
   }
 
@@ -263,94 +506,263 @@ export class RegisterStore {
    * A drug with stock on the shelves but no register lines yet (data from before F12): a doctor opens the register at what is
    * there now, with a witness. Only while the drug has no register line at all; after that, only corrections.
    */
-  openRegister(actor: StoredRecord, itemId: string, witness: string) {
+  openRegister(actor: StoredRecord, itemId: string, witness: string, myPin?: string) {
     return this.one(async () => {
-      const me = this.doctor(actor);
-      this.drug(itemId);
-      if (this.ledger(itemId).length) throw new Refused("This drug's register is already open. Use a correction line.");
-      this.witnessOk(witness, me.id);
-      const n = this.onShelves(itemId);
-      await this.save([this.line({ itemId, kind: "opening", qty: n, witness, reason: "Opening balance: what the Store and bags held", doctor: me.id, how: "self" }, me.id)]);
+      let me!: StoredRecord;
+      await this.checked(nid => {
+        me = this.doctor(actor);
+        this.drug(itemId);
+        if (this.plainLedger(itemId).length) throw new Refused("This drug's register is already open. Use a correction line.");
+        this.witnessOk(witness, me.id);
+        const n = this.onShelves(itemId);
+        return [this.line({ itemId, kind: "opening", qty: n, witness, reason: "Opening balance: what the Store and bags held", doctor: me.id, how: "self", ...this.heldWhere(itemId), names: this.names({ by: me.id, witness, doctor: me.id }) }, me.id, nid())];
+      }, () => this.ownPin(me, myPin));   // B125
     });
+  }
+  /** B257: an opening line names every place that held the drug then (“Store 10; Bag 1 2”). */
+  private heldWhere(itemId: string): Record<string, unknown> {
+    const by = new Map<string, number>();
+    for (const l of this.placesOf(itemId)) { const n = String(this.door.get("location", String(l.locationId))?.name ?? ""); by.set(n, (by.get(n) ?? 0) + Number(l.qty)); }
+    return { place: [...by].filter(([, q]) => q > 0).map(([n, q]) => `${n} ${q}`).join("; ") };
   }
 
   // ---- Head Doctors and the Controlled drug tick (F12.14, F12.15) ----
   /** Management names the Head Doctor (exactly one: naming someone takes it from whoever had it), or takes it away. Management can do nothing else around controlled drugs. */
-  setHead(actor: StoredRecord, personId: string, on: boolean) {
+  /** B179 (Q64 = A): the Head Doctor named by Management who may still approve (the one a handover needs), or undefined. */
+  namedHead(): StoredRecord | undefined { return headDoctors(this.door.records("person").filter(p => p.headDoctor === true)).find(p => p.headDoctor === true); }
+  /** B179 (Q64 = A): Head Doctor changes made by Management without a handover (the Head was archived, no longer a doctor or off
+   *  the list): every doctor is told. Newest first. */
+  headNotices() { return this.door.records("event").filter(e => e.what === "Head Doctor named without handover").sort((a, b) => Number(b.createdAt) - Number(a.createdAt)); }
+  /**
+   * Management names (or un-names) the Head Doctor. B179 (Q64 = A): changing the Head Doctor is a handover: it needs the CURRENT
+   * Head Doctor's PIN (`headPin`; her own `myPin` when she does it herself). If the named Head is archived, no longer a doctor or
+   * off the doctors' list, Management names the next one without it, and every doctor is told (an event).
+   */
+  setHead(actor: StoredRecord, personId: string, on: boolean, myPin?: string, headPin?: string) {
     return this.one(async () => {
-      const me = this.worker(actor);
-      if (!can(me.level, "changeLevels")) throw new Refused("Only Management names Head Doctors.");
-      const t = this.person(personId); if (!t || t.state !== "Active") throw new Refused("Pick someone from the people list.");
-      if (on && !mayApprove(t)) throw new Refused(`Only a doctor on the doctors' list can be Head Doctor. ${String(t.name)} isn't one.`);
-      if ((t.headDoctor === true) === on) return;
-      const others = on ? this.door.records("person").filter(p => p.id !== personId && p.headDoctor === true) : [];
-      await this.door.applyAll([...others.map(p => ({ recordType: "person", recordId: p.id, op: "set" as const, data: { headDoctor: false }, by: me.id })),
-        { recordType: "person", recordId: personId, op: "set" as const, data: { headDoctor: on }, by: me.id }]);
+      const at = this.door.now();
+      let me!: StoredRecord, cur: StoredRecord | undefined, handover = false;
+      await this.checked(() => {   // B248: worked out again after the PIN checks
+        me = this.worker(actor);
+        if (!can(me.level, "changeLevels")) throw new Refused("Only Management names Head Doctors.");
+        const t = this.person(personId); if (!t || t.state !== "Active") throw new Refused("Pick someone from the people list.");
+        if (on && !mayApprove(t)) throw new Refused(`Only a doctor on the doctors' list can be Head Doctor. ${String(t.name)} isn't one.`);
+        if ((t.headDoctor === true) === on) return [];
+        cur = this.namedHead();
+        handover = !!cur && (on ? cur.id !== personId : cur.id === personId);
+        const lost = this.door.records("person").some(p => p.headDoctor === true && p.id !== personId && !mayApprove(p));
+        // B191 (hostile round 4): someone else was Head Doctor before (named once, now archived, lowered or off the list): the mark
+        // moves without her PIN, so every doctor is told, however many doctors there are now
+        const before = this.door.records("person").some(p => p.id !== personId && (p.headDoctor === true || (p.headAt !== undefined && p.headAt !== null)));
+        // B179: a handover is saved in the Head Doctor's name (she proved it with her PIN): the rules on every computer check that
+        const by = handover ? cur!.id : me.id;
+        const others = on ? this.door.records("person").filter(p => p.id !== personId && p.headDoctor === true) : [];
+        return [...others.map(p => ({ recordType: "person", recordId: p.id, op: "set" as const, data: { headDoctor: false }, by })),
+          { recordType: "person", recordId: personId, op: "set" as const, data: on ? { headDoctor: true, headAt: at } : { headDoctor: false }, by },   // B97: named at
+          ...(on && !handover && (lost || before || (!cur && this.doctors().length > 1)) ? [{ recordType: "event", op: "create" as const, data: { what: "Head Doctor named without handover", personId, ...(lost || before ? { reason: "the Head Doctor before can't approve any more" } : {}) }, by: me.id }] : [])];
+      }, async () => {
+        if (mayApprove(me)) await this.ownPin(me, myPin);   // B125: a doctor at Manage level naming the Head Doctor types their PIN
+        if (handover && cur!.id !== me.id) {
+          if (!headPin) throw new Refused(`Changing the Head Doctor is a handover: ${String(cur!.name)} (Head Doctor now) types their PIN.`);
+          await this.pinTry(cur!.id, headPin, me);
+        }
+      });
     });
   }
   /**
-   * Only a Head Doctor ticks or unticks "Controlled drug", after a confirm box (the screen). Ticking asks for a witness and,
+   * B215 (hostile round 4): other active items that may be the same drug as this one: the same name written another way
+   * (“Morphine 10mg/ml” and “Morphine 10 mg/ml”, lookalike letters too: `how: "same"`) or the same drug words with another
+   * strength or form (“Morphine 10mg/1ml”, “Morphine sulfate 5 mg”: `how: "near"`). Ordinary ones only, and not one the Head
+   * Doctor already answered “not the same drug” for (its `notSameDrug` lists this item). Same first, then by name.
+   */
+  /** B304: the active controlled drugs this ordinary item (stored or about to be made) waits for: the ones it is listed under. */
+  private nearDrugsOf(it: { id: string; name?: unknown; state?: unknown; controlled?: unknown; notSameDrug?: unknown }): string[] {
+    const items = this.door.records("item"), all = items.some(i => i.id === it.id) ? items : [...items, it as StoredRecord];
+    return activeDrugs(items).filter(d => sameOrNearItemsOf(d, all).some(x => x.item.id === it.id)).map(d => d.id);
+  }
+  sameDrug(itemId: string): { item: StoredRecord; how: "same" | "near" }[] {
+    // B261 (hostile round 5): the one shared rule in core (the same one the inventory freeze uses)
+    const item = this.door.get("item", itemId);
+    return item ? sameOrNearItemsOf(item, this.door.records("item")) as { item: StoredRecord; how: "same" | "near" }[] : [];
+  }
+  /**
+   * Only a Head Doctor ticks or unticks "Controlled drug", after a confirm box (the screen).
+   * B215 (hostile round 4): ticking it answers every item in `sameDrug` the screen sends an answer for (`p.sameDrug`: item id ->
+   * "controlled", which marks that item controlled too, in the same save, with its own register opened at what its shelves hold
+   * and the same witness; or "different", which records “not the same drug” on that item). Returns the ones still open (the
+   * screen asks about them at once; `sameDrugOpen` keeps listing them, and `decideSameDrug` answers them later). Ticking asks for a witness and,
    * in the same save, puts what the shelves hold into the register (an opening line, or a correction if it had a register before).
    * Unticking asks for a reason; the register history stays, read-only.
    */
-  setControlled(actor: StoredRecord, itemId: string, on: boolean, p: { witness?: string; reason?: string } = {}) {
+  setControlled(actor: StoredRecord, itemId: string, on: boolean, p: { witness?: string; reason?: string; myPin?: string; sameDrug?: Record<string, SameDrugAnswer> } = {}) {
     return this.one(async () => {
-      const me = this.head(actor);
-      const it = this.door.get("item", itemId); if (!it || it.state !== "Active") throw new Refused("That item isn't there any more.");
-      if ((it.controlled === true) === on) throw new Refused(on ? "It is already a controlled drug." : "It isn't a controlled drug.");
-      if (!on) {
-        // B36: nothing may be left half-open: a request or an emergency is decided first
-        const open = this.ledger(itemId).filter(r => r.status === "pending" || r.status === "emergency" || r.status === "queried").length;
-        if (open) throw new Refused(`${open} take-out${open === 1 ? "" : "s"} of ${String(it.name)} still wait${open === 1 ? "s" : ""} for a doctor. Decide ${open === 1 ? "it" : "them"} first.`);
-        const reason = this.reason(p.reason, "Say why it is no longer a controlled drug.");
-        await this.door.apply({ recordType: "item", recordId: itemId, op: "set", data: { controlled: false, controlledNote: reason }, by: me.id });
-        return;
-      }
-      this.witnessOk(p.witness, me.id);
-      const shelves = this.onShelves(itemId), had = this.ledger(itemId), bal = balanceOf(had);
-      const msgs: Msg[] = [{ recordType: "item", recordId: itemId, op: "set", data: { controlled: true, controlledNote: "" }, by: me.id }];
-      if (!had.length) msgs.push(this.line({ itemId, kind: "opening", qty: shelves, witness: p.witness, reason: "Made a controlled drug: what the Store and bags held", doctor: me.id, how: "self" }, me.id));
-      else if (shelves !== bal) msgs.push(this.line({ itemId, kind: "correction", qty: shelves - bal, witness: p.witness, reason: "Made a controlled drug again: the register set to what the Store and bags hold", doctor: me.id, how: "self", ref: null }, me.id));
-      await this.save(msgs);
+      let me!: StoredRecord;
+      await this.checked(nid => {   // B248: worked out again after the PIN check
+        me = this.head(actor);
+        const it = this.door.get("item", itemId); if (!it || it.state !== "Active") throw new Refused("That item isn't there any more.");
+        if ((it.controlled === true) === on) throw new Refused(on ? "It is already a controlled drug." : "It isn't a controlled drug.");
+        if (!on) {
+          // B36: nothing may be left half-open: a request or an emergency is decided first
+          const open = this.plainLedger(itemId).filter(r => r.status === "pending" || r.status === "emergency" || r.status === "queried").length;
+          if (open) throw new Refused(`${open} take-out${open === 1 ? "" : "s"} of ${String(it.name)} still wait${open === 1 ? "s" : ""} for a doctor. Decide ${open === 1 ? "it" : "them"} first.`);
+          const reason = this.reason(p.reason, "Say why it is no longer a controlled drug.");
+          return [{ recordType: "item", recordId: itemId, op: "set", data: { controlled: false, controlledNote: reason }, by: me.id }];
+        }
+        this.witnessOk(p.witness, me.id);
+        // B215: the same drug written another way is answered in the same save when the screen sends the answers; any left open
+        // are returned (and listed for the Head Doctor by `sameDrugOpen` until she answers them with `decideSameDrug`)
+        const alike = this.sameDrug(itemId), answers = p.sameDrug ?? {};
+        const msgs: Msg[] = [...this.markMsgs(it, itemId, p.witness!, me, nid)];
+        for (const a of alike) { this.answerFits(a, answers[a.item.id]); msgs.push(...this.answerMsgs(it, a.item, answers[a.item.id], p.witness!, me, nid)); }
+        return msgs;
+      }, () => this.ownPin(me, p.myPin));   // B125
+      return on ? this.sameDrug(itemId) : undefined;
+    });
+  }
+  /** B215: the save that marks this item controlled, its register opened (or corrected) at what its shelves hold. */
+  private markMsgs(drug: StoredRecord, id: string, witness: string, me: StoredRecord, nid: () => string = newRecordId, how: "controlled" | "strength" = "controlled"): Msg[] {
+    const shelves = this.onShelves(id), had = this.plainLedger(id), bal = balanceOf(had), first = id === drug.id;
+    const names = this.names({ by: me.id, witness, doctor: me.id }), where = this.heldWhere(id);   // B255, B257
+    const out: Msg[] = [{ recordType: "item", recordId: id, op: "set", data: { controlled: true, controlledNote: first ? "" : sameDrugNote(how, String(drug.name)) }, by: me.id }];   // B343/B344: its own register, said plainly
+    if (!had.length) out.push(this.line({ itemId: id, kind: "opening", qty: shelves, witness, reason: "Made a controlled drug: what the Store and bags held", doctor: me.id, how: "self", ...where, names }, me.id, nid()));
+    else if (shelves !== bal) out.push(this.line({ itemId: id, kind: "correction", qty: shelves - bal, witness, reason: "Made a controlled drug again: the register set to what the Store and bags hold", doctor: me.id, how: "self", ref: null, ...where, names }, me.id, nid()));
+    return out;
+  }
+  /** B215: the Head Doctor's answer for one item that looks like the same drug: “controlled” (a controlled drug too) or
+   *  “different” (not the same drug: its `notSameDrug` names this drug). No answer: nothing. */
+  private answerMsgs(drug: StoredRecord, other: StoredRecord, answer: unknown, witness: string, me: StoredRecord, nid: () => string = newRecordId): Msg[] {
+    if (answer === "controlled" || answer === "strength") return this.markMsgs(drug, other.id, witness, me, nid, answer);   // B343/B344: its own register
+    if (answer === "different") return [{ recordType: "item", recordId: other.id, op: "set", data: { notSameDrug: [...new Set([...(Array.isArray(other.notSameDrug) ? (other.notSameDrug as unknown[]).map(String) : []), drug.id])] }, by: me.id }];
+    return [];
+  }
+  /** B344 (hostile round 8): “another strength” doesn't fit a name that is the same drug written another way (how “same”: the
+   *  same strength). */
+  private answerFits(a: { item: StoredRecord; how: string }, answer: unknown) {
+    if (answer === "strength" && a.how === "same") throw new Refused(`${String(a.item.name)} is the same drug written another way (the same strength): answer “the same drug” or “a different drug”.`);
+  }
+  /** B215: every ordinary item that looks like a controlled drug and that the Head Doctor hasn't answered yet (shown to her and to
+   *  Management until answered). */
+  sameDrugOpen(): { drug: StoredRecord; item: StoredRecord; how: "same" | "near" }[] {
+    return sameOrNearOpen(this.door.records("item")) as { drug: StoredRecord; item: StoredRecord; how: "same" | "near" }[];   // B261: the shared core rule
+  }
+  /** B215: the Head Doctor answers one of them: “controlled” (with a witness: its register opens at what its shelves hold) or
+   *  “different”. With her PIN. */
+  decideSameDrug(actor: StoredRecord, itemId: string, drugId: string, answer: SameDrugAnswer, myPin?: string, witness?: string) {
+    const p = { myPin, witness };
+    return this.one(async () => {
+      let me!: StoredRecord;
+      await this.checked(nid => {   // B248
+        me = this.head(actor);
+        const drug = this.door.get("item", drugId); if (!drug || drug.controlled !== true || drug.state !== "Active") throw new Refused("That isn't a controlled drug.");
+        const a = this.sameDrug(drugId).find(x => x.item.id === itemId); if (!a) throw new Refused("That has already been answered.");
+        if (answer !== "controlled" && answer !== "strength" && answer !== "different") throw new Refused("Say: the same drug, another strength (both controlled, each with its own register), or a different drug.");
+        this.answerFits(a, answer);   // B344
+        if (answer !== "different") this.witnessOk(p.witness, me.id);
+        return this.answerMsgs(drug, a.item, answer, String(p.witness ?? ""), me, nid);
+      }, () => this.ownPin(me, p.myPin));   // B125
     });
   }
 
   // ---- import rows waiting for the Head Doctor (F13.6, Head Doctor page part 6 = A) ----
+  /** B339 (hostile round 8): a waiting row decided already (here or on another computer): who confirmed it, and on which
+   *  computer, in plain words. */
+  decidedWhere(waitId: string): string {
+    const e = [...this.door.log()].reverse().find(x => x.recordType === "importwait" && x.recordId === waitId && x.op === "archive");
+    if (!e) return "That row has already been decided.";
+    const who = String(this.door.get("person", String(e.by))?.name ?? "someone");
+    let where = "another computer";
+    if ((e.device ?? "") === (this.door.device() ?? "")) where = "this computer";
+    else if (e.device) {
+      const mine = this.door.log().filter(x => x.device === e.device);
+      const set = mine.find(x => x.recordType === "event" && x.data && x.data.what === "this computer set up");
+      const count = new Map<string, number>(); for (const x of mine) if (x.by && x.by !== "system") count.set(x.by, (count.get(x.by) ?? 0) + 1);
+      const owner = set ? String(set.data.personId ?? set.by) : [...count.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+      const p = owner ? this.door.get("person", owner) : undefined;
+      if (p && p.name) where = `${String(p.name)}'s computer`;
+    }
+    return `This row was already confirmed on ${where} (by ${who}). Nothing was changed.`;
+  }
   waitingImports() { return this.door.records("importwait").filter(w => w.state === "Active").sort((a, b) => Number(a.createdAt) - Number(b.createdAt)); }
   /**
    * The Head Doctor decides a waiting import row: a controlled drug (with a witness: the stock comes in through the register,
    * opening it if needed) or not one (it loads as ordinary stock). Either way the row is then done.
    */
-  confirmImport(actor: StoredRecord, waitId: string, controlled: boolean, witness?: string) {
+  confirmImport(actor: StoredRecord, waitId: string, controlled: boolean, witness?: string, myPin?: string) {
     return this.one(async () => {
-      const me = this.head(actor);
-      const w = this.door.get("importwait", waitId); if (!w || w.state !== "Active") throw new Refused("That row has already been decided.");
-      const place = this.door.get("location", String(w.locationId)); if (!place || place.state !== "Active") throw new Refused("Its place isn't in use any more. Restore it first.");
-      const norm = (s: string) => s.toLowerCase().replace(/\s+/g, " ").replace(/[^a-z0-9 ]/g, "").trim();
-      let item = (w.itemId ? this.door.get("item", String(w.itemId)) : undefined) ?? this.door.records("item").find(i => i.state === "Active" && norm(String(i.name)) === norm(String(w.item)));
-      if (!controlled && item?.controlled === true) throw new Refused(`${String(item.name)} is a controlled drug: its stock comes in through the register.`);
-      if (controlled) this.witnessOk(witness, me.id);
-      const qty = Number(w.qty) || 0;
-      const msgs: Msg[] = [];
-      const itemId = item ? item.id : newRecordId();
-      if (!item) msgs.push({ recordType: "item", recordId: itemId, op: "create", data: { itemNo: nextNumber("I", this.door.records("item"), "itemNo", 4), name: String(w.item), categoryId: null, unit: String(w.unit ?? ""), controlled }, by: me.id });
-      else if (controlled && item.controlled !== true) msgs.push({ recordType: "item", recordId: itemId, op: "set", data: { controlled: true, controlledNote: "" }, by: me.id });
-      const probe = { id: "", itemId, locationId: place.id, lot: String(w.lot ?? ""), expiry: (w.expiry as string) ?? null };
-      const dest = item ? matchingLine(this.door.records("line"), probe, place.id) : undefined;
-      const destId = dest ? dest.id : newRecordId();
-      const cdId = newRecordId();
-      if (!dest) msgs.push({ recordType: "line", recordId: destId, op: "create", data: { itemId, locationId: place.id, qty: 0, required: w.required ?? null, lot: String(w.lot ?? ""), expiry: w.expiry ?? null }, by: me.id });
-      msgs.push({ recordType: "line", recordId: destId, op: "delta", data: { field: "qty", by: qty, ...(controlled ? { cdline: cdId } : {}), from: String(w.file ?? "") }, by: me.id });
-      if (controlled) {
-        const had = this.ledger(itemId), before = this.onShelves(itemId), bal = balanceOf(had);
-        if (!had.length) msgs.push(this.line({ itemId, kind: "opening", qty: before + qty, witness, reason: `Opening balance: the Store and bags, with ${qty} from the import of ${String(w.file)}`, doctor: me.id, how: "self" }, me.id, cdId));
-        else {
-          if (item?.controlled !== true && before !== bal) msgs.push(this.line({ itemId, kind: "correction", qty: before - bal, witness, reason: "Made a controlled drug again: the register set to what the Store and bags hold", doctor: me.id, how: "self", ref: null }, me.id));
-          msgs.push(this.line({ itemId, kind: "in", qty, lineId: destId, witness, reason: `From the import of ${String(w.file)} (${String(w.sheet)}, row ${String(w.row)})` }, me.id, cdId));
+      let me!: StoredRecord;
+      await this.checked(nid => {   // B248: worked out again after the PIN check
+        me = this.head(actor);
+        const w = this.door.get("importwait", waitId); if (!w || w.state !== "Active") throw new Refused(w ? this.decidedWhere(waitId) : "That row has already been decided.");
+        const place = this.door.get("location", String(w.locationId)); if (!place || place.state !== "Active") throw new Refused("Its place isn't in use any more. Restore it first.");
+        // B135: a row marked as a controlled drug can only be confirmed as one
+        if (!controlled && w.why === "controlled") throw new Refused("This row was marked as a controlled drug: it can only be confirmed as one.");
+        // B133: names compared with the decimal point kept (nameKey: "1.0" is never "10"); a name only near a controlled drug joins nothing
+        let item = (w.itemId ? this.door.get("item", String(w.itemId)) : undefined)
+          ?? (w.near ? undefined : this.door.records("item").find(i => i.state === "Active" && i.controlled !== true && nameKey(String(i.name)) === nameKey(String(w.item))));
+        if (!controlled && item?.controlled === true) throw new Refused(`${String(item.name)} is a controlled drug: its stock comes in through the register.`);
+        // B304 (hostile round 7): a row named like an active controlled drug (the same drug written the same or another way) is
+        // never made into an ordinary twin of it: the store's own plain refusal, before the rules
+        if (!controlled && !item) {
+          const k = sameDrugKey(String(w.item ?? ""));
+          const cd = k ? this.door.records("item").find(i => i.controlled === true && i.state === "Active" && sameDrugKey(String(i.name)) === k) : undefined;
+          if (cd) throw new Refused(`${String(w.item)} is the controlled drug ${String(cd.name)}: its stock comes in through the register. Confirm the row as a controlled drug, or correct its name in the stock list.`);
         }
-      }
-      msgs.push({ recordType: "importwait", recordId: waitId, op: "archive", data: { decided: controlled ? "controlled" : "ordinary" }, by: me.id });
-      await this.save(msgs);
+        // B135: an archived controlled drug is used again (restored in the same save), never made twice
+        let restore = false;
+        if (item && item.state !== "Active") { if (item.controlled === true && controlled) restore = true; else throw new Refused(`${String(item.name)} is archived: restore it first.`); }
+        if (controlled) this.witnessOk(witness, me.id);
+        const qty = Number(w.qty) || 0;
+        const msgs: Msg[] = [];
+        const itemId = item ? item.id : nid();
+        // B304 (hostile round 7): confirming a row as "not a controlled drug" is the Head Doctor's answer "not the same drug" for
+        // every controlled drug its name is near (as decideSameDrug writes it): the item carries it (Head only, allowed when it is
+        // made), so its stock isn't frozen while she decides exactly that question
+        const notSame = controlled ? [] : this.nearDrugsOf(item ?? { id: itemId, name: String(w.item ?? ""), state: "Active", controlled: false });
+        if (!item) msgs.push({ recordType: "item", recordId: itemId, op: "create", data: { itemNo: nextNumber("I", this.door.records("item"), "itemNo", 4), name: String(w.item), categoryId: null, unit: String(w.unit ?? ""), controlled, ...(notSame.length ? { notSameDrug: notSame } : {}) }, by: me.id });
+        else if (controlled && item.controlled !== true) msgs.push({ recordType: "item", recordId: itemId, op: "set", data: { controlled: true, controlledNote: "" }, by: me.id });
+        else if (notSame.length) msgs.push({ recordType: "item", recordId: itemId, op: "set", data: { notSameDrug: [...new Set([...(Array.isArray(item.notSameDrug) ? (item.notSameDrug as unknown[]).map(String) : []), ...notSame])] }, by: me.id });
+        const probe = { id: "", itemId, locationId: place.id, lot: String(w.lot ?? ""), expiry: (w.expiry as string) ?? null };
+        const dest = item ? matchingLine(this.door.records("line"), probe, place.id) : undefined;
+        const destId = dest ? dest.id : nid();
+        // B304: a new ordinary item's first line is made with its amount (a new item with its stock, as a load makes it)
+        const withQty = !controlled && !item;
+        if (!dest) msgs.push({ recordType: "line", recordId: destId, op: "create", data: { itemId, locationId: place.id, qty: withQty ? qty : 0, required: w.required ?? null, lot: String(w.lot ?? ""), expiry: w.expiry ?? null, ...(w.toCheck ? { toCheck: String(w.toCheck) } : {}) }, by: me.id });   // B101: the guess travels to the line
+        if (restore) msgs.unshift({ recordType: "item", recordId: itemId, op: "restore", data: {}, by: me.id });
+        if (!controlled) { if (!withQty) msgs.push({ recordType: "line", recordId: destId, op: "delta", data: { field: "qty", by: qty, from: String(w.file ?? "") }, by: me.id }); }
+        else {
+          // B134 (Q52 = A): the imported amount of a controlled drug is a count: what is on that shelf now. The register is set to
+          // what the Store and bags then hold: a new register opens at that number; one that is open gets a correction of the
+          // difference (none if it already agrees). The shelf line is set to the counted number, naming the register line.
+          const onLine = dest ? Number(dest.qty) || 0 : 0;
+          const had = this.plainLedger(itemId), bal = balanceOf(had), after = this.onShelves(itemId) - onLine + qty;
+          const where = `${String(w.file)} (${String(w.sheet)}, row ${String(w.row)})`;
+          let cdId: string | undefined = nid();
+          if (!had.length) msgs.push(this.line({ itemId, kind: "opening", qty: after, witness, reason: `Opening balance: counted on the shelf at the import of ${where}`, doctor: me.id, how: "self", place: String(place.name ?? ""), lot: String(w.lot ?? ""), expiry: (w.expiry as string) ?? null, names: this.names({ by: me.id, witness, doctor: me.id }) }, me.id, cdId));
+          else if (after !== bal) msgs.push(this.line({ itemId, kind: "correction", qty: after - bal, witness, reason: `Counted on the shelf at the import of ${where}: the register set to what the Store and bags hold`, doctor: me.id, how: "self", ref: null, place: String(place.name ?? ""), lot: String(w.lot ?? ""), expiry: (w.expiry as string) ?? null, names: this.names({ by: me.id, witness, doctor: me.id }) }, me.id, cdId));
+          else cdId = had[had.length - 1]?.line.id;   // the register already agrees: the shelf line names its newest line
+          if (qty !== onLine) msgs.push({ recordType: "line", recordId: destId, op: "delta", data: { field: "qty", by: qty - onLine, cdline: cdId, from: String(w.file ?? "") }, by: me.id });
+        }
+        if (dest && w.toCheck) msgs.push({ recordType: "line", recordId: dest.id, op: "set", data: { toCheck: [dest.toCheck, w.toCheck].filter(Boolean).join("; ") }, by: me.id });   // B135: the note travels
+        msgs.push({ recordType: "importwait", recordId: waitId, op: "archive", data: { decided: controlled ? "controlled" : "ordinary" }, by: me.id });
+        return msgs;
+      }, () => this.ownPin(me, myPin));   // B125
+    });
+  }
+
+  // ---- B116 (Q51 = A): changes kept although the person had lost the right at that moment ----
+  /** What Management and the Head Doctor are asked to look at (until one of them marks it checked), oldest first. */
+  toCheckAfterLoss() { return this.door.toCheckAfterLoss().map(x => ({ ...x, name: String(this.person(x.by)?.name ?? x.by) })); }
+  /** Someone at Manage level or the Head Doctor marks one of them checked. */
+  markChecked(actor: StoredRecord, key: string) {
+    return this.one(async () => {
+      const me = this.worker(actor);
+      if (!can(me.level, "changeSettings") && !this.isHead(me.id)) throw new Refused("Only Management or the Head Doctor marks these as checked.");
+      const x = this.door.toCheckAfterLoss().find(x => x.key === key);
+      if (!x) throw new Refused("That has already been checked.");
+      // B176: nobody checks their own kept work (nor work in a save they took part in)
+      const inSave = new Set(this.door.messages().filter(m => x.messageIds.includes(m.messageId)).map(m => m.by));
+      if (x.by === me.id || inSave.has(me.id)) throw new Refused("Nobody marks their own work as checked. Another Management person or the Head Doctor does.");
+      await this.kept.apply({ recordType: "check", recordId: "chk-" + key, op: "create", data: { save: key }, by: me.id });
     });
   }
 
@@ -362,22 +774,50 @@ export class RegisterStore {
       const t = this.person(personId); if (!t || t.state !== "Active") throw new Refused("Pick someone from the people list.");
       if (mayApprove(t)) throw new Refused(`${String(t.name)} already has the right.`);
       const first = this.doctors().length === 0;
-      if (first) { if (!can(me.level, "changeLevels")) throw new Refused("The first doctor is set by Management, once."); }
+      if (first) { if (!can(me.level, "changeLevels")) throw new Refused("The first doctor is set by Management, once."); if (personId === me.id) throw new Refused("Nobody can give the right to themselves. Another Management person names the first doctor."); }   // B94
       else {
         if (!mayApprove(me)) throw new Refused("Only a doctor can give this right. Manage level can't change the list.");
         if (personId === me.id) throw new Refused("Nobody can give the right to themselves.");
       }
       if (!isDoctorByProfession(t)) throw new Refused(`Only a doctor with a medical code can be on this list. ${String(t.name)} ${t.profession === "Doctor" ? "hasn't typed their medical code yet" : "isn't entered as a doctor"}.`);
-      await this.door.apply({ recordType: "person", recordId: personId, op: "set", data: { cdRight: true }, by: me.id });
+      // B347 (hostile round 8, guide finding 1): the only doctor is Head Doctor without a mark (headDoctors: the only one). Giving a
+      // second doctor the right would leave nobody Head, so in the same save she is marked Head Doctor (first), and stays Head.
+      const imp = first ? [] : this.heads();
+      const ends = imp.length === 1 && imp[0].headDoctor !== true && imp[0].id === me.id ? imp[0] : undefined;
+      // the rules accept her own Head mark today only from Management (incoming.ts: only Management names the Head Doctor); for a
+      // Work-level only doctor the rules need the B347 rule (SELF_HEAD_RULE). Until then the grant is saved as before and the
+      // screen is told that the automatic Head Doctor ends (headEnds), so Management can name her.
+      const keep = ends && (can(me.level, "changeLevels") || SELF_HEAD_RULE) ? ends : undefined;
+      await this.save([...(keep ? [{ recordType: "person", recordId: keep.id, op: "set" as const, data: { headDoctor: true, headAt: this.door.now() }, by: me.id }] : []),
+        { recordType: "person", recordId: personId, op: "set" as const, data: { cdRight: true }, by: me.id }]);
+      return { staysHead: keep ? String(keep.name) : null, headEnds: ends && !keep ? String(ends.name) : null };
     });
   }
-  /** A doctor removes someone's right (themselves included); logged and shown to every doctor; the last doctor can't be removed. */
-  revoke(actor: StoredRecord, personId: string) {
+  /**
+   * A doctor removes someone's right (themselves included); logged and shown to every doctor; the last doctor can't be removed.
+   * B260 (hostile round 5): removing the right of the Head Doctor takes the Head mark with it, so it is a handover (as setHead,
+   * B179): it needs the Head Doctor's PIN (`headPin`) and the remover's own PIN (`myPin`), and is saved in the Head Doctor's
+   * name (she proved it), with an event naming who removed it. The Head Doctor removing her own right hands the mark over first.
+   */
+  revoke(actor: StoredRecord, personId: string, myPin?: string, headPin?: string) {
     return this.one(async () => {
-      const me = this.doctor(actor);
-      const t = this.person(personId); if (!t || !mayApprove(t)) throw new Refused("That person doesn't have the right.");
-      if (this.doctors().length <= 1) throw new Refused(`${String(t.name)} is the only person who can approve controlled drugs. Give the right to someone else first.`);
-      await this.door.apply({ recordType: "person", recordId: personId, op: "set", data: { cdRight: false }, by: me.id });
+      let me!: StoredRecord, head = false;
+      await this.checked(() => {   // B248
+        me = this.doctor(actor);
+        const t = this.person(personId); if (!t || !mayApprove(t)) throw new Refused("That person doesn't have the right.");
+        if (this.doctors().length <= 1) throw new Refused(`${String(t.name)} is the only person who can approve controlled drugs. Give the right to someone else first.`);
+        head = this.isHead(t.id) || t.headDoctor === true;
+        if (!head) return [{ recordType: "person", recordId: personId, op: "set", data: { cdRight: false }, by: me.id }];
+        if (t.id === me.id) throw new Refused("You are the Head Doctor. Hand the Head Doctor mark over first (Management names the next Head Doctor with your PIN), then remove your right.");
+        return [{ recordType: "person", recordId: personId, op: "set", data: { cdRight: false, headDoctor: false }, by: t.id },   // B97
+          { recordType: "event", op: "create", data: { what: "Head Doctor's right removed with the Head Doctor's PIN", personId, removedBy: me.id }, by: t.id }];
+      }, async () => {
+        if (!head) return;
+        await this.ownPin(me, myPin);
+        const t = this.person(personId)!;
+        if (!headPin) throw new Refused(`Removing the Head Doctor's right is a handover: ${String(t.name)} (Head Doctor now) types their PIN.`);
+        await this.pinTry(t.id, headPin, me);
+      });
     });
   }
 }

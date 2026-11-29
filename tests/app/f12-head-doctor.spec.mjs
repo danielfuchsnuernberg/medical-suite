@@ -11,7 +11,7 @@ let app, page;
 
 async function launch(who = "Cara Demo") {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "md-test-"));
-  app = await electron.launch({ args: [path.join(ROOT, "apps/desktop")], env: { ...process.env, TZ: "Pacific/Port_Moresby", MD_TEST: "1", MD_USER_DATA: dir } });
+  app = await electron.launch({ args: [path.join(ROOT, "apps/desktop"), "-ApplePersistenceIgnoreState", "YES"], env: { ...process.env, TZ: "Pacific/Port_Moresby", MD_TEST: "1", MD_USER_DATA: dir } });
   page = await app.firstWindow();
   await signIn(page, who);
   await page.waitForSelector(".shell");
@@ -75,6 +75,9 @@ test("F12.14 Management names the one Head Doctor; a lone doctor is it automatic
   await row("demo-p4").getByLabel("Head Doctor: Dina Test").click();
   await expect(row("demo-p4").getByLabel("Head Doctor: Dina Test")).toBeChecked();
   await row("demo-p2").getByLabel("Head Doctor: Dr Ben Sample").click();                            // only one: it moves to Ben
+  // B179 (Q64 = A): moving it from Dina is a handover: Dina (Head Doctor now) types her PIN
+  await page.getByTestId("head-pin").getByLabel("Head Doctor's PIN").fill("1234");
+  await page.getByTestId("head-pin").getByRole("button", { name: "Name Head Doctor" }).click();
   await expect(row("demo-p2").getByLabel("Head Doctor: Dr Ben Sample")).toBeChecked();
   await expect(row("demo-p4").getByLabel("Head Doctor: Dina Test")).not.toBeChecked();
   expect(await page.evaluate(() => window.__mdTest.register.heads().map(p => p.id))).toEqual(["demo-p2"]);
@@ -102,6 +105,7 @@ test("F12.15 only a Head Doctor ticks Controlled drug, after a confirm box with 
   const c = page.getByTestId("cd-confirm");
   await expect(c).toContainText("Make Saline 0.9% 500 ml a controlled drug?");
   await expect(c.getByTestId("cd-shelves")).toHaveText("28");                                         // Bag 1 and the Store
+  await c.getByLabel("Your PIN").fill("1234");                                                       // B125 (Q53 = A): the Head Doctor's own PIN (B311, round 7: typed first, the button waits for it)
   await c.getByRole("button", { name: "Yes, make it controlled" }).click();
   await expect(c.getByTestId("refusal")).toHaveText("A witness has to sign: someone who was there. Nothing was changed.");
   await c.getByLabel("Witness").selectOption({ label: "Dina Test" });
@@ -121,6 +125,7 @@ test("F12.15 only a Head Doctor ticks Controlled drug, after a confirm box with 
   // untick: a reason, and the register stays read-only
   await openItem("Saline");
   await page.getByTestId("cd-box").getByLabel("Controlled drug").click();
+  await page.getByTestId("cd-confirm").getByLabel("Your PIN").fill("1234");                          // B125 (B311, round 7: typed first)
   await page.getByTestId("cd-confirm").getByRole("button", { name: "Yes, no longer controlled" }).click();
   await expect(page.getByTestId("cd-confirm").getByTestId("refusal")).toContainText("Say why it is no longer a controlled drug.");
   await page.getByTestId("cd-confirm").getByLabel("Why").fill("Ticked by mistake");

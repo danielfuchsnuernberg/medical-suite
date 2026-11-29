@@ -55,3 +55,13 @@ describe("B70 menu icons", () => {
     expect(MENU_BOTTOM.icon).toBe("settings");
   });
 });
+
+describe("B112 status over all places", () => {
+  it("a place below zero is never hidden by the others; stock that is all expired says Expired", () => {
+    const ls = [{ id: "a", itemId: "x", locationId: "store", qty: 7, required: null, expiry: null }, { id: "b", itemId: "x", locationId: "bag1", qty: -5, required: 2, expiry: null }];
+    expect(itemRows([{ id: "x", name: "X", state: "Active" }], ls as any, isStore)[0]).toMatchObject({ total: 2, status: "below" });
+    const old = [{ id: "c", itemId: "y", locationId: "store", qty: 4, required: null, expiry: "2026-01-01" }];
+    expect(itemRows([{ id: "y", name: "Y", state: "Active" }], old as any, isStore, "2026-11-28")[0].status).toBe("expired");
+    expect(itemRows([{ id: "y", name: "Y", state: "Active" }], old as any, isStore, "2025-11-28")[0].status).toBe("none");
+  });
+});

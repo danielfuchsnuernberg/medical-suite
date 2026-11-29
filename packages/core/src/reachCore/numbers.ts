@@ -21,3 +21,12 @@ export function shownNumbers(records: R[], field: string): Map<string, string> {
   }
   return out;
 }
+
+/** B221 (hostile round 4): two computers offline gave the same number: true for the record that got it LATER (by when it was
+ *  made, then by id, the same on every computer). Both records are kept; the screen offers this one a new number. */
+export function numberTaken(records: R[], field: string, id: string): boolean {
+  const me = records.find(r => r.id === id); const v = me?.[field]; if (!me || typeof v !== "string" || !v) return false;
+  const key = (r: R) => [Number(r.createdAt ?? 0), r.id] as const;
+  const [ma, mi] = key(me);
+  return records.some(r => r.id !== id && r[field] === v && (Number(r.createdAt ?? 0) < ma || (Number(r.createdAt ?? 0) === ma && r.id.localeCompare(mi) < 0)));
+}
