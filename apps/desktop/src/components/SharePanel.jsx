@@ -46,7 +46,17 @@ export default function SharePanel({ door, tick, timeZone, dateStyle, toast, edi
   // B337 (hostile round 8): a computer's file gone from the folder (retired and tidied away, or lost): said, with what this computer passes on
   const gone = typeof door.missingFiles === "function" ? door.missingFiles() : [];
   const missing = gone.length ? <div className="att att-warning" data-testid="share-missing"><span>{gone.map(m => { const n = computerName(door, m.device); return `${n.charAt(0).toUpperCase() + n.slice(1)}'s file is missing from the shared folder (${m.file}). This computer passes on the ${m.changes} ${m.changes === 1 ? "change" : "changes"} from it that it has, so the other computers still get ${m.changes === 1 ? "it" : "them"}.`; }).join(" ")} If that computer is still in use, check the shared folder.</span></div> : null;
-  const unread = t && Array.isArray(t.unread) && t.unread.length ? <div className="form-err" data-testid="share-unread"><b>Not read from the shared folder:</b> {t.unread.map(u => `${computerName(door, String(u.file).replace(".changes", ""))}: ${u.why}`).join(" · ")}. Tell the person who looks after the program.</div> : null;
+  // Q67 = A: a restore from another computer refused here keeps the computers apart until it is taken over here (or undone there)
+  const refusedRestores = typeof door.refusedRestores === "function" ? door.refusedRestores() : [];
+  const takeOver = (save) => door.acceptRestore(me, save).then(() => toast("Restore taken over on this computer. The computers are together again.", "success"), e => toast(String(e.message || e), "danger"));
+  const apartList = refusedRestores.length ? <div className="att att-danger" data-testid="share-refused-restores" style={{ flexDirection: "column", alignItems: "stretch" }}>
+    <b>Refused here: the computers are apart</b>
+    <ul>{refusedRestores.map(h => <li key={h.save}>{personName(door, h.by)}&apos;s restore{h.device ? ` on ${computerName(door, h.device)}` : ""} ({h.records} {h.records === 1 ? "record" : "records"}, {when(h.at)}) {edit && me ? <button type="button" className="btn small" onClick={() => takeOver(h.save)}>Take it over</button> : <span className="muted small">Someone at Manage level decides this.</span>}</li>)}</ul>
+  </div> : null;
+  // B350: a file iCloud keeps in the cloud for now is read at a later sync: said plainly, not as a problem
+  const all = t && Array.isArray(t.unread) ? t.unread : [];
+  const loading = all.filter(u => /still being downloaded/.test(String(u.why))), bad = all.filter(u => !loading.includes(u));
+  const unread = <>{loading.length ? <p className="muted small" data-testid="share-downloading">Still downloading from iCloud: {loading.map(u => computerName(door, String(u.file).replace(".changes", ""))).join(", ")}. Read at a later sync.</p> : null}{bad.length ? <div className="form-err" data-testid="share-unread"><b>Not read from the shared folder:</b> {bad.map(u => `${computerName(door, String(u.file).replace(".changes", ""))}: ${u.why}`).join(" · ")}. Tell the person who looks after the program.</div> : null}</>;
   return (
     <section className="panel" data-testid="share-panel">
       <div className="panel-head"><div><h2>Sharing with other computers</h2>
@@ -58,7 +68,8 @@ export default function SharePanel({ door, tick, timeZone, dateStyle, toast, edi
         <div className="kv"><span>Other computers</span><span data-testid="share-others">{t && t.others && t.others.length
           ? t.others.map(o => `${computerName(door, o.file.replace(".changes", ""))}: ${o.messages} ${o.messages === 1 ? "change" : "changes"}, latest ${when(o.lastAt)}`).join(" · ")
           : "none yet: the other computer appears once it has picked this folder"}</span></div>
-        {door.later ? <div className="form-err" data-testid="share-later">{door.later} {door.later === 1 ? "change is" : "changes are"} dated more than 10 minutes ahead of this computer's clock. {door.later === 1 ? "It waits" : "They wait"} until the time is reached. Check the date and time on the other computer.</div> : null}
+        {door.later ? <div className="form-err" data-testid="share-later">{door.later} {door.later === 1 ? "change is" : "changes are"} dated more than 20 minutes ahead of this computer's clock. {door.later === 1 ? "It waits" : "They wait"} until the time is reached. Check the date and time on the other computer.</div> : null}
+        {apartList}
         {unread}
         {missing}
         {refusedList}

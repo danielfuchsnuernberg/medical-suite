@@ -25,12 +25,17 @@ describe("B133, B135 at the Head Doctor's confirm", () => {
     const { door, reg } = await open();
     const before = reg.ledger("demo-i5").length;
     await wait(door, { item: "Morphine 1.0 mg/ml (demo)", itemId: null });
-    await reg.confirmImport(P(door, "demo-p2"), reg.waitingImports()[0].id, true, "demo-p4", DEMO_PIN);
+    // B355 (30 Nov 2026, deliberate change): a close name is no longer made its own register by "controlled" alone; the Head
+    // Doctor says "another strength" (its own register)
+    await expect(reg.confirmImport(P(door, "demo-p2"), reg.waitingImports()[0].id, true, "demo-p4", DEMO_PIN)).rejects.toThrow(/has a name close to the controlled drug Morphine 10 mg\/ml \(demo\)/);
+    await reg.confirmImport(P(door, "demo-p2"), reg.waitingImports()[0].id, "strength", "demo-p4", DEMO_PIN);
     expect(reg.ledger("demo-i5").length).toBe(before);
     expect(door.records("item").filter(i => i.name === "Morphine 1.0 mg/ml (demo)").length).toBe(1);
     await wait(door, { item: "Morphine 10 mg/ml (demo)", itemId: null, near: "close to Morphine 10 mg/ml (demo)" });
-    await reg.confirmImport(P(door, "demo-p2"), reg.waitingImports()[0].id, true, "demo-p4", DEMO_PIN);
+    // B355 (deliberate change): a row flagged as only close is never joined by name nor made its own register quietly: refused, asked
+    await expect(reg.confirmImport(P(door, "demo-p2"), reg.waitingImports()[0].id, true, "demo-p4", DEMO_PIN)).rejects.toThrow(/Say which it is/);
     expect(reg.ledger("demo-i5").length).toBe(before);                         // near: never joined by name
+    expect(door.records("item").filter(i => String(i.name).startsWith("Morphine 10 mg/ml")).length).toBe(1);
   });
   it("a row marked controlled can only be confirmed as controlled", async () => {
     const { door, reg } = await open();

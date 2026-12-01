@@ -16,10 +16,10 @@ import { runSeed, type Problem } from "./hostile5-chaos3-lib";
 import { writeFileSync } from "node:fs";
 
 const E = process.env;
-/** Known and held on purpose (counted and printed, not hidden): register vs shelves after concurrent work (B250/B251/B299, Q72),
- *  lines below 0 after two offline take-outs (by design), work refused because it arrived after a change taking the right
+/** Known and held on purpose (counted and printed, not hidden). Q72 = A (30 Nov 2026): register vs shelves is no longer allowed
+ *  (one record: B250/B251/B299). Lines below 0 after two offline take-outs (by design), work refused because it arrived after a change taking the right
  *  (B116/B155/B177), and the same for a near-name item's first line made on a Mac whose person was archived meanwhile. */
-const KNOWN = new Set(["2-register", "2-negative", "3-refused-concurrent", "14-first-line-lost"]);
+const KNOWN = new Set(["2-negative", "3-refused-concurrent", "14-first-line-lost"]);
 /** Owned by another part of the program (printed, not failed here): a near name the core's same-drug check doesn't see
  *  ("Fentanyl 4mg" next to "Fentanyl 4 mg"; packages/core sameOrNearDrugOf). */
 const ELSEWHERE = new Set<string>();   // B326 was a harness artifact (the Head's Mac lacked one of the records); now checked only when it has both

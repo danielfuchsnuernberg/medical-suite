@@ -18,10 +18,10 @@ export function ownAfterRestore(messages, fileText, device) {
   return { n: at.size, last };
 }
 
-// B338 (hostile round 8): the shared folder holds changes, but even the oldest is dated more than 10 minutes after this computer's
+// B338 (hostile round 8): the shared folder holds changes, but even the oldest is dated more than 20 minutes (B383) after this computer's
 // clock: nothing can be taken (a change ahead of the clock waits), and the reason is this computer's date and time, not iCloud.
 // texts: the folder's files' contents. Returns how far ahead the oldest change is (ms), or 0.
-export const AHEAD_MS = 10 * 60 * 1000;
+export const AHEAD_MS = 20 * 60 * 1000;   // B383: the same as the store's FUTURE_MS (two clocks each up to 10 minutes off)
 export function clockBehindBy(texts, now) {
   let first = Infinity;
   for (const text of Array.isArray(texts) ? texts : []) if (typeof text === "string") for (const raw of text.split("\n")) {
@@ -31,3 +31,17 @@ export function clockBehindBy(texts, now) {
   }
   return Number.isFinite(first) && first - now > AHEAD_MS ? first - now : 0;
 }
+
+// B353 (hostile round 9): two Macs whose clocks are apart by more than 20 minutes (B383): the other computer's newest changes are dated
+// ahead of this clock, so they wait here and setting up (or joining) fails for a while. How far ahead the newest change is (ms),
+// or 0 when none is more than 20 minutes ahead.
+export function newestAheadBy(texts, now) {
+  let last = -Infinity;
+  for (const text of Array.isArray(texts) ? texts : []) if (typeof text === "string") for (const raw of text.split("\n")) {
+    const line = raw.replace(/^﻿/, "");
+    if (!line.trim()) continue;
+    try { const c = JSON.parse(line); if (c && typeof c.at === "number" && Number.isFinite(c.at) && typeof c.messageId === "string" && c.at > last) last = c.at; } catch { /* a half line */ }
+  }
+  return Number.isFinite(last) && last - now > AHEAD_MS ? last - now : 0;
+}
+export const clockBehindText = (minutes) => `This Mac's clock is behind the other computer's by about ${minutes} minutes: set the date and time automatically (System Settings › General › Date & Time) and try again.`;

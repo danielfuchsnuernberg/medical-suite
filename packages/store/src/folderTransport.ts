@@ -30,6 +30,8 @@ export const MAX_FILE_CHARS = 64_000_000;
 export const MAX_SYNC_CHARS = 256_000_000;
 /** B158: a file in the folder that was not read this time, and why (for Settings › Sharing). */
 export interface Unread { file: string; why: string }
+/** B350: the words main.cjs uses when a file is only an iCloud placeholder for now ("… is still being downloaded from iCloud."). */
+export const DOWNLOADING = /still being downloaded/i;
 const mb = (n: number) => `${Math.ceil(n / 1e6).toLocaleString("en")} MB`;
 
 const isChange = (c: any): c is Change => !!c && typeof c === "object" && typeof c.messageId === "string" && typeof c.recordType === "string" && typeof c.op === "string" && typeof c.recordId === "string";
@@ -54,12 +56,15 @@ export class FolderTransport implements Transport {
   /** B224: the ids already in this computer's own file (from the last read, or read once before the first write). */
   private ownIds: Set<string> | null = null;
   constructor(private io: FolderIO, private ownFile: string, private now: () => number = Date.now) {}
-  private async knownOwn(): Promise<Set<string>> {
+  /** B350: null when this computer's own file is in the folder but can't be read now (iCloud keeps it in the cloud: only its
+   *  placeholder is here): nothing is written into it until it is back, so its history is never written twice. */
+  private async knownOwn(): Promise<Set<string> | null> {
     if (this.ownIds) return this.ownIds;
     const ids = new Set<string>();
     try {
       if ((await this.io.list()).includes(this.ownFile)) {
-        const text = await this.io.read(this.ownFile);
+        let text: unknown;
+        try { text = await this.io.read(this.ownFile); } catch (e) { if (DOWNLOADING.test(String((e as Error)?.message ?? e))) return null; throw e; }
         if (typeof text === "string") for (const raw of text.split("\n")) { const line = raw.replace(/^\uFEFF/, ""); if (!line.trim() || line.length > MAX_CHANGE_CHARS) continue; try { const c = JSON.parse(line); if (isChange(c)) ids.add(c.messageId); } catch { /* a half line */ } }
       }
     } catch { /* can't read it now: nothing is taken as there, so nothing is lost (at worst written twice, kept once) */ return ids; }
@@ -74,6 +79,7 @@ export class FolderTransport implements Transport {
     // B224: a change already in this computer's own file (e.g. a backup put back on the recovery screen, all to the outbox) is
     // done without being written again
     const own = await this.knownOwn();
+    if (!own) return done;   // B350: its own file is still being downloaded: sent at a later sync
     changes = changes.filter(c => { if (own.has(c.messageId)) { done.push(c.messageId); return false; } return true; });
     let piece: string[] = [], ids: string[] = [], size = 0;
     const flush = async () => { if (!piece.length) return; await this.io.append(piece.join("\n") + "\n"); for (const id of ids) { done.push(id); own.add(id); } piece = []; ids = []; size = 0; };   // B195: a loop, never a spread of a big list into a call
@@ -96,7 +102,13 @@ export class FolderTransport implements Transport {
       if (total >= MAX_SYNC_CHARS) { unread.push({ file: name, why: `not read this time: the folder holds more than ${mb(MAX_SYNC_CHARS)} in all` }); continue; }
       let text: unknown = "";
       try { text = await this.io.read(name); }
-      catch (e) { if (/too big/i.test(String((e as Error)?.message ?? e))) unread.push({ file: name, why: String((e as Error).message).replace(/^Error invoking remote method '[^']+': (Error: )?/, "") }); continue; }   // still downloading: next time
+      catch (e) {
+        const m = String((e as Error)?.message ?? e);
+        if (/too big/i.test(m)) unread.push({ file: name, why: m.replace(/^Error invoking remote method '[^']+': (Error: )?/, "") });
+        // B350: iCloud keeps the file in the cloud for now: it is there (listed, never taken as removed), read at a later sync
+        else if (DOWNLOADING.test(m)) unread.push({ file: name, why: "still being downloaded from iCloud: read at a later sync" });
+        continue;
+      }   // still downloading: next time
       if (typeof text !== "string") continue;
       if (text.length > MAX_FILE_CHARS) { unread.push({ file: name, why: `not read: ${mb(text.length)}, more than the ${mb(MAX_FILE_CHARS)} one computer's file may have` }); continue; }
       if (total + text.length > MAX_SYNC_CHARS) { unread.push({ file: name, why: `not read this time: the folder holds more than ${mb(MAX_SYNC_CHARS)} in all` }); total = MAX_SYNC_CHARS; continue; }

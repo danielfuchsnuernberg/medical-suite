@@ -26,7 +26,9 @@ export default function Dialog({ title, children, onClose, footer, testid = "dia
     const items = () => [...me.querySelectorAll(FOCUSABLE)].filter(el => el.getClientRects().length > 0);
     const first = me.querySelector("input:not([disabled]), select:not([disabled]), button.primary") || items()[0] || me;
     first.focus();
-    const inList = (t) => t instanceof Element && t.closest("#md-selpop");      // the program's own drop-down list belongs to the box
+    // B372 (final round 3): a field that opens with a value (an amount of 1) has it selected, so typing replaces it ("3", not "13")
+    if (first instanceof HTMLInputElement && first.value && typeof first.select === "function" && /^(text|number|search|tel|)$/.test(first.type)) first.select();
+    const inList =(t) => t instanceof Element && t.closest("#md-selpop");      // the program's own drop-down list belongs to the box
     const onKey = (e) => {
       if (!top()) return;
       if (e.key === "Escape") { e.stopPropagation(); leaveRef.current(); return; }

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { can, LEVELS, OFFICES, shownNumbers, staffCounts, initials, formatCalendarDate, todayIn, personTrainingSummary, trainingCounts, expiryFor, completionProblem, validMonthsOf, visibleFields } from "@md/core";
 import Icon from "../components/Icon.jsx";
 import Dialog from "../components/Dialog.jsx";
+import { archiveWords } from "../state/archiveWords.js";
 
 // F14 — Staff (June J2, demo batch 4). This app's own people list in the REACH Core shape (hidden ID, name, office,
 // stamps), to be merged into the one list Ops Management keeps later (REACH Q37).
@@ -178,7 +179,7 @@ function Profile({ p, me, accounts, training, today, manage, departments, deptNa
         <Dialog title={`Archive ${p.name}?`} onClose={() => setConfirm(null)} testid="confirm-archive" footer={<>
           <button type="button" className="btn" onClick={() => setConfirm(null)}>Cancel</button>
           <button type="button" className="btn primary" onClick={async () => { await run(() => accounts.archive(me, p.id)); setConfirm(null); }}>Archive</button></>}>
-          <p>{String(p.name)} can't sign in any more and leaves the counts. Everything they did stays in the history, and Manage level can restore them.</p>
+          {(() => { const w = archiveWords(p, accounts.people(true)); return <><p>{w.text}</p>{w.head ? <p data-testid="archive-head"><b>{w.head}</b></p> : null}</>; })()}
         </Dialog>) : null}
       {confirm === "delete" ? (
         <Dialog title={`Delete ${p.name} for good?`} onClose={() => setConfirm(null)} testid="confirm-delete" footer={<>

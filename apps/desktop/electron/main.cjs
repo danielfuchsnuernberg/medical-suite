@@ -49,6 +49,14 @@ const TRIAL = process.env.MD_TRIAL === "1" || (!process.env.MD_USER_DATA && read
 if (TRIAL) app.setPath("userData", path.join(app.getPath("appData"), "REACH Medical Suite – real trial"));
 // A separate data folder (used by program tests, so they never touch the data of a program someone has open).
 if (process.env.MD_USER_DATA) app.setPath("userData", process.env.MD_USER_DATA);
+// Q70 = A (B227): real data opens only in the installed program. The unpacked program (npm start, npm run trial, the dev
+// Electron, the old launcher in ~/Applications) never opens the real side: it shows a plain screen saying so (FileVaultGate,
+// state "unpacked"), and its data folder is a throwaway one in the temporary folder, so nothing in the real trial's folder is
+// opened, made or changed. The one exception is a program test: test mode with a throwaway folder (checked below; any other
+// test-mode start on the real side does not start at all, B225).
+const REAL_REFUSED = TRIAL && !app.isPackaged && process.env.MD_TEST !== "1";
+const REFUSED_DIR = REAL_REFUSED ? fs.mkdtempSync(path.join(os.tmpdir(), "md-real-refused-")) : null;
+if (REFUSED_DIR) app.setPath("userData", REFUSED_DIR);
 // B229: one copy of the program per data folder. A second start ends here, before any other line runs (no carry-over, no
 // file put right, nothing opened): app.quit() alone let the rest of this file run on the open copy's folder.
 // B322: Chromium can't make its lock on a disk that is completely full either: then requestSingleInstanceLock() says "no" too.
@@ -94,13 +102,14 @@ const fvForced = () => (TEST && /^(on|off|unknown)$/.test(process.env.MD_TEST_FI
 const fileVaultSays = (out) => /Decryption in progress/i.test(out) ? "off" : /FileVault is On\./.test(out) || /Encryption in progress/i.test(out) ? "on" : /FileVault is Off\./.test(out) ? "off" : "unknown";
 let vault = null;   // the last answer on the real side
 const checkVault = () => {
+  if (REAL_REFUSED) return Promise.resolve(vault = { state: "unpacked" });          // Q70: the real side never opens here
   if (!TRIAL) return Promise.resolve({ state: "not-needed" });                       // the DEMO side
   if (process.platform !== "darwin") return Promise.resolve({ state: "not-checked" }); // Windows / Linux: BitLocker later
   const forced = fvForced(); if (forced) return Promise.resolve(vault = { state: forced });
   return new Promise((res) => require("child_process").execFile("/usr/bin/fdesetup", ["status"], { timeout: 10000, env: { PATH: "/usr/bin:/bin:/usr/sbin:/sbin" } },
     (err, out) => res(vault = { state: err ? "unknown" : fileVaultSays(String(out)) })));
 };
-const realMayOpen = () => !TRIAL || process.platform !== "darwin" || (!!vault && vault.state === "on");
+const realMayOpen = () => !REAL_REFUSED && (!TRIAL || process.platform !== "darwin" || (!!vault && vault.state === "on"));
 // B346 (hostile round 8): checked again while the real data is open: whenever a program window comes to the front, and every 5
 // minutes. FileVault turned off meanwhile: the program's own files close at once (realOnly) and every window starts its page
 // again, which shows the FileVault screen instead of the data. Nothing is asked then (counts typed but not saved are dropped: a
@@ -120,7 +129,7 @@ const recheckVault = async () => {
   setTimeout(() => { vaultClosing = false; }, 5000);
 };
 // the program's own files next to the real data (backups, the shared folder, the set-up mark) wait for the same answer
-const realOnly = (fn) => (...a) => { if (!realMayOpen()) throw new Error("The real data stays closed until FileVault is on."); return fn(...a); };
+const realOnly = (fn) => (...a) => { if (!realMayOpen()) throw new Error(REAL_REFUSED ? "Real data opens only in the installed REACH Medical Suite (Applications)." : "The real data stays closed until FileVault is on."); return fn(...a); };
 // Q56 = A (gate 3): program tests only: the idle sign-out in seconds instead of 15 minutes (MD_TEST_IDLE=<total ms>:<notice ms>)
 const TEST_IDLE = TEST && /^\d{3,7}:\d{3,7}$/.test(process.env.MD_TEST_IDLE || "") ? process.env.MD_TEST_IDLE : null;
 
@@ -355,7 +364,7 @@ function createWindow() {
       sandbox: true,
       spellcheck: false,
       devTools: !HARDENED,                             // B91, B182: no Developer Tools in the installed program, nor on real data
-      additionalArguments: [...(TRIAL ? ["--md-trial"] : []), ...(TEST ? ["--md-test", ...(process.env.MD_TEST_OFFLINE === "1" ? ["--md-test-offline"] : []), ...(process.env.MD_TEST_EMPTY === "1" ? ["--md-test-empty"] : []), ...(TEST_IDLE ? [`--md-test-idle=${TEST_IDLE}`] : [])] : [])],
+      additionalArguments: [...(TRIAL ? ["--md-trial"] : []), ...(!app.isPackaged && !TEST ? ["--md-source"] : []), ...(TEST ? ["--md-test", ...(process.env.MD_TEST_OFFLINE === "1" ? ["--md-test-offline"] : []), ...(process.env.MD_TEST_EMPTY === "1" ? ["--md-test-empty"] : []), ...(TEST_IDLE ? [`--md-test-idle=${TEST_IDLE}`] : [])] : [])],
     },
   });
   win.once("ready-to-show", () => win.show());
@@ -481,13 +490,20 @@ ipcMain.handle("share:list", realOnly(() => {
   const { folder } = shareInfo(); if (!folder) throw new Error("No shared folder.");
   const names = fs.readdirSync(folder);
   for (const n of names) { const m = PLACEHOLDER.exec(n); if (m && process.platform === "darwin") require("child_process").execFile("/usr/bin/brctl", ["download", path.join(folder, n)], () => {}); }
-  return names.filter(n => CHANGES.test(n) && isPlain(path.join(folder, n)));
+  // B350 (hostile round 9): a file iCloud keeps in the cloud for now (only its placeholder ".<name>.icloud" is here) is listed
+  // under its own name: it is there, only not downloaded yet. Reading it says so (share:read) and the store reads it next time;
+  // it is never taken as a removed file (whose changes this computer would copy into its own file).
+  const out = names.filter(n => CHANGES.test(n) && isPlain(path.join(folder, n)));
+  for (const n of names) { const m = PLACEHOLDER.exec(n); if (m && !out.includes(m[1]) && !fs.existsSync(path.join(folder, m[1])) && isPlain(path.join(folder, n))) out.push(m[1]); }
+  return out;
 }));
 ipcMain.handle("share:read", realOnly((_e, name) => {
   const { folder } = shareInfo(); if (!folder) throw new Error("No shared folder.");
   if (typeof name !== "string" || !CHANGES.test(name)) throw new Error("Not a changes file.");
   const p = path.join(folder, name);
   if (isLink(p)) throw new Error("A link in the shared folder is not read.");
+  // B350: only the iCloud placeholder is here: not downloaded yet (the store reads it at a later sync)
+  if (!fs.existsSync(p) && isPlain(path.join(folder, "." + name + ".icloud"))) throw new Error(`${name} is still being downloaded from iCloud.`);
   return readPlain(p, MAX_SHARE_FILE, "in the shared folder");
 }));
 ipcMain.handle("share:append", realOnly((_e, text) => {
@@ -554,6 +570,43 @@ ipcMain.handle("backups:read", realOnly((_e, name) => {
   const p = path.join(backupDir(), name);
   if (isLink(p)) throw new Error("A link in the backups folder is not read.");
   return readPlain(p, MAX_BACKUP, "in the backups folder");
+}));
+
+// Q73 = A (B253): the controlled-drug register printed or saved as a PDF. The screens make the page (plain HTML, every value
+// escaped; state/registerPrint.js); here it is loaded into a hidden window with scripts switched off and either saved as a PDF
+// (the Mac asks where; a footer "printed by … on …" with page numbers on every page) or sent to the computer's print window.
+// Program tests: the PDF goes into the test data folder (downloads) and the print window is not opened.
+const PRINT_NAME = /^controlled-drug-register-[a-z0-9-]{1,80}\.pdf$/;
+const MAX_PRINT = 20_000_000;
+const escHtml = (v) => String(v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" })[c]);
+ipcMain.handle("register:print", realOnly(async (e, how, html, footer, fileName) => {
+  if (how !== "pdf" && how !== "print") throw new Error("Not a way of printing.");
+  if (typeof html !== "string" || !html.startsWith("<!doctype html>") || html.length > MAX_PRINT) throw new Error("Not a page to print.");
+  if (typeof footer !== "string" || footer.length > 300) throw new Error("Not a footer.");
+  if (how === "pdf" && (typeof fileName !== "string" || !PRINT_NAME.test(fileName))) throw new Error("Not a file name.");
+  const parent = BrowserWindow.fromWebContents(e.sender);
+  const w = new BrowserWindow({ show: false, webPreferences: { javascript: false, sandbox: true, contextIsolation: true, nodeIntegration: false, spellcheck: false, devTools: false } });
+  try {
+    await w.loadURL("data:text/html;charset=utf-8;base64," + Buffer.from(html, "utf8").toString("base64"));
+    if (TEST) global.__mdLastPrint = { how, html, footer, fileName };
+    if (how === "print") {
+      if (TEST) return { done: true };
+      const r = await new Promise((res) => w.webContents.print({ silent: false, printBackground: true, landscape: true, footer }, (ok, why) => res({ ok, why })));
+      return { done: r.ok === true, why: r.ok ? "" : String(r.why || "") };
+    }
+    const pdf = await w.webContents.printToPDF({ landscape: true, pageSize: "A4", printBackground: true, displayHeaderFooter: true,
+      margins: { top: 0.4, bottom: 0.6, left: 0.4, right: 0.4 }, headerTemplate: "<div></div>",
+      footerTemplate: `<div style="font-size:7pt;width:100%;text-align:center;color:#333;font-family:-apple-system,system-ui,sans-serif">${escHtml(footer)} · page <span class="pageNumber"></span> of <span class="totalPages"></span></div>` });
+    let to;
+    if (TEST) { const dir = path.join(app.getPath("userData"), "downloads"); fs.mkdirSync(dir, { recursive: true }); to = path.join(dir, fileName); }
+    else {
+      const r = await dialog.showSaveDialog(parent, { title: "Save the register as a PDF", defaultPath: path.join(app.getPath("documents"), fileName), filters: [{ name: "PDF", extensions: ["pdf"] }] });
+      if (r.canceled || !r.filePath) return { done: false, why: "" };
+      to = r.filePath;
+    }
+    fs.writeFileSync(to, pdf, { mode: PRIVATE_FILE });   // printed copies hold names: readable by this user only
+    return { done: true, file: path.basename(to) };
+  } finally { try { if (!w.isDestroyed()) w.destroy(); } catch { /* gone */ } }
 }));
 
 // Gate 6: every page the program ever makes stays put: no navigating away, no new windows, no embedded pages, and no
@@ -631,4 +684,7 @@ const writing = new Set();
 let quitting = false;
 app.on("before-quit", () => { quitting = true; });
 ipcMain.on("md:writing", (e, busy) => { if (busy === true) writing.add(e.sender.id); else writing.delete(e.sender.id); });
+// Q70: the throwaway folder of an unpacked start on the real side goes with it
+// (at the very end: Chromium still writes into it while quitting)
+if (REFUSED_DIR) process.on("exit", () => { try { fs.rmSync(REFUSED_DIR, { recursive: true, force: true }); } catch { /* the temporary folder is emptied by the Mac */ } });
 app.on("window-all-closed", () => { if (process.platform !== "darwin") app.quit(); });

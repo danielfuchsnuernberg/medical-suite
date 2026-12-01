@@ -151,6 +151,7 @@ test("F2.5 nobody can archive themselves (B23); archiving someone else works and
   await expect(page.evaluate(() => window.__mdTest.accounts.archive(window.__mdTest.door.get("person", "demo-p3"), "demo-p3").then(() => "archived", e => e.message))).resolves.toBe("Nobody can archive themselves. Ask another Manage-level person.");
   expect(await page.evaluate(() => window.__mdTest.door.get("person", "demo-p3").state)).toBe("Active");
   await row("Dina Test").getByRole("button", { name: "Archive" }).click();
+  await page.getByTestId("confirm-archive").getByRole("button", { name: "Archive Dina Test" }).click();   // B359 (final round): Archive asks first
   await expect(row("Dina Test")).toHaveCount(0);
   await page.getByLabel("Show archived people").check();
   await expect(row("Dina Test")).toContainText("Archived");

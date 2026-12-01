@@ -3,7 +3,7 @@ import { findEntry, MENU, can, needsMedicalCode, programName, formatCalendarDate
 import Sidebar from "./components/Sidebar.jsx";
 import SearchBox from "./components/SearchBox.jsx";
 import SyncLight from "./components/SyncLight.jsx";
-import { changeWords, thingWords, computerName, plainReason, dupText } from "./state/words.js";
+import { changeWords, thingWords, computerName, plainReason, dupText, restoreWords, setBackWords, keptWords, undoneWords, unsureWords, toCheckWords } from "./state/words.js";
 import Banners from "./components/Banners.jsx";
 import Toasts from "./components/Toasts.jsx";
 import Icon from "./components/Icon.jsx";
@@ -28,10 +28,11 @@ import DataLost from "./screens/DataLost.jsx";
 import CarryOver from "./screens/CarryOver.jsx";
 import DiskFull from "./screens/DiskFull.jsx";
 import useToday from "./state/useToday.js";
-import useDoor, { markSignedOut, markStayKept } from "./state/useDoor.js";
+import useDoor, { markSignedOut, markStayKept, heldWhileApart } from "./state/useDoor.js";
 import useIdleSignOut from "./state/useIdleSignOut.js";
-import { lossChecks, markChecked } from "./state/lossChecks.js";
+import { lossChecks, markChecked, toCheckList } from "./state/lossChecks.js";
 import { alertClock } from "./state/alertAge.js";
+const MAX_TOASTS = 3;   // B369
 
 const crumbOf = (id) => {
   if (id === "home") return "Workspace";
@@ -106,7 +107,8 @@ export default function App() {
   const scrollTo = useRef(null);
   const [toasts, setToasts] = useState([]);
   const [offlineClosed, setOfflineClosed] = useState(false);
-  const toast = useCallback((text, kind) => setToasts(t => [...t, { id: Math.random().toString(36).slice(2), text, kind }]), []);
+  // B369 (final round 2): at most 3 messages on screen; a new one pushes the oldest out
+  const toast = useCallback((text, kind) => setToasts(t => [...t, { id: Math.random().toString(36).slice(2), text, kind }].slice(-MAX_TOASTS)), []);
   const dropToast = useCallback((id) => setToasts(t => t.filter(x => x.id !== id)), []);
   // B267: counts typed by someone who was archived meanwhile can never be saved: they are dropped (so closing asks nothing)
   const meGone = !!(auth.id && me && me.state !== "Active");
@@ -307,7 +309,28 @@ export default function App() {
   // B116: Management and the Head Doctor see what was kept although made after someone lost the right, until checked
   const loss = lossChecks(door);
   const mayCheck = can(me.level, "changeSettings") || register.isHead(me.id);
-  const toCheck = mayCheck ? loss.list.map(x => ({ key: x.key, name: String(door.get("person", x.by)?.name ?? "Someone"), what: x.recordTypes.map(k => ({ line: "stock", cdline: "controlled-drug register", stocktake: "stock take", item: "item" })[k] ?? k).join(", "), why: x.why, when: `${formatCalendarDate(todayIn(settings.timeZone, x.at), "long")}, ${formatTimeIn(x.at, settings.timeZone)}` })) : [];
+  // B366 (final round 2): a bag archived while one of its lines still holds stock (it came in on another computer while the bag was being
+  // archived): Management is told; for a controlled drug the Head Doctor too
+  const archivedHeld = (() => {
+    const head = register.isHead(me.id), manage = can(me.level, "changeSettings");
+    if (!head && !manage) return [];
+    const out = [];
+    for (const bag of door.records("location")) {
+      if (bag.kind !== "bag" || bag.state === "Active") continue;
+      const held = door.records("line").filter(l => String(l.locationId) === bag.id && Number(l.qty) > 0).map(l => ({ l, it: door.get("item", String(l.itemId)) }))
+        .filter(({ it }) => manage || (it && it.controlled === true));
+      // B380 (final normal-use round 4): archived by a restore (its archive is part of a restore's save): said so, with what to do
+      const arch = door.messages().find(m => m.recordType === "location" && m.recordId === bag.id && m.op === "archive" && m.at === Number(bag.changedAt));
+      const rev = arch && typeof arch.save === "string" ? door.messages().find(m => m.save === arch.save && m.device === arch.device && m.recordType === "event" && m.data && m.data.what === "restored a backup") : null;
+      const byRestore = rev ? { who: String(door.get("person", String(rev.by))?.name ?? "Someone"), made: typeof rev.data.made === "string" ? rev.data.made : "" } : null;
+      if (held.length) out.push({ key: bag.id, bag: String(bag.name), byRestore, what: held.map(({ l, it }) => `${Number(l.qty)}${it && it.unit ? " " + String(it.unit) : ""} ${String(it ? it.name : "?")}`).join(", "), controlled: held.some(({ it }) => it && it.controlled === true), manage });
+    }
+    return out;
+  })();
+  const toCheck = mayCheck ? toCheckList(door, loss.list).map(x => ({ key: x.key, name: String(door.get("person", x.by)?.name ?? "Someone"), what: toCheckWords(door, x), why: x.why, when: `${formatCalendarDate(todayIn(settings.timeZone, x.at), "long")}, ${formatTimeIn(x.at, settings.timeZone)}` })) : [];
+  // B379 (final normal-use round 4): the lines below zero, named (item and place), and Count opened on that line's place
+  const belowLines = data.inv.lines.filter(l => Number(l.qty) < 0).map(l => { const it = data.items.get(l.itemId); return { key: l.id, locationId: String(l.locationId), place: String(data.locs.get(l.locationId)?.name ?? "a place"), text: `${String(it?.name ?? "an item")} in ${String(data.locs.get(l.locationId)?.name ?? "a place")}: ${Number(l.qty)}${it && it.unit ? " " + String(it.unit) : ""}` }; });
+  const countAt = (locationId) => { setCount(s => ({ ...s, locationId, q: "" })); setCountResult(null); go("count"); };
   const checkOne = (key) => markChecked(register, me, key).then(() => toast("Marked as checked.", "success"), e => toast(String(e.message || e), "danger"));
   // B125: a doctor whose PIN was reset sees a red notice until she sets a new one
   const pinEv = typeof register.pinNotice === "function" && register.isDoctor(me.id) ? register.pinNotice(me.id) : null;
@@ -315,7 +338,7 @@ export default function App() {
   // gate 3: the person is told when signing in as them was paused after wrong passwords (for a week)
   const signAlerts = typeof accounts.signInAlerts === "function" ? accounts.signInAlerts(me.id).filter(week) : [];
   // B317: "on this computer" or "on <name>'s computer"
-  const signAlert = signAlerts.length ? { tries: Number(signAlerts[0].tries) || 5, when: `${formatCalendarDate(todayIn(settings.timeZone, Number(signAlerts[0].createdAt)), "long")}, ${formatTimeIn(Number(signAlerts[0].createdAt), settings.timeZone)}`, device: String(signAlerts[0].device ?? ""), where: signAlerts[0].device ? computerName(door, String(signAlerts[0].device)) : "another computer" } : null;
+  const signAlert = signAlerts.length ? { tries: Number(signAlerts[0].tries) || 5, when: `${formatCalendarDate(todayIn(settings.timeZone, Number(signAlerts[0].createdAt)), "long")}, ${formatTimeIn(Number(signAlerts[0].createdAt), settings.timeZone)}`, device: String(signAlerts[0].device ?? ""), where: signAlerts[0].device ? computerName(door, String(signAlerts[0].device)) : "a computer" } : null;   // B360: the store names the computer; unknown: neutral
   // B167: every wrong password (and, for a doctor, every wrong PIN) typed for this person in the last week, on any computer, is
   // shown to them: a slow guesser who stays under the pause is seen too
   const wrongPw = typeof accounts.wrongPasswordAlerts === "function" ? accounts.wrongPasswordAlerts(me.id).filter(week) : [];
@@ -338,14 +361,38 @@ export default function App() {
       if (t === "line" && r) { const item = door.get("item", String(r.itemId))?.name, place = door.get("location", String(r.locationId))?.name; if (typeof item === "string") return typeof place === "string" ? `${item} in ${place}` : item; }
       const n = r && (typeof r.name === "string" ? r.name : null); return n ?? thingWords(t);
     };
-    const what = parts.filter(m => m !== ev).slice(0, 12).map(m => `${m.op === "archive" ? "archives" : m.op === "restore" ? "brings back" : m.op === "create" ? "makes again" : "sets back"} ${nm(m.recordType, m.recordId, m.data)}`);
-    return { save: h.save, name: String(door.get("person", String(h.by))?.name ?? "Someone"), made: ev && typeof ev.data.made === "string" ? ev.data.made : "", records: h.records, what, more: Math.max(0, parts.length - 1 - what.length), device: h.device ? computerName(door, String(h.device)) : "" };
+    const what = parts.filter(m => m !== ev).slice(0, 12).map(m => restoreWords(m.op === "archive" ? "archives" : m.op === "restore" ? "brings back" : m.op === "create" ? "makes again" : "sets back", m.recordType, nm(m.recordType, m.recordId, m.data), m.data));   // B356
+    // B377 (final normal-use round 4): this computer's own changes the restore didn't know that taking it over sets back (B246 design), named
+    // before Yes: “Gauze swabs in Store: your restock of 5 is set back (11 → 10)”
+    const whose = (x) => (x.by === me.id ? "your" : `${String(door.get("person", String(x.by))?.name ?? "someone")}'s`);
+    const lose = (typeof door.restoreSetsBackHere === "function" ? door.restoreSetsBackHere(h.save, me.id) : []).map(x => setBackWords(x, nm(x.recordType, x.recordId, x.now), whose(x)));
+    // B385 (final normal-use round 5): this computer's own work that taking it over keeps, on top of the restore (so the box adds up)
+    const kept = (typeof door.restoreKeepsHere === "function" ? door.restoreKeepsHere(h.save, me.id) : []).map(x => keptWords(x, nm(x.recordType, x.recordId, x.now), whose(x)));
+    // B387 (final normal-use round 5): every change made after the backup that the restore undoes, by whom and on which computer
+    const undone = undoneWords((typeof door.restoreUndoes === "function" ? door.restoreUndoes(h.save, me.id) : []).map(x => ({ x, name: nm(x.recordType, x.recordId, x.now), who: x.by === me.id ? "your" : String(door.get("person", String(x.by))?.name ?? "someone"), where: computerName(door, x.device) })));
+    return { save: h.save, name: String(door.get("person", String(h.by))?.name ?? "Someone"), made: ev && typeof ev.data.made === "string" ? ev.data.made : "", records: h.records, what, more: Math.max(0, parts.length - 1 - what.length), device: h.device ? computerName(door, String(h.device)) : "", lose, kept, undone,
+      unsure: typeof door.restoreUnsure === "function" ? door.restoreUnsure(h.save, me.id) : 0,   // B402
+      // B403 (final normal-use round 7): records past the budget, still named: who made how many later changes, the number now and after
+      unsureRecs: unsureWords((typeof door.restoreUnsureRecords === "function" ? door.restoreUnsureRecords(h.save, me.id) : []).map(r => ({ name: nm(r.recordType, r.recordId, r.now), now: r.now, after: r.after,
+        who: r.who.map(w => ({ who: w.by === me.id ? "your" : String(door.get("person", String(w.by))?.name ?? "someone"), n: w.n, where: computerName(door, w.device) })) }))) };
   }) : [];
   const answerRestore = (save, yes) => (yes ? door.acceptRestore(me, save) : door.refuseRestore(me, save)).then(() => toast(yes ? "Restore taken over on this computer." : "Kept this computer apart from that restore. It is recorded.", "success"), e => toast(String(e.message || e), "danger"));
   // B170: a change made on this computer that the rules refused afterwards (e.g. the person had lost the right on another
   // computer) is not silently gone: its author and Management see it on Home for a week
   const mayManage = can(me.level, "changeSettings");
-  const ownRefused = door.refused().filter(r => r.device === door.device() && (mayManage || r.by === me.id) && week(r));
+  // Q67 = A: the computers are apart because a restore was refused and not settled: a red note on every Home, saying who refused
+  // whose restore; the restoring computer is told it can undo it, the refusing one that it can take it over in Settings
+  const apart = typeof door.apartBecause === "function" ? door.apartBecause() : null;
+  // Q71 = A: two people who archived (or lowered) each other while the computers were apart: neither counts; every Manage person decides
+  const mutual = mayManage && typeof door.mutualArchives === "function" ? door.mutualArchives() : [];
+  // Q74 = A: register lines this person witnessed that were saved as "witness to confirm": she confirms each with her password (doctor: PIN)
+  const toConfirm = typeof register.witnessToConfirm === "function" ? register.witnessToConfirm(me.id).map(r => ({ id: r.line.id, what: `${({ opening: "Opening", in: "In", out: "Out", moved: "Moved", correction: "Correction" })[r.line.kind] ?? "Line"} ${Math.abs(Number(r.line.qty))} × ${String(door.get("item", String(r.line.itemId))?.name ?? "a controlled drug")}`, by: String((r.names && r.names.by) || door.get("person", String(r.line.createdBy))?.name || "someone"), when: `${formatCalendarDate(todayIn(settings.timeZone, r.at), "long")}, ${formatTimeIn(r.at, settings.timeZone)}`, reason: String(r.line.reason ?? "") })) : [];
+  const confirmWitness = (id, pw) => register.confirmWitness(me, id, pw).then(() => toast("Confirmed: the register says “witnessed and confirmed”.", "success"), e => toast(String(e.message || e), "danger"));
+  const witnessPin = register.isDoctor(me.id);
+  const settleMutual = (key) => door.settleMutual(me, key).then(() => toast("Decided: both stay as they are. Every computer gets it.", "success"), e => toast(String(e.message || e), "danger"));
+  // B378 (final normal-use round 4): a change refused because two people archived each other (Q71) is no longer a “do it again” note once
+  // Management settled it (“Keep both as they are”) or a later change did
+  const ownRefused = door.refused().filter(r => r.device === door.device() && (mayManage || r.by === me.id) && week(r) && !r.settled);
   // B241: another computer runs a different version of the program (the store sees it in the shared folder): a banner on Home
   // and an amber sharing light, for everyone, in plain words
   const versionWarn = (typeof door.versionProblems === "function" ? door.versionProblems() : []).map(v => {
@@ -384,21 +431,21 @@ export default function App() {
           <button type="button" className="hamb" aria-label="Open the menu" aria-expanded={drawer} onClick={() => setDrawer(true)}><Icon name="menu" stroke={2} /></button>
           <div><div className="crumb">{crumbOf(view)}{demo ? <span className="demo-crumb" data-testid="demo-crumb"> · DEMO DATA</span> : null}</div><h1>{title}</h1></div>
           <ErrorBoundary part="Search" resetKey={tick}><SearchBox source={data.source} today={today} dateStyle={settings.dateStyle} onOpen={openResult} /></ErrorBoundary>
-          <div className="tb-right"><span className="who" data-testid="who"><span className="who-name">{String(me.name)}</span> · <span className="who-lvl">{String(me.level)}</span></span><button type="button" className="btn small" onClick={signOut}>Sign out</button><ErrorBoundary part="Sharing light" resetKey={tick}><SyncLight status={status} waiting={door.waiting()} describe={describe} timeZone={settings.timeZone} versionWarn={versionWarn} /></ErrorBoundary></div>
+          <div className="tb-right"><span className="who" data-testid="who"><span className="who-name">{String(me.name)}</span> · <span className="who-lvl">{String(me.level)}</span></span><button type="button" className="btn small" onClick={signOut}>Sign out</button><ErrorBoundary part="Sharing light" resetKey={tick}><SyncLight status={status} waiting={door.waiting()} describe={describe} timeZone={settings.timeZone} versionWarn={versionWarn} apart={heldWhileApart(door).length} /></ErrorBoundary></div>
         </header>
         <ErrorBoundary part="A notice" resetKey={tick}><Banners status={status} flags={door.flags()} nameOf={nameOfLine} timeZone={settings.timeZone} offlineClosed={offlineClosed} onCloseOffline={() => setOfflineClosed(true)} /></ErrorBoundary>
         <main className="content" id="content" ref={contentRef} tabIndex={-1}>
           {prev && !ownBack ? <div className="backbar"><button type="button" className="btn small backlink" data-testid="back" onClick={back}><Icon name="back" width={14} stroke={2} />{backLabel}</button></div> : null}
           <ErrorBoundary resetKey={`${view}|${nav}|${itemId}|${personId}`} onHome={() => go("home", null, false)}>
           {window.__mdTest && window.__mdTest.breakScreen === view ? <Broken /> : null}
-          {view === "home" ? <Home go={go} today={today} baseName={settings.baseName} emergencies={emergencies.length} noHead={noHead} lockout={lockout} newComputers={newComputers} toCheck={toCheck} onChecked={checkOne} pinReset={pinReset} signAlert={signAlert} refusedHere={refusedHere} versionWarn={versionWarn} wrongTries={wrongTries} pinShort={pinShort} headNote={headNote} onConfirmPin={confirmPin} restores={restores} mayManage={mayManage} onRestore={answerRestore} duplicates={duplicates} capWarnings={capWarnings} sameName={sameName} below={data.inv.lines.filter(l => Number(l.qty) < 0).length} />
+          {view === "home" ? <Home go={go} today={today} baseName={settings.baseName} emergencies={emergencies.length} noHead={noHead} lockout={lockout} newComputers={newComputers} toCheck={toCheck} onChecked={checkOne} pinReset={pinReset} signAlert={signAlert} refusedHere={refusedHere} versionWarn={versionWarn} wrongTries={wrongTries} pinShort={pinShort} headNote={headNote} onConfirmPin={confirmPin} restores={restores} mayManage={mayManage} onRestore={answerRestore} apart={apart} apartHeld={apart && apart.here === "refused" ? heldWhileApart(door).length : 0} mutual={mutual} onSettleMutual={settleMutual} toConfirm={toConfirm} onConfirmWitness={confirmWitness} witnessPin={witnessPin} duplicates={duplicates} capWarnings={capWarnings} sameName={sameName} archivedHeld={archivedHeld} below={belowLines.length} belowLines={belowLines} onBelow={countAt} />
             : view === "overview" ? <Overview inv={data.inv} today={today} dateStyle={settings.dateStyle} open={(f) => go("where", f)} openItem={openItem} openItems={() => go("items")} />
             : view === "where" ? <StockList inv={data.inv} today={today} dateStyle={settings.dateStyle} filter={filter} setFilter={setFilter} openItem={openItem} me={me} store={inventory} toast={toast} openRegister={() => go("cd")} lossIds={loss.ids} />
-            : view === "item" ? <ItemPage itemId={itemId} me={me} door={door} inv={data.inv} store={inventory} tick={tick} today={today} timeZone={settings.timeZone} dateStyle={settings.dateStyle} back={back} backLabel={backLabel} toast={toast} openRegister={() => go("cd")} register={register} />
+            : view === "item" ? <ItemPage itemId={itemId} me={me} door={door} inv={data.inv} store={inventory} tick={tick} today={today} timeZone={settings.timeZone} dateStyle={settings.dateStyle} back={back} backLabel={backLabel} toast={toast} openRegister={() => go("cd")} register={register} countAt={countAt} />
             : view === "items" ? <ItemList inv={data.inv} door={door} me={me} today={today} dateStyle={settings.dateStyle} openItem={openItem} store={inventory} toast={toast} tick={tick} filter={filter} setFilter={setFilter} />
-            : view === "count" ? <Count inv={data.inv} me={me} frozen={(itemId) => (typeof inventory.sameDrugProblem === "function" ? inventory.sameDrugProblem(String(itemId)) : null)} state={count} setState={(f) => { setCount(f); setCountResult(null); }} save={saveCounts} result={countResult} />
+            : view === "count" ? <Count inv={data.inv} me={me} door={door} reg={register} toast={toast} dateStyle={settings.dateStyle} frozen={(itemId) => (typeof inventory.sameDrugProblem === "function" ? inventory.sameDrugProblem(String(itemId)) : null)} state={count} setState={(f) => { setCount(f); setCountResult(null); }} save={saveCounts} result={countResult} />
             : view === "takes" ? <StockTakes key={nav} door={door} me={me} store={inventory} tick={tick} timeZone={settings.timeZone} dateStyle={settings.dateStyle} toast={toast} typedCounts={typedCounts} />
-            : view === "cd" ? <Register door={door} me={me} reg={register} lossIds={loss.ids} tick={tick} timeZone={settings.timeZone} dateStyle={settings.dateStyle} toast={toast} />
+            : view === "cd" ? <Register door={door} me={me} reg={register} lossIds={loss.ids} lossNotes={loss.notes} tick={tick} timeZone={settings.timeZone} dateStyle={settings.dateStyle} toast={toast} />
             : view === "staff" ? <Staff door={door} me={me} accounts={accounts} training={training} register={register} tick={tick} toast={toast} timeZone={settings.timeZone} dateStyle={settings.dateStyle} openId={personId} setOpenId={openPerson} backLabel={backLabel} />
             : view === "log" ? <Activity door={door} tick={tick} timeZone={settings.timeZone} dateStyle={settings.dateStyle} me={me} register={register} />
             : view === "settings" ? <Settings me={me} accounts={accounts} store={settingsStore} door={door} tick={tick} toast={toast} backups={backups} register={register} inventory={inventory} timeZone={settings.timeZone} dateStyle={settings.dateStyle} />

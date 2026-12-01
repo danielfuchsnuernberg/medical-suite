@@ -77,7 +77,7 @@ test("B31 (Q27 = A) stock below zero is shown in red on Overview, Home and the l
   await launch("Anna Example");
   // what two offline computers leave behind: both dispensed the 12 Gauze in Bag 1
   await page.evaluate(async () => { const t = window.__mdTest; await t.door.apply({ recordType: "line", recordId: "demo-s1", op: "delta", data: { field: "qty", by: -24 }, by: "demo-p4" }); });
-  await expect(page.getByTestId("home-below")).toContainText("1 stock line is below zero.");
+  await expect(page.getByTestId("home-below")).toContainText("1 stock line is below zero: Gauze 10×10 cm in ");   // B379: the note names the line
   await page.click('.side [data-view="overview"]');
   await expect(page.locator('[data-att="below"]')).toContainText("1 below zero: two computers took the same stock. Count it.");
   await page.click('.side [data-view="where"]');

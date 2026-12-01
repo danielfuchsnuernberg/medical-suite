@@ -6,6 +6,7 @@ import SharePanel from "../components/SharePanel.jsx";
 import ModeSwitch from "../components/ModeSwitch.jsx";
 import Dialog from "../components/Dialog.jsx";
 import MyPin, { needsMyPin } from "../components/MyPin.jsx";
+import { archiveWords } from "../state/archiveWords.js";
 
 // Settings (F5) and People and access (F2). Everyone may look at the base's settings and lists; only Manage level
 // changes them, and only Manage level sees People and access (Q23 = C). Every rule is checked again where the
@@ -52,20 +53,28 @@ function BaseForm({ me, store, edit, toast, tick }) {
   const cur = store.base();
   const fromStore = () => ({ programName: programName(cur), baseName: String(cur?.baseName ?? ""), country: String(cur?.country ?? ""), timeZone: String(cur?.timeZone ?? ""), dateStyle: String(cur?.dateStyle ?? "long"), dayShift: String(cur?.dayShift ?? ""), nightShift: String(cur?.nightShift ?? "") });
   const [v, setV] = useState(fromStore);
+  // B393 (final normal-use round 6): what the form showed when it was opened (or last followed the store). Only the fields typed
+  // against it are saved, so a setting another Manager changed meanwhile isn't sent back with the old value.
+  const [opened, setOpened] = useState(fromStore);
   const [refusal, run] = useRun(toast);
   const [saved, setSaved] = useState(false);
   const stored = fromStore();
   const dirty = Object.keys(v).some(k => v[k] !== stored[k]);
-  // Follow changes from other computers while nothing is being typed, and show what was stored after a save
-  // (a shift typed with "-" is stored with "–").
-  useEffect(() => { if (!dirty || saved) setV(fromStore()); }, [tick, saved]);
+  // Follow changes from other computers, and show what was stored after a save (a shift typed with "-" is stored with "–").
+  // B393: while something is typed, the fields not typed in still follow (so the form shows another Manager's change).
+  useEffect(() => {
+    const now = fromStore();
+    if (!dirty || saved) { setV(now); setOpened(now); return; }
+    setV(o => Object.fromEntries(Object.keys(o).map(k => [k, o[k] === opened[k] ? now[k] : o[k]])));
+    setOpened(now);
+  }, [tick, saved]);
   const countries = store.countries();   // B59: the built-in ones plus those Management added
   const set = (k) => (e) => { setSaved(false); const val = e.target.value; setV(o => k === "country" ? { ...o, country: val, timeZone: countries.find(c => c.code === val)?.timeZone || o.timeZone } : { ...o, [k]: val }); };
   const sample = todayIn(v.timeZone && ZONES.includes(v.timeZone) ? v.timeZone : "UTC");
   return (
     <section className="panel" data-testid="base-settings">
       <div className="panel-head"><div><h2>Country and base</h2><p className="muted">Every country thing is a setting. “Today” and every expiry follow this time zone.</p></div></div>
-      <form className="form" onSubmit={async (e) => { e.preventDefault(); if (await run(() => store.saveBase(me, v))) setSaved(true); }}>
+      <form className="form" onSubmit={async (e) => { e.preventDefault(); if (await run(() => store.saveBase(me, v, opened))) setSaved(true); }}>
         <label className="field"><span>Program name</span><input id="set-program" value={v.programName} onChange={set("programName")} disabled={!edit} aria-label="Program name" /><small className="hint">Shown in the menu, the sign-in screen and the window title. Until the common REACH look (EDP F53).</small></label>
         <label className="field"><span>Base name</span><input id="set-base" value={v.baseName} onChange={set("baseName")} disabled={!edit} aria-label="Base name" /></label>
         <div className="form-grid">
@@ -89,7 +98,7 @@ function BaseForm({ me, store, edit, toast, tick }) {
         </div>
         {refusal ? <div className="form-err" role="alert" data-testid="refusal">{refusal}</div> : null}
         {edit ? <div className="row"><button type="submit" className="btn primary" disabled={!dirty}>Save</button>
-          {dirty ? <button type="button" className="btn" onClick={() => setV(stored)}>Undo changes</button> : saved ? <span className="saved" data-testid="saved">Saved</span> : null}</div> : null}
+          {dirty ? <button type="button" className="btn" onClick={() => { setV(stored); setOpened(stored); }}>Undo changes</button> : saved ? <span className="saved" data-testid="saved">Saved</span> : null}</div> : null}
       </form>
       {edit ? <AddCountry me={me} store={store} toast={toast} /> : null}
     </section>
@@ -202,6 +211,8 @@ function PeopleAccess({ me, accounts, tick, toast, register }) {
   const [adding, setAdding] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
   const [deleting, setDeleting] = useState(null);
+  const [otpAsk, setOtpAsk] = useState(null);         // B367: a one-time password for someone with her own password here asks first
+  const [archiving, setArchiving] = useState(null);   // B359: Archive asks first, naming the person (and who is Head Doctor after)
   const [headAsk, setHeadAsk] = useState(null);       // B125: a doctor at Manage level naming the Head Doctor types their PIN
   const [headPin, setHeadPin] = useState("");
   const [headWhy, setHeadWhy] = useState("");     // B313: a refusal shows inside the box, which stays open with the PINs typed
@@ -225,6 +236,7 @@ function PeopleAccess({ me, accounts, tick, toast, register }) {
           <div className="code-box" data-testid="one-time">
             <div>One-time password for <b>{code.name}</b> on this computer:</div>
             <div className="code" data-testid="one-time-code">{code.code}</div>
+            {code.ownGone ? <div data-testid="one-time-own-gone"><b>{code.name}'s own password on this computer no longer works.</b></div> : null}
             <div className="muted">Shown once. Write it down for {code.name}. They must choose their own password when they first sign in.</div>
             <button type="button" className="btn" onClick={() => setCode(null)}>Done</button>
           </div>
@@ -246,8 +258,8 @@ function PeopleAccess({ me, accounts, tick, toast, register }) {
                   <td className="muted">{archived ? "" : PW_TEXT[accounts.passwordState(p)]}{!archived && typeof accounts.signInLocked === "function" && accounts.signInLocked(p.id) ? <> · <span data-testid="signin-paused">signing in paused ({accounts.signInLocked(p.id)} min)</span> <button type="button" className="btn small" onClick={() => run(() => accounts.liftPause(me, p.id))}>Lift pause</button></> : null}</td>
                   <td className="actions">
                     {archived ? <button type="button" className="btn small" onClick={() => run(() => accounts.restore(me, p.id))}>Restore</button> : (<>
-                      <button type="button" className="btn small" onClick={() => run(async () => setCode({ name: String(p.name), code: await accounts.giveOneTime(me, p.id) }))}>One-time password</button>
-                      {p.id === me.id ? null : <button type="button" className="btn small" onClick={() => run(() => accounts.archive(me, p.id))}>Archive</button>}   {/* B266: nobody archives themselves */}
+                      <button type="button" className="btn small" onClick={() => { if (accounts.passwordState(p) === "own") setOtpAsk(p); else run(async () => setCode({ name: String(p.name), code: await accounts.giveOneTime(me, p.id) })); }}>One-time password</button>
+                      {p.id === me.id ? null : <button type="button" className="btn small" onClick={() => setArchiving(p)}>Archive</button>}   {/* B266: nobody archives themselves */}
                       {accounts.canDelete(me, p.id) ? <button type="button" className="btn small danger" title="Only for a mistake, within 24 hours of adding" onClick={() => setDeleting(p)}>Delete (mistake)</button> : null}
                     </>)}
                   </td>
@@ -279,6 +291,19 @@ function PeopleAccess({ me, accounts, tick, toast, register }) {
           {headWhy ? <div className="form-err" role="alert" data-testid="head-refusal">{headWhy}</div> : null}
         </Dialog>
       ) : null}
+      {otpAsk ? (() => { const close = () => setOtpAsk(null); const n = String(otpAsk.name); return (
+        <Dialog title={`Give ${n} a one-time password?`} onClose={close} testid="confirm-one-time" footer={<>
+          <button type="button" className="btn" onClick={close}>Cancel</button>
+          <button type="button" className="btn primary" onClick={() => { const p = otpAsk; close(); run(async () => setCode({ name: String(p.name), code: await accounts.giveOneTime(me, p.id), ownGone: true })); }}>Give a one-time password</button></>}>
+          <p>{n}'s own password on this computer stops working; {n} chooses a new one at the next sign-in.</p>
+        </Dialog>); })() : null}
+      {archiving ? (() => { const w = archiveWords(archiving, accounts.people(true)); const close = () => setArchiving(null); return (
+        <Dialog title={`Archive ${String(archiving.name)}?`} onClose={close} testid="confirm-archive" footer={<>
+          <button type="button" className="btn" onClick={close}>Cancel</button>
+          <button type="button" className="btn primary" onClick={async () => { const p = archiving; close(); if (await run(() => accounts.archive(me, p.id))) toast(`${String(p.name)} archived.`, "success"); }}>Archive {String(archiving.name)}</button></>}>
+          <p>{w.text}</p>
+          {w.head ? <p data-testid="archive-head"><b>{w.head}</b></p> : null}
+        </Dialog>); })() : null}
       {deleting ? (
         <Dialog title={`Delete ${String(deleting.name)}?`} onClose={() => setDeleting(null)} testid="delete-person" footer={<>
           <button type="button" className="btn" onClick={() => setDeleting(null)}>Cancel</button>

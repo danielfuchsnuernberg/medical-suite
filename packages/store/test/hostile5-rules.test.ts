@@ -210,13 +210,16 @@ describe("B247 a Mac whose clock is behind dates a new change after what it buil
     const count = B.messages().find(c => mine.includes(c.messageId) && c.recordType === "line")!;
     expect(count.at).toBeGreaterThan(Number(B.get("item", A.morphine)!.changedAt));
   }, T);
-  it("a change that doesn't build on an arrived one dated ahead isn't dragged by it (B121 kept)", async () => {
+  it("a change that doesn't build on an arrived one dated 9.9 minutes ahead is still dated after it (B373, within 10 minutes; B121 kept beyond: final-b373)", async () => {
     const { A, B, f, invB, PB } = await twoMacs();
-    f.forge([msg({ recordType: "person", op: "archive", recordId: A.anna, by: A.danny, at: B.now() + 9.9 * 60e3 })]);
+    const ahead = B.now() + 9.9 * 60e3;
+    f.forge([msg({ recordType: "person", op: "archive", recordId: A.anna, by: A.danny, at: ahead })]);
     await B.sync();
     await invB.adjust(PB(A.drL), A.gauze, "dispense", 1);
     const mine = B.messages().filter(m => m.device === "mac-bbbbbbbbbb").sort((a, b) => b.at - a.at)[0];
-    expect(mine.at - B.now()).toBeLessThan(5000);
+    // B373 (final round 3, deliberate change): a new change comes after the newest change this Mac holds within 10 minutes ahead
+    expect(mine.at).toBeGreaterThan(ahead);
+    expect(mine.at - B.now()).toBeLessThan(10 * 60e3);
   }, T);
 });
 

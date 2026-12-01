@@ -129,6 +129,9 @@ test("B130 guide step 10 on a fresh real computer: Management names Dr L. the fi
   await box.click();
   const cc = B.p.getByTestId("cd-confirm");
   await cc.getByLabel("Witness").selectOption({ label: "Nora Nurse (DEMO)" });
+  // Q74 = A: the witness types her own password: Nora gets a one-time password on this computer first
+  const noraPw = await B.p.evaluate(async () => { const t = window.__mdTest; const m = t.door.records("person").find(p => p.level === "Manage" && p.state === "Active"); const n = t.door.records("person").find(p => p.name === "Nora Nurse (DEMO)"); return t.accounts.giveOneTime(m, n.id); });
+  await cc.getByLabel("Witness's password").fill(noraPw);
   await cc.getByLabel("Your PIN").fill("471139");
   await cc.getByRole("button", { name: "Yes, make it controlled" }).click();
   await expect(cc).toHaveCount(0);
@@ -471,6 +474,7 @@ test("B125 a doctor types her own PIN to take out and to approve; ordinary stock
   const d = page.getByTestId("take-out");
   await d.getByLabel("How many").fill("1");
   await d.getByLabel("Witness", { exact: true }).selectOption({ label: "Dina Test" });
+  await d.getByLabel("Witness's password").fill("demo");                                              // Q74 = A
   await d.getByLabel("Reason / case").fill("Pain relief · case 9 (DEMO)");
   await expect(d.getByLabel("Your PIN")).toBeVisible();
   // B311 (hostile round 7): with the PIN empty the button waits (an empty PIN is never sent: it would count as a wrong one)

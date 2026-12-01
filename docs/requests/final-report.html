@@ -1,0 +1,193 @@
+<title>Medical Suite Build Report</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Layout: one reading column; summary tiles, then the story in time order, then what's left for Danny. Medical teal as in the app. */
+:root{
+  --bg:#F3F6F7; --surface:#FFFFFF; --line:#DCE4E7; --text:#14232A; --muted:#5C6F77; --accent:#0E7490; --accent-soft:#E0F0F4;
+  --ok:#1E9E62; --ok-soft:#E5F4EC; --warn:#B86E0C; --warn-soft:#F8EEDC; --bad:#C43C3C; --bad-soft:#F8E6E6;
+  --sans:"IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0F181C;--surface:#172328;--line:#26363D;--text:#E6EEF0;--muted:#94A8B0;--accent:#4FB6CC;--accent-soft:#163139;--ok:#4CC48A;--ok-soft:#163026;--warn:#E3A54A;--warn-soft:#33270F;--bad:#EE7A7A;--bad-soft:#391C1C;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0F181C;--surface:#172328;--line:#26363D;--text:#E6EEF0;--muted:#94A8B0;--accent:#4FB6CC;--accent-soft:#163139;--ok:#4CC48A;--ok-soft:#163026;--warn:#E3A54A;--warn-soft:#33270F;--bad:#EE7A7A;--bad-soft:#391C1C;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:15.5px;line-height:1.6;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 64px}
+.wrap{max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:28px}
+header{padding-top:36px;display:flex;flex-direction:column;gap:10px}
+.eyebrow{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+h1{font-size:30px;line-height:1.2;margin:0;text-wrap:balance}
+h2{font-size:20px;margin:0;text-wrap:balance}
+p{margin:0;max-width:68ch}
+.muted{color:var(--muted)}
+section{display:flex;flex-direction:column;gap:12px}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media (max-width:680px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:2px}
+.tile b{font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums}
+.tile span{font-size:13px;color:var(--muted)}
+.tile.ok b{color:var(--ok)}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);font-weight:600}
+td.n{text-align:right;white-space:nowrap}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:999px;white-space:nowrap}
+.pill.ok{background:var(--ok-soft);color:var(--ok)} .pill.warn{background:var(--warn-soft);color:var(--warn)} .pill.bad{background:var(--bad-soft);color:var(--bad)} .pill.info{background:var(--accent-soft);color:var(--accent)}
+.bars{display:flex;flex-direction:column;gap:5px}
+.bar{display:grid;grid-template-columns:150px minmax(0,1fr) 36px;gap:10px;align-items:center;font-size:13.5px}
+@media (max-width:520px){.bar{grid-template-columns:104px minmax(0,1fr) 30px;font-size:12.5px}}
+.bar .track{height:14px;background:var(--accent-soft);border-radius:4px;overflow:hidden}
+.bar .fill{height:100%;background:var(--accent);border-radius:4px}
+.bar.final .fill{background:var(--ok)}
+.bar .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+ul.plain{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+.todo{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 12px;align-items:start}
+.todo .k{font-family:var(--mono);font-size:13px;color:var(--accent);padding-top:2px}
+footer{font-size:12.5px;color:var(--muted)}
+code{font-family:var(--mono);font-size:13px}
+</style>
+
+<div class="wrap">
+<header>
+  <div class="eyebrow">REACH Medical Suite · version 0.3.0 · 26 Nov – 1 Dec 2026</div>
+  <h1>Built, tested and ready for the trial with Dr L.</h1>
+  <p class="muted">Everything from the first project files to the installer that goes on the two Macs, in one page: what was built, how hard it was tested, how many problems were found and fixed, and what is still left for you.</p>
+</header>
+
+<section>
+  <div class="tiles">
+    <div class="tile"><b>341</b><span>problems found in the new app</span></div>
+    <div class="tile ok"><b>327</b><span>fixed, each with a test</span></div>
+    <div class="tile"><b>1,229</b><span>automatic tests, all passing</span></div>
+    <div class="tile"><b>~154,000</b><span>random two- and three-Mac runs</span></div>
+  </div>
+  <div class="box">
+    <p><b>Where it stands:</b> nothing known is broken in normal use. The 14 problems that aren't fixed are 8 known limits (rare cases, or cases that need a forged file), 3 questions for you, 1 that waits for your Apple Developer ID, and 2 that turned out not to be bugs. The installer is built, the trial guide is updated, and the last full test run passed: 930 unit tests, 299 program tests and 23 tests on the installed program.</p>
+    <p class="muted">Not counted above: the 26 problems of the June prototype (B1–B26), which were rules for the new app rather than bugs in it.</p>
+  </div>
+</section>
+
+<section>
+  <h2>How long it took</h2>
+  <div class="box scroll">
+    <table>
+      <thead><tr><th>Day</th><th>What happened</th></tr></thead>
+      <tbody>
+        <tr><td>26 Nov</td><td>Project brought into Claude Code; the June prototype read, measured and archived; its 26 problems written down as rules.</td></tr>
+        <tr><td>27 Nov</td><td>Plan, questions, feature list and demos signed off (stages 2–4).</td></tr>
+        <tr><td>28 Nov</td><td>Release 1 built (F1–F15), its own test and audit (38 problems fixed), your requests A1–A10, then the first three hostile rounds.</td></tr>
+        <tr><td>29 Nov</td><td>Hostile rounds 4–9 against your 20 security gates. You stopped round 9 because of machine load and chose Q76 = B: from then on only normal-use bugs count.</td></tr>
+        <tr><td>30 Nov</td><td>Your answers Q67–Q75 built, trial guide rewritten, checkpoint commit <code>8f21704</code> pushed, final normal-use rounds 1–4.</td></tr>
+        <tr><td>1 Dec</td><td>Final rounds 5–7, the last fixes, installer 0.3.0, documents and this report.</td></tr>
+      </tbody>
+    </table>
+    <p class="muted">Six calendar days in all, about three and a half of them testing. Two pauses: you stopped testing once on 29 Nov, and your weekly usage limit ran out overnight from 30 Nov to 1 Dec. No work was lost either time.</p>
+  </div>
+</section>
+
+<section>
+  <h2>Problems found, round by round</h2>
+  <div class="box">
+    <div class="legend"><span><i style="background:var(--accent)"></i>building and hostile rounds (any attack counted)</span><span><i style="background:var(--ok)"></i>final rounds (only normal use counted)</span></div>
+    <div class="bars" id="bars"></div>
+    <p class="muted">The hostile rounds tried everything, including forged files in the shared folder. After Q76 = B, the final rounds counted only what honest staff on two honest Macs can run into. Those never reached zero: each round found fewer everyday problems and more rare ones, mostly a restore waiting on one Mac while the other keeps working. I stopped after round 7, as I told you I would.</p>
+  </div>
+</section>
+
+<section>
+  <h2>How hard it was tested</h2>
+  <div class="box scroll">
+    <table>
+      <thead><tr><th>Kind of test</th><th>How much</th></tr></thead>
+      <tbody>
+        <tr><td>Attack scenarios by hand (hostile pass and rounds 2–4)</td><td>about 860</td></tr>
+        <tr><td>Random runs on 2 and 3 Macs with clocks off, Macs away for days, and restores</td><td>about 154,000 runs, millions of steps</td></tr>
+        <tr><td>Program killed halfway through saving, then opened again</td><td>about 28,000 simulated crashes, plus about 400 real program kills and write points</td></tr>
+        <tr><td>Every screen opened and every button clicked, at every level</td><td>1,348 screens and over 2,300 clicks in the final rounds alone</td></tr>
+        <tr><td>Real-life runs on two Macs: a week, a month in fast-forward, a register day, onboarding, a restore after a mistake</td><td>13 scripted runs, both Macs compared at every checkpoint</td></tr>
+        <tr><td>Restore box checked against what really happened after Yes</td><td>about 49,000 times</td></tr>
+        <tr><td>Each fix proved by taking it out again: its test must then fail</td><td>every fix since round 2</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="box scroll">
+    <table>
+      <thead><tr><th>Date</th><th class="n">Unit tests</th><th class="n">Program tests</th><th>After</th></tr></thead>
+      <tbody>
+        <tr><td>28 Nov</td><td class="n">249</td><td class="n">126</td><td>hostile pass</td></tr>
+        <tr><td>28 Nov</td><td class="n">345</td><td class="n">152</td><td>round 2</td></tr>
+        <tr><td>28 Nov</td><td class="n">441</td><td class="n">179</td><td>round 3</td></tr>
+        <tr><td>29 Nov</td><td class="n">511</td><td class="n">207</td><td>round 4</td></tr>
+        <tr><td>30 Nov</td><td class="n">817</td><td class="n">276</td><td>rounds 5–9 and your answers</td></tr>
+        <tr><td>30 Nov</td><td class="n">894</td><td class="n">290</td><td>final round 4</td></tr>
+        <tr><td>1 Dec</td><td class="n">930</td><td class="n">299</td><td>final round 7: the program today</td></tr>
+      </tbody>
+    </table>
+    <p class="muted">The three random testers stay in the program for good, so every later change is checked against them.</p>
+  </div>
+</section>
+
+<section>
+  <h2>Your 20 security gates</h2>
+  <div class="box">
+    <p><span class="pill ok">13 apply and are met</span> <span class="pill warn">3 partly, until the server</span> <span class="pill info">4 don't apply yet (you approved, Q59)</span></p>
+    <ul class="plain">
+      <li><b>Partly:</b> data protection (5) relies on FileVault, which the program checks; traffic limits (11) and privacy (19) get their full form with the server and the patient archive.</li>
+      <li><b>Not yet:</b> robot check, sessions, spending limits and AI features (12, 14, 16, 17): nothing is on the internet yet and the program has no AI.</li>
+      <li><b>Yours to click:</b> make the GitHub project private and turn on two-factor sign-in (gate 18, Q58). The project is still public.</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <h2>Known limits (written down, not fixed)</h2>
+  <div class="box scroll">
+    <table>
+      <thead><tr><th>ID</th><th>What it means for you</th></tr></thead>
+      <tbody>
+        <tr><td>B348, B349, B351</td><td>Someone who forges a line in the shared folder can confuse the program. Accepted for the trial (Q76 = B); the server will sign every change.</td></tr>
+        <tr><td>B391, B392</td><td>Rare: after a restore that waited on one Mac, controlled-drug work done there in the meantime can be refused. It is shown as refused, never hidden. Needs your decision.</td></tr>
+        <tr><td>B408</td><td>While the Macs are apart, archiving a lot on one Mac can take a bag's required amount with it.</td></tr>
+        <tr><td>B409</td><td>Very rarely the restore box lists something as undone that stays. Following it does no harm.</td></tr>
+        <tr><td>B93</td><td>A PIN is only as safe as the Mac's FileVault, which is why real data opens only with FileVault on.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section>
+  <h2>What's left for you</h2>
+  <div class="box">
+    <div class="todo">
+      <span class="k">1</span><span><b>Say yes to commit and push.</b> Everything since checkpoint <code>8f21704</code> is not committed yet. I scan for real names first.</span>
+      <span class="k">2</span><span><b>Install on both Macs</b> with the trial guide: <a href="https://claude.ai/artifact/KmxewCatv5nryVCoFRzmdp">Trial Setup Guide</a> (version 0.3.0).</span>
+      <span class="k">3</span><span><b>Answer three questions</b> on an illustrated page I'll make next: Q77 (two lines of one item in a bag, each with a required amount), Q78 (how a delivery of an ordinary item already on the shelf gets entered: today only through a stock list, which sets the count instead of adding to it), and B391/B392.</span>
+      <span class="k">4</span><span><b>Yes to delete the old launcher</b> “REACH Medical Suite – real trial” in your Applications folder (Q70).</span>
+      <span class="k">5</span><span><b>Make GitHub private</b> and turn on two-factor sign-in (Q58).</span>
+      <span class="k">6</span><span><b>Later:</b> an Apple Developer ID certificate, so the Macs stop warning “unidentified developer” (B189).</span>
+    </div>
+  </div>
+</section>
+
+<footer>Sources in the project: BUGS.md (every problem with its status), SECURITY-LOG.md (each round), CHANGELOG.md and AUDIT.md (1 Dec 2026). Names in the program's tests are invented.</footer>
+</div>
+
+<script>
+(function(){
+  // fixed numbers from BUGS.md, written here; never viewer input
+  const rows=[["Release 1 build and audit",39,0],["Hostile pass",30,0],["Hostile round 2",27,0],["Hostile round 3",34,0],["Hostile round 4",41,0],["Hostile round 5",34,0],["Hostile round 6",26,0],["Hostile round 7",27,0],["Hostile round 8",21,0],["Hostile round 9",6,0],["Building your answers",4,0],["Final round 1",8,1],["Final round 2",6,1],["Final round 3",4,1],["Final round 4",9,1],["Final round 5",8,1],["Final round 6",10,1],["Final round 7",7,1]];
+  const max=Math.max(...rows.map(r=>r[1]));
+  const el=document.getElementById("bars");
+  rows.forEach(([name,n,fin])=>{
+    const d=document.createElement("div"); d.className="bar"+(fin?" final":"");
+    const l=document.createElement("span"); l.textContent=name;
+    const t=document.createElement("div"); t.className="track"; const f=document.createElement("div"); f.className="fill"; f.style.width=(n/max*100)+"%"; t.appendChild(f);
+    const v=document.createElement("span"); v.className="v"; v.textContent=n;
+    d.append(l,t,v); el.appendChild(d);
+  });
+})();
+</script>

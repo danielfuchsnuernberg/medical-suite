@@ -139,7 +139,15 @@ export class Accounts {
   }
   /** Gate 3, gate 9: the pauses after wrong passwords for this person (logged, synced, with the times of the failed tries),
    *  newest first: shown to the person so they know someone tried. */
-  signInAlerts(personId: string) { return this.door.records("event").filter(e => e.what === "sign-in paused" && e.personId === personId).sort((a, b) => Number(b.createdAt) - Number(a.createdAt)); }
+  /** B360 (final round): each note carries `device`, the computer it was written on (from the log: the note's own line names it;
+   *  the folded note has no such field), so Home says "on this computer" or "on <name>'s computer"; unknown: no `device`. */
+  signInAlerts(personId: string) {
+    const notes = this.door.records("event").filter(e => e.what === "sign-in paused" && e.personId === personId);
+    if (!notes.length) return notes;
+    const ids = new Set(notes.map(e => e.id)), dev = new Map<string, string>();
+    for (const x of this.door.log()) if (x.recordType === "event" && x.op === "create" && ids.has(x.recordId) && typeof x.device === "string" && x.device) dev.set(x.recordId, x.device);
+    return notes.map(e => dev.has(e.id) ? { ...e, device: dev.get(e.id)! } : e).sort((a, b) => Number(b.createdAt) - Number(a.createdAt));
+  }
 
   /** B174: one sign-in try at a time, so tries made at the same moment are all counted and a try still running can never wipe a
    *  pause another one started. */
@@ -195,6 +203,29 @@ export class Accounts {
       return { ok: true, mustChange: !!c?.mustChange };
     }
     return { ok: false, why: await this.wrongPassword(p) ?? why };
+  }
+  /** Q74 = A: a person confirms something with her own password on this computer (a witness signing a register line). Checked like a
+   *  sign-in (the same pause, wrong tries counted and recorded the same way), but she isn't signed in and no "signed in" note is written. */
+  checkPassword(personId: string, password: string): Promise<SignInResult> { return this.oneTry(() => this._checkPassword(personId, password)); }
+  private async _checkPassword(personId: string, password: string): Promise<SignInResult> {
+    const p = this.person(personId);
+    if (!p || p.state !== "Active") return { ok: false, why: "Pick a person from the list." };
+    const name = String(p.name);
+    await boundPause(this.door, triesKey(p.id), PASSWORD_LOCK_MS);
+    const mins = this.signInLocked(p.id);
+    if (mins) return { ok: false, why: `Too many wrong passwords for ${name}. Signing in as ${name} is paused on this computer for ${mins} more minute${mins === 1 ? "" : "s"}.` };
+    if (isEmpty(password)) return { ok: false, why: `${name}: type your password.` };
+    const c = this.cred(p.id);
+    let right: boolean;
+    if (c) {
+      if (!credentialUsable(c)) return { ok: false, why: DAMAGED_PASSWORD };
+      if (await this.oneTimeRunOut(p.id, c)) return { ok: false, why: `${name}'s one-time password has run out. Ask Management for a new one.` };
+      right = await verifyPassword(c, c.mustChange ? normaliseOneTime(password) : String(password ?? ""));
+      if (credMark(this.cred(p.id)) !== credMark(c)) return { ok: false, why: `${name}'s password on this computer was changed a moment ago. Type the new one.` };
+    } else if (p.demo === true) right = password === DEMO_PASSWORD;
+    else return { ok: false, why: `${name} has no password on this computer yet.` };
+    if (right) { if (this.door.local(triesKey(p.id))) await this.door.setLocal(triesKey(p.id), null); return { ok: true, mustChange: !!c?.mustChange }; }
+    return { ok: false, why: await this.wrongPassword(p) ?? `That isn't ${name}'s password.` };
   }
   /** B212: has this one-time password run out? Remembers the latest time seen while checking it, so setting the clock back never
    *  makes it young again; one given while the clock was ahead has run out once the clock is right. */

@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { can, mayChangeStock, shownNumbers, stockStatus, todayIn, formatCalendarDate, formatTimeIn, isCalendarDate, witnessProblem, SAME_DRUG_ANSWERS } from "@md/core";
+import { can, mayChangeStock, shownNumbers, stockStatus, placeStatus, todayIn, formatCalendarDate, formatTimeIn, isCalendarDate, witnessProblem, SAME_DRUG_ANSWERS } from "@md/core";
 import { stockWhy } from "../state/stockWhy.js";
 import Icon from "../components/Icon.jsx";
 import ExpiryBadge from "../components/ExpiryBadge.jsx";
@@ -7,10 +7,19 @@ import Dialog from "../components/Dialog.jsx";
 import MyPin, { needsMyPin } from "../components/MyPin.jsx";
 import AdjustDialog from "../components/AdjustDialog.jsx";
 import { LogList, words } from "./Activity.jsx";
+import { WitnessPw, witnessGap } from "./Register.jsx";
 
 // F8 — Item page (June J6): stock per place with lot, expiry and status; the item's movements; move, edit, add a place,
 // archive / reactivate, delete a mistake. Every rule is checked again in the inventory store, not only here.
 // Restock and dispense (F9) and the EDP panel (F17) come later.
+
+// B394 (final normal-use round 6): archiving the line that held the required amount passes it to the item's other line in that place
+const archivedWords = (r, where, isStore, door) => {
+  if (!r || !r.carriedTo) return "Line archived. It can be reactivated.";
+  const h = door.get("line", r.carriedTo);
+  const lot = h && h.lot ? ` (lot ${String(h.lot)})` : "";
+  return isStore ? `Line archived. ${where} keeps its reorder level of ${r.required}: it moved to its other line${lot}.` : `Line archived. ${where} still has to carry ${r.required}: the required amount moved to its other line${lot}.`;
+};
 
 const STOCK_WORDS = {
   out: () => ["b-danger", "Out of stock"],
@@ -19,7 +28,7 @@ const STOCK_WORDS = {
   ok: (store) => ["b-success", store ? "In stock" : "At or above required"],
 };
 
-export default function ItemPage({ itemId, me, door, inv, store, tick, today, timeZone, dateStyle, back, backLabel = "Back to Store and bags", toast, openRegister, register }) {
+export default function ItemPage({ itemId, me, door, inv, store, tick, today, timeZone, dateStyle, back, backLabel = "Back to Store and bags", toast, openRegister, register, countAt }) {
   const item = door.get("item", itemId);
   const [dlg, setDlg] = useState(null);          // { kind: "move" | "edit" | "add" | "delete", lineId?, type? }
   const [why, setWhy] = useState("");
@@ -34,6 +43,11 @@ export default function ItemPage({ itemId, me, door, inv, store, tick, today, ti
     .sort((a, b) => (a.state === "Active" ? 0 : 1) - (b.state === "Active" ? 0 : 1) || (place(a.locationId)?.kind === "store" ? 0 : 1) - (place(b.locationId)?.kind === "store" ? 0 : 1) || placeName(a.locationId).localeCompare(placeName(b.locationId)));
   const active = lines.filter(l => l.state === "Active");
   const total = active.reduce((s, l) => s + Number(l.qty), 0);
+  // B386: a line's stock word is the item's in that place, over all its active lines (a second lot restocked from the Store counts too)
+  const ps = placeStatus(active.filter(l => place(l.locationId)?.state !== "Archived"), (id) => place(id)?.kind === "store");
+  // B386: the place already has a line of this item with an amount set: it counts for a new lot's line too (no Edit needed)
+  const setThere = (to, destId) => door.records("line").some(x => x.itemId === itemId && x.locationId === to && x.id !== destId && x.state === "Active" && x.required !== null && x.required !== undefined);
+  const statusOf = (l, isStore) => ps.get(l.id) ?? stockStatus(l, { store: isStore });
   const places = inv.locations;                                 // places in use, Store first
   const cat = item.categoryId ? String(door.get("category", item.categoryId)?.name ?? "") : "";
   // The item's movements: everything logged for the item and for every line it ever had (by the line's first message).
@@ -89,7 +103,7 @@ export default function ItemPage({ itemId, me, door, inv, store, tick, today, ti
             <ul className="plines" data-testid="lines">
               {lines.map(l => {
                 const isStore = place(l.locationId)?.kind === "store";
-                const [cls, word] = Number(l.qty) < 0 ? ["b-danger", "Below zero: count it"] : STOCK_WORDS[stockStatus(l, { store: isStore })](isStore);   // Q27 = A
+                const [cls, word] = Number(l.qty) < 0 ? ["b-danger", "Below zero: count it"] : STOCK_WORDS[statusOf(l, isStore)](isStore);   // Q27 = A
                 const arch = l.state !== "Active";
                 const del = store.deleteProblem(me, "line", l.id) === null;
                 return (
@@ -99,7 +113,7 @@ export default function ItemPage({ itemId, me, door, inv, store, tick, today, ti
                       <div className="d"><b>{Number(l.qty)}</b>{item.unit ? ` ${String(item.unit)}` : ""}
                         {l.required !== null && l.required !== undefined ? ` · ${isStore ? "reorder at" : "required"} ${Number(l.required)}` : ""}
                         {l.lot ? ` · lot ${String(l.lot)}` : ""}</div>
-                      <div className="badges"><span className={`badge ${cls}`} data-stock={Number(l.qty) < 0 ? "below" : stockStatus(l, { store: isStore })}>{word}</span><ExpiryBadge expiry={l.expiry} bad={l.expiryBad} today={today} dateStyle={dateStyle} /></div>
+                      <div className="badges"><span className={`badge ${cls}`} data-stock={Number(l.qty) < 0 ? "below" : statusOf(l, isStore)}>{word}</span><ExpiryBadge expiry={l.expiry} bad={l.expiryBad} today={today} dateStyle={dateStyle} /></div>
                       {l.toCheck ? <div className="tocheck" data-testid="to-check"><span className="badge b-warning nodot">To check</span> <span>{String(l.toCheck)}</span>
                         {work ? <button type="button" className="btn small" onClick={() => run(() => store.markChecked(me, l.id), "Marked as checked.")}>Checked</button> : null}</div> : null}
                       {Number(l.qty) < 0 ? <div className="form-err" data-testid="below-zero">Below zero: two computers took the same stock. Count {placeName(l.locationId)}.</div> : null}
@@ -111,7 +125,7 @@ export default function ItemPage({ itemId, me, door, inv, store, tick, today, ti
                           <button type="button" className="btn small" aria-label={`Dispense ${placeName(l.locationId)}`} title="Dispense (−)" onClick={() => open({ kind: "dispense", lineId: l.id })}><Icon name="minus" width={13} stroke={2.4} />Dispense</button>
                           <button type="button" className="btn small" onClick={() => open({ kind: "move", lineId: l.id })}>Move</button>
                           <button type="button" className="btn small" onClick={() => open({ kind: "edit", lineId: l.id })}>Edit</button>
-                          {item.controlled === true && Number(l.qty) !== 0 ? null : <button type="button" className="btn small" onClick={() => run(() => store.archive(me, "line", l.id), "Line archived. It can be reactivated.")}>Archive</button>}
+                          {item.controlled === true && Number(l.qty) !== 0 ? null : <button type="button" className="btn small" onClick={() => run(() => store.archive(me, "line", l.id), (r) => archivedWords(r, placeName(l.locationId), isStore, door))}>Archive</button>}
                         </>}
                         {del ? <button type="button" className="btn small danger" onClick={() => open({ kind: "delete", type: "line", id: l.id })}>Delete (mistake)</button> : null}
                       </div>
@@ -137,12 +151,12 @@ export default function ItemPage({ itemId, me, door, inv, store, tick, today, ti
       {dlg?.kind === "restock" || dlg?.kind === "dispense" ? <AdjustDialog line={door.get("line", dlg.lineId)} item={item} placeName={placeName} kind={dlg.kind} store={store} me={me}
         close={() => setDlg(null)} done={(t) => { setDlg(null); toast(t, "success"); }} openRegister={openRegister} /> : null}
       {dlg?.kind === "move" ? <MoveDialog line={door.get("line", dlg.lineId)} item={item} places={places} placeName={placeName} why={why} close={() => { setDlg(null); setWhy(""); }}
-        go={(to, qty) => run(() => store.move(me, dlg.lineId, to, qty), (r) => `Moved ${qty} to ${placeName(to)}${r.joined ? " (added to the line already there)" : ` (a new line; set its ${place(to)?.kind === "store" ? "reorder level" : "required amount"} with Edit)`}${r.archived ? ". The emptied line had no amount set, so it was archived." : ""}`)} /> : null}
+        go={(to, qty) => run(() => store.move(me, dlg.lineId, to, qty), (r) => `Moved ${qty} to ${placeName(to)}${r.joined ? " (added to the line already there)" : setThere(to, r.destId) ? ` (a new line for its own lot and expiry; the ${place(to)?.kind === "store" ? "reorder level" : "required amount"} already set there counts for both)` : ` (a new line; set its ${place(to)?.kind === "store" ? "reorder level" : "required amount"} with Edit)`}${r.archived ? ". The emptied line had no amount set, so it was archived." : ""}`)} /> : null}
       {dlg?.kind === "edit" ? <LineDialog dateStyle={dateStyle} title={`Edit: ${placeName(door.get("line", dlg.lineId)?.locationId)}`} line={door.get("line", dlg.lineId)} placeName={placeName} why={why} close={() => { setDlg(null); setWhy(""); }}
         go={(v) => run(() => store.editLine(me, dlg.lineId, v), (changed) => changed ? "Saved." : "Nothing changed.")} /> : null}
       {dlg?.kind === "add" ? <LineDialog dateStyle={dateStyle} title="Add a place" free={places.filter(p => !active.some(l => l.locationId === p.id))} placeName={placeName} why={why} close={() => { setDlg(null); setWhy(""); }}
         go={(v) => run(() => store.addLine(me, itemId, v.locationId, v), "Place added.")} /> : null}
-      {dlg?.kind === "cd" ? <ControlledConfirm door={door} me={me} item={item} register={register} close={() => { setDlg(null); setWhy(""); }}
+      {dlg?.kind === "cd" ? <ControlledConfirm door={door} me={me} item={item} register={register} countAt={countAt} close={() => { setDlg(null); setWhy(""); }}
         done={(t) => { setDlg(null); toast(t, "success"); }} /> : null}
       {dlg?.kind === "delete" ? (
         <Dialog title="Delete for good?" onClose={() => { setDlg(null); setWhy(""); }} testid="confirm" footer={<>
@@ -170,9 +184,11 @@ function ControlledBox({ item, me, register, onClick }) {
   );
 }
 
-function ControlledConfirm({ door, me, item, register, close, done }) {
+function ControlledConfirm({ door, me, item, register, close, done, countAt }) {
   const on = item.controlled !== true;          // what the tick will do
-  const [witness, setWitness] = useState("");
+  const [witness, setWitnessRaw] = useState("");
+  const [wpw, setWpw] = useState("");                  // Q74: the witness's own password (doctor: PIN)
+  const setWitness = (x) => { setWitnessRaw(x); setWpw(""); };
   const [reason, setReason] = useState("");
   const [pin, setPin] = useState("");                  // B125: the Head Doctor's own PIN
   const [why, setWhy] = useState("");
@@ -184,7 +200,7 @@ function ControlledConfirm({ door, me, item, register, close, done }) {
   const go = async () => {
     setWhy("");
     try {
-      const open = await register.setControlled(me, item.id, on, { witness, reason, myPin: pin, sameDrug: answers });
+      const open = await register.setControlled(me, item.id, on, { witness, reason, myPin: pin, sameDrug: answers, ...(on && wpw ? { witnessPw: wpw } : {}) });
       const left = Array.isArray(open) ? open.length : 0;
       done(on ? `${String(item.name)} is now a controlled drug. Its register opened at ${shelves}.${left ? ` ${left} ${left === 1 ? "item with a similar name waits" : "items with a similar name wait"} for an answer under Controlled drugs; until then ${left === 1 ? "its" : "their"} stock can't change.` : ""}` : `${String(item.name)} is no longer a controlled drug. Its register history stays.`);
     }
@@ -193,10 +209,16 @@ function ControlledConfirm({ door, me, item, register, close, done }) {
   return (
     <Dialog title={on ? `Make ${String(item.name)} a controlled drug?` : `${String(item.name)}: no longer a controlled drug?`} onClose={close} testid="cd-confirm" footer={<>
       <button type="button" className="btn" onClick={close}>Cancel</button>
-      <button type="button" className="btn primary" disabled={needsMyPin(me) && !pin} onClick={go}>{on ? "Yes, make it controlled" : "Yes, no longer controlled"}</button></>}>
+      <button type="button" className="btn primary" disabled={(needsMyPin(me) && !pin) || (on && witnessGap(witness, wpw))} onClick={go}>{on ? "Yes, make it controlled" : "Yes, no longer controlled"}</button></>}>
       {on ? <>
+        {/* B401 (final normal-use round 6): a line below zero can't open the register: said first, with the way to its Count */}
+        {(() => { const low = door.records("line").filter(l => l.itemId === item.id && l.state === "Active" && Number(l.qty) < 0); if (!low.length) return null;
+          const placeOf = (l) => String(door.get("location", String(l.locationId))?.name ?? "a place");
+          return <div className="att att-warning" data-testid="cd-below-zero"><span>{String(item.name)} has a line below zero in {low.map(placeOf).join(" and ")}: count it first, then mark it controlled.</span>
+            {countAt ? low.map(l => <button type="button" key={l.id} className="btn small" onClick={() => { close(); countAt(String(l.locationId)); }}>Count {placeOf(l)}</button>) : null}</div>; })()}
         <p>From now on its stock changes only through the controlled-drug register, with a witness. The register opens at what the Store and bags hold now: <b data-testid="cd-shelves">{shelves}</b>{item.unit ? ` ${String(item.unit)}` : ""}.</p>
         <label className="field"><span>Witness (was there)</span><select aria-label="Witness" value={witness} onChange={e => setWitness(e.target.value)}><option value="">Pick who saw it…</option>{people.map(p => <option key={p.id} value={p.id}>{String(p.name)}</option>)}</select></label>
+        <WitnessPw door={door} reg={register} witness={witness} value={wpw} onChange={setWpw} />
         {twins.length ? <div className="tocheck" data-testid="cd-same-drug"><b>{twins.length === 1 ? "This item has" : "These items have"} the same or a close name. The same drug?</b>
           <ul className="tocheck-list">{twins.map(t => <li key={t.item.id} data-same={t.item.id}><span>{String(t.item.name)}{t.how === "near" ? " (close name)" : ""}</span>{" "}
             <select aria-label={`Same drug: ${String(t.item.name)}`} value={answers[t.item.id] ?? ""} onChange={e => { const v = e.target.value; setAnswers(a => { const n = { ...a }; if (v) n[t.item.id] = v; else delete n[t.item.id]; return n; }); }}>

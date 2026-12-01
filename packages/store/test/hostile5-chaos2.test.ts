@@ -14,11 +14,11 @@ import { runSeed, type Problem } from "./hostile5-chaos2-lib";
 import { writeFileSync } from "node:fs";
 
 const E = process.env;
-/** Known and held on purpose (counted and printed, not hidden): register vs shelves after concurrent work (B250/B251/B299, Danny's
- *  Q72), lines below 0 after two offline take-outs (by design), work refused because it arrived after a change taking the right
+/** Known and held on purpose (counted and printed, not hidden). Q72 = A (30 Nov 2026): register vs shelves is no longer allowed
+ *  (one record: B250/B251/B299). Lines below 0 after two offline take-outs (by design), work refused because it arrived after a change taking the right
  *  (B116/B155/B177). Owned by other fixers in round 6 and printed: the same file loading twice after a restore (B295, inventory) and
  *  a password change racing an archive (B296, accounts). */
-const KNOWN = new Set(["2-register", "2-negative", "3-refused-concurrent"]);
+const KNOWN = new Set(["2-negative", "3-refused-concurrent"]);
 const ELSEWHERE = new Set<string>();   // B295 and B296 fixed in round 6: no longer allowed (an archive arriving by sync after a password change is not counted: the harness checks the person is still active)
 const cfg = (seed: number, macs?: number) => {
   const m = macs ?? (E.FUZZ_MACS === "2" ? 2 : E.FUZZ_MACS === "3" ? 3 : (seed % 2 ? 3 : 2));

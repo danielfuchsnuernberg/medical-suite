@@ -217,6 +217,10 @@ export class InventoryStore {
       const controlledNames = new Set(cdItems.map(i => controlledKey(String(i.name))));
       const nearNames = new Set(cdItems.map(i => nearKey(String(i.name))).filter(Boolean));
       const isControlledName = (s: string) => [s, foldLookalikes(s)].some(x => controlledNames.has(controlledKey(x)) || nearNames.has(nearKey(x)));   // B161: lookalike letters too
+      // B358: a drug whose rows wait for the Head Doctor (another load's rows still waiting, or rows of this list that wait) is
+      // never loaded as ordinary stock: its other rows wait too (same drug by sameDrugKey)
+      const waitKeys = new Set([...this.door.records("importwait").filter(w => w.state === "Active").map(w => sameDrugKey(String(w.item ?? ""))),
+        ...plan.sheets.filter(sh => sh.target.kind !== "skip").flatMap(sh => sh.rows).filter(r => r.waits).map(r => sameDrugKey(String(named.get(r) ?? r.item ?? "")))].filter(Boolean));
       const lines = this.door.records("line").filter(l => l.state === "Active");
       let loaded = 0, waiting = 0;
       for (const s of plan.sheets) {
@@ -237,6 +241,7 @@ export class InventoryStore {
             continue;
           }
           if (isControlledName(nm)) throw new Refused(`${nm} is a controlled drug: it can only wait for the Head Doctor. Nothing was loaded.`);
+          if (waitKeys.has(sameDrugKey(nm))) throw new Refused(`${nm} waits for the Head Doctor as a controlled drug (marked in a stock list): its rows can only wait too. Nothing was loaded.`);
           let itemId = r.itemId ?? itemIds.get(norm(nm)) ?? null;
           if (!itemId) { itemId = newRecordId(); itemIds.set(norm(nm), itemId); const itemNo = nextNumber("I", [...this.door.records("item"), ...msgs.filter(m => m.recordType === "item").map(m => ({ id: m.recordId, ...m.data }))], "itemNo", 4); msgs.push({ recordType: "item", recordId: itemId, op: "create", data: { itemNo, name: nm, categoryId: null, unit: r.unit, controlled: false }, by }); }
           else if (this.door.get("item", itemId)?.controlled === true) throw new Refused(`${nm} is a controlled drug: it can only wait for the Head Doctor. Nothing was loaded.`);
@@ -348,7 +353,19 @@ export class InventoryStore {
         const n = this.door.records("line").filter(l => l.itemId === id && l.state === "Active").length;
         if (n) throw new Refused(`${String(r.name)} still has ${n} ${n === 1 ? "line" : "lines"} in use. Archive or move them first.`);
       }
-      await this.kept.apply({ recordType: type, recordId: id, op: "archive", data: {}, by: me.id });
+      // B394 (final normal-use round 6): the required amount (reorder level) is what the place must carry of the item (B386: judged over
+      // all its lines there). Archiving the line that holds it while another line of the item stays in that place (an emptied expired
+      // lot next to the new lot) passes it to that line, in the same save, so the bag doesn't forget it must carry it. Archiving the
+      // item's only line in a place takes the item off that place's list, as before.
+      const req = type === "line" && r.required !== null && r.required !== undefined && !Number.isNaN(Number(r.required)) ? Number(r.required) : null;
+      const rest = req === null ? [] : this.door.records("line").filter(l => l.id !== id && l.state === "Active" && l.itemId === r.itemId && l.locationId === r.locationId);
+      const has = (l: StoredRecord) => l.required !== null && l.required !== undefined && !Number.isNaN(Number(l.required));
+      const heir = rest.length && !rest.some(l => has(l) && Number(l.required) >= req!)
+        ? [...rest].sort((a, b) => Number(b.qty) - Number(a.qty) || String(a.expiry ?? "9999").localeCompare(String(b.expiry ?? "9999")) || (a.id < b.id ? -1 : 1))[0] : null;
+      const msgs: any[] = [{ recordType: type, recordId: id, op: "archive", data: {}, by: me.id }];
+      if (heir) msgs.push({ recordType: "line", recordId: heir.id, op: "set", data: { required: req }, by: me.id });
+      await this.kept.applyAll(msgs);
+      return heir ? { carriedTo: heir.id, required: req } : null;
     });
   }
   restore(actor: StoredRecord, type: "line" | "item", id: string) {

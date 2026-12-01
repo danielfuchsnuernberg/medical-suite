@@ -283,8 +283,9 @@ describe("B201 the 72 hours run from the first loss still in force", () => {
     const back = msg({ recordType: "person", recordId: A.drM, op: "set", data: { level: "Work" }, by: A.danny, at: base + 10 * DAY + 1000 });
     const line = msg({ recordType: "cdline", recordId: "cd-w1", op: "create", data: { kind: "opening", itemId: A.morphine, lineId: A.mLine, qty: 0, witness: A.anna, doctor: A.drM, reason: "x" }, by: A.drM, at: base + 11 * DAY });
     const r = fold([...A.d.messages(), lose, small, back, line] as Change[], undefined, { rules: true });
-    expect(refusedIn(r, line)).toBe(true);
-    expect(r.refused.find(x => x.change.messageId === line.messageId)!.why).toMatch(/more than 3 days/);
+    // Q68 = A (changed deliberately, 30 Nov 2026): a register line is kept however late, marked with the days since the FIRST loss (day 0)
+    expect(refusedIn(r, line)).toBe(false);
+    expect(r.toCheck.find(x => x.messageIds.includes(line.messageId))!.daysLate).toBe(11);
     // within 3 days of the first loss: kept and listed
     const line2 = { ...line, messageId: "cd-w1b", recordId: "cd-w1b", at: base + 2 * DAY };
     const r2 = fold([...A.d.messages(), lose, line2] as Change[], undefined, { rules: true });

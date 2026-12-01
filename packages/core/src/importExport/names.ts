@@ -186,3 +186,25 @@ export function sameDrugDone(answer: SameDrugAnswer, itemName: string, drugName:
 export function sameDrugNote(answer: "controlled" | "strength", drugName: string): string {
   return answer === "strength" ? `Another strength of ${drugName}: its own register (Head Doctor)` : `The same drug as ${drugName}, kept in its own register (Head Doctor)`;
 }
+
+/** B354 (30 Nov 2026): the id of a controlled drug made from a waiting import row: worked out from its same-drug key, so two
+ *  computers that confirm rows of the same new drug while apart make ONE drug (one register), never two. */
+export function cdItemId(key: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < key.length; i++) { h ^= key.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return `cdk-${key.slice(0, 60)}-${h.toString(16).padStart(8, "0")}`;
+}
+/** B355 (30 Nov 2026): the Head Doctor's answers for a waiting import row whose name is only CLOSE to a controlled drug: the
+ *  same three as the same-drug panel (SAME_DRUG_ANSWERS), worded for a row that has no item yet. “The same drug” puts the row's
+ *  stock into that drug's own register (one drug, one register); “another strength” makes it a controlled drug with its own
+ *  register; “a different drug” loads it as ordinary stock (not a controlled drug). */
+export function waitAnswers(drugName: string): { value: SameDrugAnswer; label: string; witness: boolean }[] {
+  return SAME_DRUG_ANSWERS.map(a => a.value === "controlled" ? { ...a, label: `The same drug: into the register of ${drugName}` }
+    : a.value === "different" ? { ...a, label: "A different drug: not a controlled drug (ordinary stock)" } : a);
+}
+/** B355: the line the screen shows after one of those answers. */
+export function waitAnswerDone(answer: SameDrugAnswer, itemName: string, drugName: string): string {
+  if (answer === "controlled") return `${itemName}: in the register of ${drugName} now (the same drug).`;
+  if (answer === "strength") return `${itemName}: a controlled drug now, another strength of ${drugName}, with its own register.`;
+  return `${itemName} loaded as ordinary stock (a different drug).`;
+}

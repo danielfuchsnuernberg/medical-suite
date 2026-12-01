@@ -13,10 +13,10 @@ vi.mock("@md/core", async (orig) => {
 import { runSeed, type Problem } from "./hostile5-chaos-lib";
 
 const E = process.env;
-/** Known and held on purpose (not hidden): the register and the shelves can still disagree after concurrent work — B250 and
- *  B251, held for Danny's design answer Q72. Lines below 0 after two offline take-outs are by design (both happened). Refusals
+/** Known and held on purpose (not hidden). Q72 = A (30 Nov 2026): register and shelves are one record now, so "2-register" is no
+ *  longer allowed (B250, B251, B299). Lines below 0 after two offline take-outs are by design (both happened). Refusals
  *  of work made on a Mac that hadn't yet seen a change taking the person's right (B116/B155/B177) are expected. */
-const KNOWN = new Set(["2-register", "2-negative", "3-refused-concurrent"]);
+const KNOWN = new Set(["2-negative", "3-refused-concurrent"]);
 const START = Number(E.FUZZ_START ?? 1), N = Number(E.FUZZ_N ?? 0);
 
 it(`chaos fuzzer: fixed seeds, every invariant except the known ones holds`, async () => {

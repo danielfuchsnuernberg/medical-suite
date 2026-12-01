@@ -214,20 +214,24 @@ describe("B155 a Mac with its clock set back can't act before an archive it neve
     await C.setTransport(f.transport("mac-cccccccccc")); await C.sync(); await A.d.sync(); await B.sync();
     return { A, B, C, mo };
   }
-  it("C2: clock 2 hours back: Mo's changes to people and settings are refused; Danny stays; every Mac agrees", async () => {
-    const { A, B } = await scenario(2 * 3600e3);
-    expect(A.d.get("person", A.anna)!.level).toBe("Work");
-    expect(A.d.records("department").some(x => x.name === "Mo's dept")).toBe(false);
+  // Q71 = A (changed deliberately, 30 Nov 2026): Danny and Mo archived each other while the Macs were apart, so neither archive counts
+  // (whatever the clocks say): both stay active, Mo's other work stands (she was never archived), and every Manage person is asked to decide
+  it("C2: clock 2 hours back: Mo and Danny archived each other: neither counts, both stay, Management decides; every Mac agrees", async () => {
+    const { A, B, mo } = await scenario(2 * 3600e3);
     expect(A.d.get("person", A.danny)!.state).toBe("Active");
+    expect(A.d.get("person", mo)!.state).toBe("Active");
+    expect(A.d.mutualArchives().map(m => [m.a, m.b].sort())).toEqual([[A.danny, mo].sort()]);
     expect(tables(A.d)).toBe(tables(B));
-    expect(A.d.refused().some(r => /hadn't yet seen/.test(r.why))).toBe(true);
   }, 60000);
   it("C3 control: the right clock: Mo and Danny archive each other on two Macs apart; every Mac agrees", async () => {
     // Hostile round 4 (B202): every change now carries a seen mark, so B155 also applies to Danny's archive of Mo here: neither Mac
     // had the other's archive, and the one dated earlier is checked after the one dated later (the same rule that stops C2's
     // clock set back). Before B202 Danny's change carried no mark by chance and was never moved. Question for Danny in the report.
-    const { A, B } = await scenario(0);
-    expect(A.d.get("person", A.danny)!.state).toBe("Archived");
+    // Q71 = A (changed deliberately): neither archive counts; both stay active; Home asks Management to decide
+    const { A, B, mo } = await scenario(0);
+    expect(A.d.get("person", A.danny)!.state).toBe("Active");
+    expect(A.d.get("person", mo)!.state).toBe("Active");
+    expect(A.d.mutualArchives()[0].text).toBe("Danny Example and Mo Manager archived each other while the computers were apart: decide".replace("Danny Example", String(A.d.get("person", A.danny)!.name)));
     expect(tables(A.d)).toBe(tables(B));
   }, 60000);
   it("work in the real world by her on that Mac is kept and listed to check", async () => {
@@ -356,7 +360,8 @@ describe("B176 nobody marks their own kept work as checked", () => {
 });
 
 describe("B177 (Q66 = A) kept-and-listed only within 3 days of the loss", () => {
-  it("a revoked doctor's self take-out 4 days later is refused; one hours later is kept and listed", async () => {
+  // Q68 = A (changed deliberately, 30 Nov 2026): a controlled-drug register line is kept and listed however late; the mark says how late
+  it("a revoked doctor's self take-out 4 days later is kept and listed ('4 days'); one hour later is kept and listed", async () => {
     const A = await trialMac();
     const msgs = A.d.messages();
     const revokeAt = now();
@@ -366,8 +371,10 @@ describe("B177 (Q66 = A) kept-and-listed only within 3 days of the loss", () => 
         { ...msg({ recordType: "line", recordId: A.mLine, op: "delta", data: { field: "qty", by: -1, cdline: cd }, by: A.drM, at: at + 1, device: "mac-bbbbbbbbbb" }), save, parts: 2 }]; };
     const r = fold([...msgs, revoke, ...take(revokeAt + 3600e3, 1), ...take(revokeAt + 4 * 864e5, 2)] as Change[], undefined, { rules: true });
     expect(r.toCheck.some(x => x.key === "sv-1")).toBe(true);
-    expect(r.records.get("cdline")!.has("cd-2")).toBe(false);
-    expect(r.refused.some(x => x.change.recordId === "cd-2" && /3 days/.test(x.why))).toBe(true);
+    expect(r.records.get("cdline")!.has("cd-2")).toBe(true);
+    const late = r.toCheck.find(x => x.key === "sv-2")!;
+    expect(late.daysLate).toBe(4);
+    expect(late.why).toMatch(/^made 4 days after .* lost the right/);
   });
 });
 

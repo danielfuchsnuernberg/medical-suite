@@ -20,7 +20,24 @@ export default function FileVaultGate({ children }) {
   useEffect(() => { if (real) check(); }, [real, check]);
   if (OPEN.has(state)) return children;
   if (state === null) return <div className="opening" data-testid="opening"><div><div className="mark"><Icon name="plus" stroke={2.4} /></div>Opening…</div></div>;
-  const toDemo = async () => { setWhy(""); try { await window.md.mode.set("demo"); } catch (e) { const t = String(e.message || e); setWhy(/one kind of data only/.test(t) ? "This copy of the program opens the real data only. For the DEMO data, start the REACH Medical Suite program itself." : t.replace(/^Error invoking remote method '[^']+': (Error: )?/, "")); } };
+  const toDemo = async () => { setWhy(""); try { await window.md.mode.set("demo"); } catch (e) { const t = String(e.message || e); setWhy(/one kind of data only/.test(t) ? (state === "unpacked" ? "This copy was started for the real data only (npm run trial or the old launcher): close it. Open REACH Medical Suite from the Applications folder." : "This copy of the program opens the real data only. For the DEMO data, start the REACH Medical Suite program itself.") : t.replace(/^Error invoking remote method '[^']+': (Error: )?/, "")); } };
+  // Q70 = A (B227): the unpacked program (the source folder, npm run trial, the old launcher) never opens the real data
+  if (state === "unpacked") return (
+    <div className="signin" data-testid="real-refused" role="alert">
+      <div className="signin-card">
+        <div className="signin-head">
+          <span className="mark"><Icon name="plus" stroke={2.4} /></span>
+          <div><div className="signin-app">{appName()}</div><h1>Real data opens only in the installed program</h1></div>
+        </div>
+        <p className="signin-sub" data-testid="real-refused-text">Real data opens only in the installed REACH Medical Suite (Applications).</p>
+        <p className="muted small">This copy was started from the program&apos;s source folder. It is for the DEMO data and for tests: it doesn&apos;t have all of the installed program&apos;s protections. Nothing of the real data was opened or changed. Open <b>REACH Medical Suite</b> from the Applications folder; the real data opens there with <b>Use real data…</b>.</p>
+        {why ? <div className="form-err" role="alert">{why}</div> : null}
+        <div className="fv-actions">
+          <button type="button" className="btn" onClick={toDemo} data-testid="refused-demo">Switch this copy to DEMO</button>
+        </div>
+      </div>
+    </div>
+  );
   return (
     <div className="signin" data-testid="filevault-off" role="alert">
       <div className="signin-card">

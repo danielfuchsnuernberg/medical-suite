@@ -41,8 +41,8 @@ test("F10.1 pick a bag or the Store and type what you find; an empty box means '
   await box("Gloves, size M").fill("0");
   await page.getByRole("button", { name: "Save counts" }).click();
   await expect.poll(() => qty("demo-s10")).toBe(0);
-  // a controlled drug is shown but counted in the register
-  await expect(page.locator('tr[data-line="demo-s7"] [data-testid="cd-count"]')).toHaveText("Counted in the controlled-drug register");
+  // a controlled drug is shown but never counted as stock: Q72 = A (30 Nov 2026), a doctor counts it and a difference becomes a correction
+  await expect(page.locator('tr[data-line="demo-s7"] [data-testid="cd-count"]')).toHaveText("Controlled drug: a doctor counts it. A difference becomes a correction line in the register.");
   await expect(page.locator('tr[data-line="demo-s7"] input')).toHaveCount(0);
 });
 

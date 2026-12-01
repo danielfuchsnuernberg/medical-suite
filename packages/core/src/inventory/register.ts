@@ -16,6 +16,11 @@ export interface CdLine {
   names?: CdNames;
   /** B257 (hostile round 5): where it was (the Store or which bag; a move: from), and its lot and expiry, when it was written. */
   place?: string; toPlace?: string; lot?: string; expiry?: string | null;
+  /** Q74 = A: the witness confirmed in the same save (her password, doctors their PIN), or "to confirm" (she confirms later on her
+   *  own sign-in). Lines written before Q74 have none. */
+  witnessed?: "confirmed" | "to confirm";
+  /** Q72 = A: a correction written from a count: what was counted on that line. */
+  counted?: number;
 }
 /** B255: names as they were at the time: who wrote it, the witness, the doctor, the doctor asked. */
 export interface CdNames { by?: string; witness?: string; doctor?: string; askedDoctor?: string }
@@ -29,7 +34,11 @@ export interface LedgerRow { line: CdLine; status: CdStatus; at: number; counts:
   place: string | null; toPlace: string | null; lot: string | null; expiry: string | null;
   /** B256: when this computer received the line (or the decision it counts from), if that was more than 10 minutes after it was
    *  made (`arrivedLate`); null when it was on time. */
-  late: number | null }
+  late: number | null;
+  /** Q74 = A: "confirmed" (in the same save, or later by the witness herself), "to confirm", or null (a line from before Q74). */
+  witnessed: "confirmed" | "to confirm" | null;
+  /** Q74: when the witness confirmed a line saved as "to confirm" (null otherwise). */
+  witnessConfirmedAt: number | null }
 /** What `ledger` may use to fill in rows (all optional, never changing the order or the balances). */
 export interface LedgerExtras {
   /** B255: a person's name now: only for lines written before names were kept. */
@@ -38,6 +47,12 @@ export interface LedgerExtras {
   placeOf?: (lineId: string) => { place?: string; lot?: string; expiry?: string | null } | undefined;
   /** B256: when this computer received the line ("cdline") or decision ("cddecision") with this id, if more than 10 minutes late. */
   arrivedLate?: (type: "cdline" | "cddecision", id: string) => number | null;
+  /** Q74: when the witness confirmed this line later herself, or null. */
+  witnessConfirmed?: (cdlineId: string) => number | null;
+}
+/** Q74 = A: the words the register shows about the witness: "witnessed and confirmed", "witness to confirm", or null (older line). */
+export function witnessWords(row: Pick<LedgerRow, "witnessed">): string | null {
+  return row.witnessed === "confirmed" ? "witnessed and confirmed" : row.witnessed === "to confirm" ? "witness to confirm" : null;
 }
 
 /** The change a line makes to the balance once it counts. Moves don't change it (Q25). */
@@ -90,7 +105,10 @@ export function ledger(lines: CdLine[], decisions: CdDecision[], itemId: string,
     // B256: late = the line, or the decision it counts from, reached this computer more than 10 minutes after it was made
     const lates = x.arrivedLate ? [x.arrivedLate("cdline", line.id), final ? x.arrivedLate("cddecision", final.id) : null].filter((t): t is number => typeof t === "number") : [];
     const late = lates.length ? Math.max(...lates) : null;
-    return { line, status, at, counts, delta: counts ? cdDelta(line) : 0, balance: null, doctor, how, decision: final, queries, names, place, toPlace, lot, expiry, late };
+    // Q74: the witness confirmed in the same save, or later herself
+    const later = line.witnessed === "to confirm" && x.witnessConfirmed ? x.witnessConfirmed(line.id) : null;
+    const witnessed = line.witnessed === "confirmed" || later !== null ? "confirmed" as const : line.witnessed === "to confirm" ? "to confirm" as const : null;
+    return { line, status, at, counts, delta: counts ? cdDelta(line) : 0, balance: null, doctor, how, decision: final, queries, names, place, toPlace, lot, expiry, late, witnessed, witnessConfirmedAt: later };
   });
   rows.sort((a, b) => a.at - b.at || a.line.createdAt - b.line.createdAt || (a.line.id < b.line.id ? -1 : 1));
   let bal = 0;

@@ -9,8 +9,20 @@ let opening = null;
 let lastBackend = null;   // B323: the store being opened (its open failure is looked at when opening fails)
 // B79 (A10): the shared folder (real data only). main.cjs does the file work and writes only this computer's file.
 export function folderTransport(info) {
-  return new FolderTransport({ list: () => window.md.share.list(), read: (n) => window.md.share.read(n), append: (t) => window.md.share.append(t) }, `${info.device}.changes`);
+  const t = new FolderTransport({ list: () => window.md.share.list(), read: (n) => window.md.share.read(n), append: (t) => window.md.share.append(t) }, `${info.device}.changes`);
+  // Q67 = A: on the computer that refused a restore (apart, not settled) sending pauses: its own later changes wait in its outbox; it
+  // keeps reading the folder, so it still sees the restore that settles it, and sends again by itself once settled. The refusal (and
+  // a later "take it over") and everything made up to the refusal still go, so the other computer learns that they are apart.
+  const push = t.push.bind(t);
+  t.push = (cs) => { const a = apartHere(); return push(a ? cs.filter(c => sendWhileApart(c, a)) : cs); };
+  return t;
 }
+/** Q67: the door whose "apart" answer pauses sending (set when it opens). */
+export const opened = { door: null };
+export function apartHere() { const d = opened.door; const a = d && typeof d.apartBecause === "function" ? d.apartBecause() : null; return a && a.here === "refused" ? a : null; }
+export function sendWhileApart(c, a) { return c.at <= a.refusedAt || (c.recordType === "event" && c.data && (c.data.what === "refused a restore" || c.data.what === "accepted a restore")); }
+/** Q67: this computer's changes that wait because the computers are apart (none when not apart). */
+export function heldWhileApart(door) { const a = apartHere(); return a ? door.waiting().filter(c => !sendWhileApart(c, a)) : []; }
 async function shareInfo() { try { return window.md && window.md.share ? await window.md.share.get() : null; } catch { return null; } }
 /** B165: why the shared folder wasn't connected at this start (the store's own words), or null. Settings › Sharing shows it. */
 export const sharing = { startProblem: null };
@@ -179,12 +191,14 @@ async function openDoor() {
   // B330: the carrying Mac writes the shared carry note (when) even after it has shared; Door.open writes it once
   if (!test) {
     const door = await Door.open({ backend, seed: trial ? null : demoSeedChanges, device: share ? share.device : "this-computer", transport: null, real: trial, legacyBefore, carriedAt });
+    opened.door = door;
     const lost = lostAtOpen(door);
     if (trial && !lost) await connectShared(door);
     return { ...stores(door), lost };
   }
   if (trial) {                                                             // program tests of the real side: the shared folder, no stand-in server
     const door = await Door.open({ backend, seed: null, device: share ? share.device : "test-mac", transport: null, real: true, legacyBefore, carriedAt });
+    opened.door = door;
     const lost = lostAtOpen(door);
     if (!lost) await connectShared(door);
     const s = stores(door);

@@ -134,6 +134,10 @@ test("Q57 outside test mode no setting forces the answer: the real side asks the
   // MD_TRIAL without MD_TEST is how the real trial starts; MD_TEST_FILEVAULT is ignored there. This Mac's own answer decides.
   const said = await new Promise((res) => require_("child_process").execFile("/usr/bin/fdesetup", ["status"], (e, out) => res(String(out))));
   const on = /FileVault is On\./.test(said) || /Encryption in progress/i.test(said);
+  // Q70 = A (30 Nov 2026): the unpacked program never opens the real side outside test mode; this check now runs on the installed
+  // program (tests/app/answers-packaged.spec.mjs). Here: the unpacked one refuses, whatever the setting says.
   await launch({ MD_TRIAL: "1", MD_USER_DATA: tmp("md-q57r-"), MD_TEST_FILEVAULT: on ? "off" : "on" });
-  await expect(page.getByTestId(on ? "setup" : "filevault-off")).toBeVisible();
+  await expect(page.getByTestId("real-refused")).toBeVisible();
+  await expect(page.getByTestId("setup")).toHaveCount(0);
+  await expect(page.getByTestId("filevault-off")).toHaveCount(0);
 });

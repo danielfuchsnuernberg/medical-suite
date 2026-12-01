@@ -221,6 +221,8 @@ test("B345 the other computer's restore question names the stock lines it sets b
   });
   const lineId = await A.page.evaluate(() => window.__mdTest.door.records("line")[0].id);
   await A.page.evaluate(async (id) => { const t = window.__mdTest; const me = t.door.records("person").find(p => p.level === "Manage"); await t.inventory.adjust(t.accounts.person(me.id), id, "dispense", 5); }, lineId);
+  // B356 (30 Nov 2026): a base setting changed after the backup is named in plain words too, never "a settings"
+  await A.page.evaluate(async () => { const t = window.__mdTest; const me = t.door.records("person").find(p => p.level === "Manage"); await t.settings.saveBase(t.accounts.person(me.id), { baseName: "Second base (DEMO)", country: "PG", timeZone: "Pacific/Port_Moresby", dateStyle: "long", dayShift: "07:00-19:00", nightShift: "19:00-07:00" }); });
   await closeApp(A.app);
   fs.cpSync(path.join(a, "IndexedDB"), path.join(b, "IndexedDB"), { recursive: true });   // B holds the same data (as after joining)
   A = await launch(real(a)); await look(A.page);
@@ -247,6 +249,8 @@ test("B345 the other computer's restore question names the stock lines it sets b
   await closeApp(B.app);
   expect(words).toContain("sets back Gauze pad (DEMO) in");
   expect(words).not.toContain("a stock line");
+  expect(words).toContain("the base's settings");                                          // B356
+  expect(words).not.toContain("a settings");
 });
 
 // ---------- B346: FileVault checked again while open; closing after an idle sign-out ----------
@@ -299,6 +303,7 @@ test("B343 B344 the same-drug answers: 'its own register' (never 'into its regis
   const pin = box.getByLabel("Your PIN"); if (await pin.count()) await pin.fill("1234");
   const row = box.locator('[data-same="h8-mor"]');
   await row.getByLabel("Witness for Morphine 10mg/ml (demo)").selectOption({ label: "Anna Example" });
+  await row.getByLabel("Witness's password").fill("demo");                                               // Q74 = A
   await row.getByRole("button", { name: "The same drug: a controlled drug too, its own register" }).click();
   await expect(page.getByText("Morphine 10mg/ml (demo): a controlled drug now, with its own register")).toBeVisible({ timeout: 10000 });
   await expect(page.locator('.cdcard[data-drug="h8-mor"] [data-testid="cd-note"]')).toHaveCount(1);

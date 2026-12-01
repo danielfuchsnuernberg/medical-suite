@@ -12,7 +12,13 @@ const FROZEN = new Set(["stocktake", "cdline", "cddecision", "check"]);
 export const MAX_TEXT = 2000;                 // B92: any text in a change
 export const MAX_NAME = 80;                   // B56, B128: a person's name (set-up too)
 export const MAX_DEPTH = 12;                  // B128: data nested deeper than this is refused (no limit can be skipped by nesting)
-export const FUTURE_MS = 10 * 60 * 1000;      // B84: a change more than 10 minutes ahead of this computer waits
+/** B383 (final normal-use round 4): each computer's clock may be up to 10 minutes off the true time, so two honest clocks can be up to
+ *  20 minutes apart (one 10 ahead, the other 10 behind). */
+export const CLOCK_OFF_MS = 10 * 60 * 1000;
+/** B84: a change more than this ahead of this computer waits (B383: 20 minutes, two clocks each up to 10 minutes off; was 10, so a change
+ *  from an honest clock 10 ahead waited on an honest clock 10 behind). The same window dates a new change after what this computer holds
+ *  (B309, B365, B373) and caps what a change can claim to have seen (B289). B121: a change further ahead never moves this clock. */
+export const FUTURE_MS = 2 * CLOCK_OFF_MS;
 const OPS = new Set(["create", "set", "delta", "count", "archive", "restore", "delete"]);
 const TYPES = new Set(["person", "item", "line", "location", "category", "department", "course", "country", "settings", "stocktake", "cdline", "cddecision", "importwait", "training", "event", "check"]);
 /** B128: the only fields a change message has (the save mark is B117's); anything else is refused. */
@@ -498,6 +504,18 @@ function noteProblem(t: Tables, c: Change, d: Record<string, unknown>, by: Store
     }
     case "accepted a restore": case "refused a restore":
       return manage ? null : "only Management takes or refuses a restore from another computer";
+    case "printed the controlled-drug register": {   // Q73 = A: who printed or saved the register (any active person, about herself)
+      const dates = (v: unknown) => v === null || v === undefined || isCalendarDate(v);
+      const ok = (d.personId === undefined || self) && Array.isArray(d.itemIds) && d.itemIds.length <= 10_000 && d.itemIds.every(x => typeof x === "string")
+        && dates(d.from) && dates(d.to) && (d.how === "pdf" || d.how === "print" || d.how === "csv") && typeof d.lines === "number" && Number.isInteger(d.lines) && d.lines >= 0;
+      return ok ? null : "a note about printing the register that only its printer writes, about herself";
+    }
+    case "archived each other: decided":   // Q71 = A
+      return manage && typeof d.key === "string" ? null : "only Management decides about two people who archived each other";
+    case "witness confirmed": {   // Q74 = A: the witness confirms a register line later, herself
+      const l = typeof d.cdlineId === "string" ? t.get("cdline")?.get(d.cdlineId) : undefined;
+      return self && l && l.witness === c.by ? null : "only the witness of a register line confirms it, herself";
+    }
     default:
       return "a note of a kind the program doesn't write";
   }
@@ -530,7 +548,9 @@ function cdlineProblem(t: Tables, c: Change, d: Record<string, unknown>, by: Sto
   const kind = String(d.kind);
   if (!CD_KINDS.has(kind)) return "a register line of an unknown kind";
   const item = t.get("item")?.get(String(d.itemId));
-  if (!item || item.controlled !== true) return "a register line for something that isn't a controlled drug";
+  // B251 (Q72 = A): a drug no longer controlled keeps taking register lines made on a computer that still showed it controlled (a
+  // take-out given in an emergency while the Head Doctor unticked it elsewhere): the amp really went, so it stays in its register
+  if (!item || (item.controlled !== true && ![...(t.get("cdline")?.values() ?? [])].some(l => String(l.itemId) === item.id))) return "a register line for something that isn't a controlled drug";
   const w = person(d.witness);
   if (w && !legacy && !((w.level === "Work" || w.level === "Manage") && (w.profession === "Doctor" || w.profession === "Nurse"))) return "a witness is a doctor or a nurse at Work or Manage level";   // B180 (Q65 = A)
   if (!w || w.state !== "Active" || d.witness === c.by || (d.doctor && d.witness === d.doctor) || (d.askedDoctor && d.witness === d.askedDoctor)) return "a register line without a proper witness";
@@ -565,7 +585,8 @@ function registerDeltaProblem(t: Tables, c: Change, d: Record<string, unknown>, 
     const w = t.get("importwait")?.get(wait.recordId);
     if (w && w.state !== "Active") return "that waiting row has already been decided (perhaps on another computer)";   // B339: the plain reason
     if (!w || !isHead()) return NO;
-    if (String(w.locationId) !== String(cur.locationId) || (w.itemId && String(w.itemId) !== String(cur.itemId))) return NO;
+    // B354/B355 (30 Nov 2026): a row the list named for an ordinary item may go into a controlled drug's register (the same drug)
+    if (String(w.locationId) !== String(cur.locationId) || (w.itemId && String(w.itemId) !== String(cur.itemId) && t.get("item")?.get(String(w.itemId))?.controlled === true)) return NO;
     if ((Number(cur.qty) || 0) + by !== Number(w.qty)) return NO;
     if (!line || String(line.itemId) !== String(cur.itemId)) return NO;
     // B298 (S5): one stock change in the save, naming the register line the save makes (or, when the register already agrees, its newest)
@@ -752,7 +773,9 @@ export function ruleProblem(t: Tables, c: Change, real: boolean, x: RuleCtx): st
       if (c.op === "delete" && cur && registerNamesStock(cdLines() as any, "line", cur.id)) return "a stock line the controlled-drug register names is never deleted";   // B178
       if (c.op === "create") for (const k of ["lastCountAt", "lastCountBy"]) if (k in d) return `“${k}” is never set directly`;   // B298 (S9)
       const cl = controlledLineProblem(t, c, d, cur, x, isHead); if (cl) return cl;
-      if (!stock) return stockWhy(by);
+      // B366 (final round 2): Management restoring a bag brings back its lines that still hold stock, in the same save as the bag
+      const bagBack = c.op === "restore" && manage && !!cur && (x.group ? x.group(c) : [c]).some(p => p.recordType === "location" && p.op === "restore" && p.recordId === String(cur.locationId) && p.by === c.by);
+      if (!stock && !bagBack) return stockWhy(by);
       // B287 (hostile round 6): an ordinary item that may be a controlled drug (the Head Doctor's list) changes no stock until she answers
       if (!legacy && x.sameDrug) {
         const itemId = String(c.op === "create" ? d.itemId : cur?.itemId);
@@ -785,6 +808,8 @@ export function ruleProblem(t: Tables, c: Change, real: boolean, x: RuleCtx): st
       if (line.createdBy === c.by || line.witness === c.by) return "a doctor can't decide on a line they wrote or witnessed";
       if (!["approve", "refuse", "query"].includes(String(d.decision))) return "an unknown decision";
       if (d.decision === "refuse" && line.how !== "request") return "only a request can be refused";
+      // Q75 = A: a request sent to a named doctor is answered only by that doctor or the Head Doctor
+      if (!legacy && line.how === "request" && typeof line.askedDoctor === "string" && line.askedDoctor !== c.by && !isHead()) return "a request sent to a doctor is answered only by that doctor or the Head Doctor";
       if (!legacy) {   // B298 (S4): a line is answered once (approve or refuse); a request's approval takes it off the shelf in the same save
         const decided = [...(t.get("cddecision")?.values() ?? [])].some(k => k.cdlineId === line.id && (k.decision === "approve" || k.decision === "refuse"));
         if (decided) return "this line has already been answered";

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { listLines, readiness, readinessLine, stockStatus, linesCsv, csvFileName, can, mayChangeStock } from "@md/core";
+import { listLines, readiness, readinessLine, stockStatus, placeStatus, linesCsv, csvFileName, can, mayChangeStock } from "@md/core";
 import { stockWhy } from "../state/stockWhy.js";
 import Dialog from "../components/Dialog.jsx";
 import AdjustDialog from "../components/AdjustDialog.jsx";
@@ -28,6 +28,9 @@ export default function StockList({ inv, today, dateStyle, filter, setFilter, op
   const isStore = (id) => (locations.find(l => l.id === id) ?? inv.locs.get(id))?.kind === "store";
   const itemOf = (id) => { const i = items.get(id); return i ? { name: String(i.name), categoryId: i.categoryId ?? null, unit: i.unit ?? "" } : undefined; };
   const archivedIds = new Set(archivedLines.map(l => l.id));
+  // B386: a line's stock word is its item's in that place, over all its lines (a second lot restocked from the Store counts too)
+  const ps = placeStatus(lines, isStore);
+  const statusOf = (l) => ps.get(l.id) ?? stockStatus(l, { store: isStore(l.locationId) });
   const toCheck = lines.filter(l => l.toCheck).length;                        // B76: lines the trial loaded with a guess
   const shown = listLines(lines, archivedLines, f, today, itemOf).filter(l => !f.toCheck || l.toCheck);
   const r = loc ? readiness(lines.filter(l => l.locationId === loc.id), today) : null;
@@ -38,7 +41,7 @@ export default function StockList({ inv, today, dateStyle, filter, setFilter, op
   const exportCsv = () => {
     const text = linesCsv(shown, {
       item: itemOf, category: (id) => String(categories.find(c => c.id === id)?.name ?? inv.categoryName(id)), place: placeName,
-      archived: (l) => archivedIds.has(l.id), stockWord: (l) => Number(l.qty) < 0 ? "Below zero: count it" : STOCK_WORDS[stockStatus(l, { store: isStore(l.locationId) })](isStore(l.locationId))[1],
+      archived: (l) => archivedIds.has(l.id), stockWord: (l) => Number(l.qty) < 0 ? "Below zero: count it" : STOCK_WORDS[statusOf(l)](isStore(l.locationId))[1],
     });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
@@ -109,7 +112,7 @@ export default function StockList({ inv, today, dateStyle, filter, setFilter, op
             <tbody>
               {shown.map(l => {
                 const store = isStore(l.locationId);
-                const [cls, word] = Number(l.qty) < 0 ? ["b-danger", "Below zero: count it"] : STOCK_WORDS[stockStatus(l, { store })](store);   // Q27 = A
+                const [cls, word] = Number(l.qty) < 0 ? ["b-danger", "Below zero: count it"] : STOCK_WORDS[statusOf(l)](store);   // Q27 = A
                 const it = items.get(l.itemId);
                 const arch = archivedIds.has(l.id);
                 return (
@@ -123,7 +126,7 @@ export default function StockList({ inv, today, dateStyle, filter, setFilter, op
                     {loc ? null : <td className="muted">{placeName(l.locationId)}</td>}
                     <td><b>{Number(l.qty)}</b> <span className="muted">{String(it?.unit ?? "")}</span></td>
                     <td className="muted" data-testid="required" data-label={store ? "Reorder at" : "Required"}>{l.required === null || l.required === undefined ? "—" : Number(l.required)}</td>
-                    <td><span className={`badge ${cls}`} data-stock={Number(l.qty) < 0 ? "below" : stockStatus(l, { store })}>{word}</span></td>
+                    <td><span className={`badge ${cls}`} data-stock={Number(l.qty) < 0 ? "below" : statusOf(l)}>{word}</span></td>
                     <td><ExpiryBadge expiry={l.expiry} bad={l.expiryBad} today={today} dateStyle={dateStyle} /></td>
                     {work ? <td className="acts-cell" onClick={e => e.stopPropagation()}>{arch ? null : <>
                       <button type="button" className="iconbtn" aria-label={`Restock ${String(it?.name ?? "")} in ${placeName(l.locationId)}`} title="Restock (+)" onClick={() => setAdj({ lineId: l.id, kind: "restock" })}><Icon name="plus" width={15} stroke={2.2} /></button>

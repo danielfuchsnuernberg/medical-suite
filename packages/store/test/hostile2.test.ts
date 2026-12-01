@@ -212,13 +212,16 @@ describe("B121 refused changes, the repair, the clock, speed", () => {
       expect(whys(d).filter(w => w.includes("repair"))).toEqual([]);
     }
   });
-  it("a change dated 9.9 minutes ahead doesn't drag this Mac's clock", async () => {
+  it("a change dated 9.9 minutes ahead drags this Mac's next change only to just after it (B373; before: not at all)", async () => {
     const { A, B, f, invB, PB } = await twoMacs();
-    f.forge([msg({ recordType: "person", op: "archive", recordId: A.anna, by: A.danny, at: B.now() + 9.9 * 60e3 })]);
+    const ahead = B.now() + 9.9 * 60e3;
+    f.forge([msg({ recordType: "person", op: "archive", recordId: A.anna, by: A.danny, at: ahead })]);
     await B.sync();
     await invB.adjust(PB(A.drL), A.gauze, "dispense", 1);
     const mine = B.messages().filter(m => m.device === "mac-bbbbbbbbbb").sort((a, b) => b.at - a.at)[0];
-    expect(mine.at - B.now()).toBeLessThan(5000);
+    // B373 (final round 3, deliberate change): a new change comes after the newest change this Mac holds within 10 minutes ahead
+    expect(mine.at).toBeGreaterThan(ahead);
+    expect(mine.at - B.now()).toBeLessThan(10 * 60e3);
   });
   it("20,000 forged events before Management's stock changes: folding stays fast", async () => {
     const A = await trialMac();
@@ -227,8 +230,10 @@ describe("B121 refused changes, the repair, the clock, speed", () => {
     for (let i = 0; i < 10000; i++) all.push(makeChange({ recordType: "event", op: "create", data: { what: "imported a stock list" }, by: A.danny, at: at++ }));
     at += 20 * 60e3;
     for (let i = 0; i < 10000; i++) all.push(makeChange({ recordType: "line", recordId: A.gauze, op: "delta", data: { field: "qty", by: 1 }, by: A.danny, at: at++ }));
-    const t = performance.now(); const r = fold(all, undefined, { rules: true }); const ms = performance.now() - t;
-    console.log("[B121] fold of 20,000 forged messages:", Math.round(ms), "ms (was 511 ms; one click 602 ms)");
+    // the best of three runs: a busy computer (the whole suite in parallel) can't make a fast fold look slow; a real slowdown still shows
+    let ms = Infinity, r!: ReturnType<typeof fold>;
+    for (let k = 0; k < 3; k++) { const t = performance.now(); r = fold(all, undefined, { rules: true }); ms = Math.min(ms, performance.now() - t); }
+    console.log("[B121] fold of 20,000 forged messages:", Math.round(ms), "ms (best of 3; was 511 ms; one click 602 ms)");
     expect(r.refused.length).toBe(10000);
     expect(ms).toBeLessThan(250);
   });

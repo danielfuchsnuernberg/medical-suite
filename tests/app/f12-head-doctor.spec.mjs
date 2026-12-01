@@ -109,6 +109,7 @@ test("F12.15 only a Head Doctor ticks Controlled drug, after a confirm box with 
   await c.getByRole("button", { name: "Yes, make it controlled" }).click();
   await expect(c.getByTestId("refusal")).toHaveText("A witness has to sign: someone who was there. Nothing was changed.");
   await c.getByLabel("Witness").selectOption({ label: "Dina Test" });
+  await c.getByLabel("Witness's password").fill("demo");                                         // Q74 = A: the witness confirms
   await c.getByRole("button", { name: "Yes, make it controlled" }).click();
   await expect(c).toHaveCount(0);
   await expect(page.getByTestId("cd-box").getByLabel("Controlled drug")).toBeChecked();

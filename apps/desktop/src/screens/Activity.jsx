@@ -19,9 +19,20 @@ const PAGE = 100;
 const PRIVATE = new Set(PRIVATE_PERSON_FIELDS);
 const PIN_EVENTS = new Set(["wrong PIN", "PIN approval paused", "PIN reset", "PIN reset seen"]);
 const HIDDEN = "(only Manage level and the person see this)";
+// Q69 = A (B214): notes about a person's sign-in (signed in, wrong password, sign-in paused or lifted, one-time password given,
+// own password chosen) and PIN (being set, set, changed): below Manage level only the person's own; Manage level sees all; the
+// Head Doctor also sees the PIN notes of doctors
+const ACCOUNT_EVENTS = new Set(["signed in", "wrong password", "sign-in paused", "sign-in pause lifted", "one-time password given", "own password chosen", "PIN being set", "PIN set", "PIN changed"]);
+const PIN_NOTES = new Set(["PIN being set", "PIN set", "PIN changed"]);
+export function mayseeAccountNote(me, what, about, heads) {
+  if (!ACCOUNT_EVENTS.has(what)) return true;
+  if (!me || me.state !== "Active") return false;
+  return me.level === "Manage" || about === me.id || (PIN_NOTES.has(what) && heads.includes(me.id));
+}
 export function privateView(all, me, heads) {
   if (!me) return all;
   return all.filter(e => !(e.recordType === "event" && PIN_EVENTS.has(String(e.data?.what)) && !mayseePinAlerts(me, String(e.data?.personId ?? ""), heads)))
+    .filter(e => e.recordType !== "event" || mayseeAccountNote(me, String(e.data?.what), String(e.data?.personId ?? ""), heads))
     .map(e => {
       if (e.recordType !== "person") return e;
       const sees = visibleFields(me, { id: e.recordId });
@@ -135,8 +146,10 @@ export function words(door, log, dateStyle = "long") {
     const link = <button type="button" className="reclink" onClick={open} title="Show the history of this record">{name(e.recordType, e.recordId, e.was)}</button>;
     if (e.recordType === "event") {
       const about = e.data.personId ? name("person", String(e.data.personId)) : "";
-      if (e.data.what === "one-time password given") return <>gave {about} a one-time password on this computer</>;
-      if (e.data.what === "this computer set up") return <>set up this computer</>;
+      // B397 (final normal-use round 6): which computer, by the entry's own device (B381 names): never “this computer” for another one
+      const pc = () => (!e.device ? null : e.device === door.device() ? "this computer" : typeof door.computerName === "function" ? door.computerName(e.device) : "another computer");
+      if (e.data.what === "one-time password given") return <>gave {about} a one-time password{pc() ? ` on ${pc()}` : ""}</>;
+      if (e.data.what === "this computer set up") return <>set up {pc() ?? "a computer"}</>;
       // B325: the doctor started setting a new PIN here; without a "PIN set" / "PIN changed" after it the PIN was not stored
       if (e.data.what === "PIN being set") {
         const who = String(e.data.personId ?? e.by);
@@ -144,6 +157,14 @@ export function words(door, log, dateStyle = "long") {
         return <>started setting a new PIN (on {e.device && e.device === door.device() ? "this computer" : "that computer"}){done ? "" : <span data-testid="pin-not-stored">: it wasn't finished, so the new PIN was not stored</span>}</>;
       }
       if (e.data.what === "restored a backup") return <>restored the backup made {String(e.data.made ?? "")}: {Number(e.data.records)} {Number(e.data.records) === 1 ? "record" : "records"} set back; every earlier entry is still here</>;
+      // Q73 = A: who printed (or saved) the controlled-drug register, which drugs, which period
+      if (e.data.what === "printed the controlled-drug register") {
+        const drugs = Array.isArray(e.data.itemIds) ? e.data.itemIds.map(id => name("item", String(id))).join(", ") : "";
+        const day = (d) => isCalendarDate(d) ? formatCalendarDate(d, dateStyle === "short" ? "short" : "long") : null;
+        const how = e.data.how === "csv" ? "saved as a spreadsheet" : e.data.how === "pdf" ? "saved as a PDF" : "printed";
+        const n = Number(e.data.lines);
+        return <>{how} the controlled-drug register{drugs ? ` of ${drugs}` : ""}, {day(e.data.from) ?? "from the first line"} to {day(e.data.to) ?? "the last"}{Number.isFinite(n) ? ` (${n} ${n === 1 ? "line" : "lines"})` : ""}</>;
+      }
       if (e.data.what === "imported a stock list") return <>imported the stock list {String(e.data.file)}: {Number(e.data.lines)} {Number(e.data.lines) === 1 ? "line" : "lines"} loaded, {Number(e.data.waiting)} waiting for the Head Doctor</>;
       return <>{String(e.data.what)}{about ? ` (${about})` : ""}</>;
     }

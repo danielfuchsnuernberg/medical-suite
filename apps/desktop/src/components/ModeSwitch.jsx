@@ -8,6 +8,12 @@ export default function ModeSwitch({ compact = false }) {
   const [why, setWhy] = useState("");
   if (!window.md || !window.md.mode) return null;
   const to = real ? "demo" : "real";
+  // Q70 = A (B227): the unpacked program (the source folder) never opens real data: it says where real data opens instead
+  if (!real && window.md.source) return (
+    <div className={`modesw${compact ? " compact" : ""}`} data-testid="mode-switch">
+      <span><b>DEMO data</b> (invented) on this computer. Real data opens only in the installed REACH Medical Suite (Applications).</span>
+    </div>
+  );
   const go = async () => { setWhy(""); try { await window.md.mode.set(to); } catch (e) { setWhy(String(e.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, "")); } };
   return (
     <div className={`modesw${compact ? " compact" : ""}`} data-testid="mode-switch">

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { HOME_CARDS, formatDayLong } from "@md/core";
 import Icon from "../components/Icon.jsx";
 
-export default function Home({ go, today, baseName, emergencies = 0, noHead = false, lockout = null, below = 0, newComputers = [], toCheck = [], onChecked, pinReset = null, signAlert = null, refusedHere = [], versionWarn = [], wrongTries = null, pinShort = false, headNote = null, onConfirmPin, restores = [], mayManage = false, onRestore, duplicates = [], capWarnings = [], sameName = 0 }) {
+export default function Home({ go, today, baseName, emergencies = 0, noHead = false, lockout = null, below = 0, belowLines = [], onBelow = null, newComputers = [], toCheck = [], onChecked, pinReset = null, signAlert = null, refusedHere = [], versionWarn = [], wrongTries = null, pinShort = false, headNote = null, onConfirmPin, restores = [], mayManage = false, onRestore, duplicates = [], capWarnings = [], sameName = 0, apart = null, apartHeld = 0, mutual = [], onSettleMutual, toConfirm = [], onConfirmWitness, witnessPin = false, archivedHeld = [] }) {
   return (
     <div className="home">
       <div className="home-hero">
@@ -11,7 +11,8 @@ export default function Home({ go, today, baseName, emergencies = 0, noHead = fa
         <p className="home-sub"><span data-testid="today">{formatDayLong(today)}</span> · {baseName}</p>
       </div>
       {emergencies ? <button type="button" className="att att-danger home-alert" data-testid="home-emergency" onClick={() => go("cd")}><span><b>{emergencies} controlled-drug {emergencies === 1 ? "emergency" : "emergencies"}</b> waiting for a doctor to approve or ask about. Open the register.</span></button> : null}
-      {below ? <button type="button" className="att att-danger home-alert" data-testid="home-below" onClick={() => go("count")}><span><b>{below} stock {below === 1 ? "line is" : "lines are"} below zero.</b> Two computers took the same stock while offline. Count {below === 1 ? "it" : "them"} to set the real number.</span></button> : null}
+      {/* B379 (final normal-use round 4): the lines are named (item and place); the button opens Count on the first one's place */}
+      {below ? <button type="button" className="att att-danger home-alert" data-testid="home-below" onClick={() => (onBelow && belowLines.length ? onBelow(belowLines[0].locationId) : go("count"))}><span><b>{below} stock {below === 1 ? "line is" : "lines are"} below zero{belowLines.length ? ": " : "."}</b>{belowLines.length ? <span data-testid="home-below-lines">{belowLines.slice(0, 5).map(x => x.text).join("; ")}{belowLines.length > 5 ? `; and ${belowLines.length - 5} more` : ""}.</span> : null} Two computers took the same stock while offline. Count {below === 1 ? "it" : "them"} to set the real number{belowLines.length > 1 ? ` (Count opens on ${belowLines[0].place})` : ""}.</span></button> : null}
       {lockout ? <button type="button" className="att att-danger home-alert" data-testid="home-lockout" onClick={() => go("log")}><span><b>Nobody was left at Manage level</b> after two computers met (changes made at the same time, offline). The program gave {lockout} Manage level back. Check the Activity log and fix the levels if needed.</span></button> : null}
       {/* B130: with nobody on the doctors' list yet, the way starts at Controlled drugs › Who may approve (a lone doctor is Head Doctor by herself); with two or more and none named, at Settings */}
       {noHead === "no-doctor" ? <button type="button" className="att att-danger home-alert" data-testid="home-no-head" onClick={() => go("cd")}><span><b>No Head Doctor.</b> Nobody can mark a drug as controlled yet. Management sets the first doctor in Controlled drugs › Who may approve controlled drugs; while that doctor is the only one there, they are the Head Doctor. Open it.</span></button>
@@ -20,10 +21,38 @@ export default function Home({ go, today, baseName, emergencies = 0, noHead = fa
       {signAlert ? <div className="att att-danger home-alert" role="alert" data-testid="home-signin-alert"><span><b>Someone typed a wrong password for you {signAlert.tries} times</b> ({signAlert.when}), so signing in as you was paused for 15 minutes on {signAlert.where || "that computer"}. If that wasn't you, change your password on your profile, or ask Management.</span></div> : null}
       {wrongTries ? <div className="att att-warning home-alert" role="alert" data-testid="home-wrong-tries"><span><b>Wrong {wrongTries.pw ? `password${wrongTries.pw === 1 ? "" : "s"}` : ""}{wrongTries.pw && wrongTries.pin ? " and " : ""}{wrongTries.pin ? `PIN${wrongTries.pin === 1 ? "" : "s"}` : ""} typed for you in the last week: {[wrongTries.pw ? `${wrongTries.pw} wrong password${wrongTries.pw === 1 ? "" : "s"}` : "", wrongTries.pin ? `${wrongTries.pin} wrong PIN${wrongTries.pin === 1 ? "" : "s"}` : ""].filter(Boolean).join(", ")}</b> (latest {wrongTries.last}). If that wasn't you, change your password{wrongTries.pin ? " and PIN" : ""} and tell Management.</span></div> : null}
       {pinShort ? <button type="button" className="att att-warning home-alert" data-testid="home-pin-short" onClick={() => go("cd")}><span><b>Your controlled-drug PIN is shorter than 6 digits.</b> It still works, but choose a new one of 6 to 8 digits in Controlled drugs › Set my PIN.</span></button> : null}
+      {/* Q67 = A: a restore refused on one computer and not settled: the computers are apart (every Home says so) */}
+      {apart ? <section className="att att-danger home-alert" role="alert" data-testid="home-apart" style={{ flexDirection: "column", alignItems: "stretch" }}>
+        <b>{apart.text}</b>
+        {apart.here === "restored" ? <span data-testid="home-apart-undo">Restore today's backup to undo your restore (Settings › Backup and import). The note goes on both computers once it is settled.</span>
+          : apart.here === "refused" ? <span data-testid="home-apart-take">This computer stopped sending its changes ({apartHeld} waiting); it still reads the other computers. To settle it here: Take it over in Settings › Sharing. Sending starts again by itself once it is settled.</span>
+          : <span>Settled on one of those two computers; until then, a new computer can't join the shared folder.</span>}
+        {apart.here !== "other" ? <div><button type="button" className="btn small" onClick={() => go("settings")}>Open Settings</button></div> : null}
+      </section> : null}
+      {/* Q71 = A: two people archived (or lowered) each other while the computers were apart: neither counts, Management decides */}
+      {mutual.map(m => <section key={m.key} className="att att-danger home-alert" role="alert" data-testid="home-mutual" style={{ flexDirection: "column", alignItems: "stretch" }}>
+        <b>{m.text}</b>
+        <span>Neither change counts: both stay as they were. Someone at Manage level decides: archive or change one of them again (Staff) with the computers connected, or keep both as they are.</span>
+        <div className="acts"><button type="button" className="btn small" onClick={() => go("staff")}>Open Staff</button>{onSettleMutual ? <button type="button" className="btn small" onClick={() => onSettleMutual(m.key)}>Keep both as they are</button> : null}</div>
+      </section>)}
+      {/* Q74 = A: lines saved as "witness to confirm" (no witness at the computer, an emergency): the witness confirms them here */}
+      {toConfirm.length ? <section className="att att-warning home-alert" role="alert" data-testid="home-witness" style={{ flexDirection: "column", alignItems: "stretch" }}>
+        <b>You are named as witness: confirm {toConfirm.length === 1 ? "this register line" : `these ${toConfirm.length} register lines`}</b>
+        <span>They were saved as “witness to confirm”. If you saw it, type your {witnessPin ? "PIN" : "password"} to confirm. If you didn't, don't confirm: tell a doctor.</span>
+        <ul className="tocheck-list">{toConfirm.map(x => <li key={x.id} data-witness={x.id}><span>{x.what} · by {x.by} · {x.when}{x.reason ? ` · ${x.reason}` : ""}</span> {onConfirmWitness ? <WitnessConfirm pin={witnessPin} onConfirm={(pw) => onConfirmWitness(x.id, pw)} /> : null}</li>)}</ul>
+      </section> : null}
       {restores.map(r => <section key={r.save} className="att att-warning home-alert" role="alert" data-testid="home-restore" style={{ flexDirection: "column", alignItems: "stretch" }}>
         <b>{r.name} restored the backup{r.made ? ` of ${r.made}` : ""}. Take it over?</b>
         <span>It was restored on {r.device || "another computer"}. Taking it over sets this computer back the same way ({r.records} {r.records === 1 ? "record" : "records"}):</span>
         <ul className="tocheck-list" data-testid="home-restore-list">{r.what.map((w, i) => <li key={i}>{w}</li>)}{r.more ? <li>and {r.more} more</li> : null}</ul>
+        {r.undone && r.undone.length ? <><span data-testid="home-restore-undone-why"><b>It also undoes work done after the backup</b>, on every computer. Note it before you answer: work that really happened (not a mistake the restore is meant to undo) has to be entered again afterwards:</span>
+          <ul className="tocheck-list" data-testid="home-restore-undone">{r.undone.map((w, i) => <li key={i}>{w}</li>)}</ul></> : null}
+        {r.lose && r.lose.length ? <><span data-testid="home-restore-lose-why"><b>Work done on this computer since the restore is set back too</b> (the restore didn't know it). Note it before you answer, and do it again afterwards if it is still right:</span>
+          <ul className="tocheck-list" data-testid="home-restore-lose">{r.lose.map((w, i) => <li key={i}>{w}</li>)}</ul></> : null}
+        {r.kept && r.kept.length ? <><span data-testid="home-restore-kept-why"><b>Kept:</b> work done on this computer since the restore that stays, on top of it (don't do it again):</span>
+          <ul className="tocheck-list" data-testid="home-restore-kept">{r.kept.map((w, i) => <li key={i}>{w}</li>)}</ul></> : null}
+        {r.unsure ? <span data-testid="home-restore-unsure">Some later changes were too many to work out one by one here, so this list may not name every change the restore undoes or keeps. Check the stock after taking it over.</span> : null}
+        {r.unsureRecs && r.unsureRecs.length ? <ul className="tocheck-list" data-testid="home-restore-unsure-list">{r.unsureRecs.map((w, i) => <li key={i}>{w}</li>)}</ul> : null}
         {mayManage ? <div className="acts"><button type="button" className="btn small primary" onClick={() => onRestore(r.save, true)}>Yes, take it over</button> <button type="button" className="btn small" onClick={() => onRestore(r.save, false)}>No, keep this computer apart</button></div>
           : <span className="muted small">Someone at Manage level decides this.</span>}
       </section>)}
@@ -42,6 +71,11 @@ export default function Home({ go, today, baseName, emergencies = 0, noHead = fa
         <ul className="tocheck-list">{refusedHere.map(r => <li key={r.key}>{r.more ? `and ${r.more} more` : `${r.name} · ${r.what} · ${r.when} · ${r.why}`}</li>)}</ul>
         <div><button type="button" className="btn small" onClick={() => go("settings")}>Open Settings</button></div>
       </section> : null}
+      {/* B366: a bag archived while one of its lines still holds stock */}
+      {archivedHeld.map(a => <button type="button" key={a.key} className={`att ${a.controlled ? "att-danger" : "att-warning"} home-alert`} data-testid="home-archived-held" onClick={() => go(a.manage ? "settings" : "cd")}><span><b>{a.bag} is archived but still holds {a.what}.</b> {a.byRestore
+        // B380 (final normal-use round 4): the restore archived it (not another computer): said so, and what to do without counting twice
+        ? <span data-testid="home-archived-by-restore">{a.byRestore.who}'s restore of the backup{a.byRestore.made ? ` of ${a.byRestore.made}` : ""} archived the bag: it wasn't in use in that backup. The restore set the other places back to the backup too, when this stock was still there (for example in the Store). Check the bag first. If the stock is in it, {a.manage ? "restore the bag (Settings › Bags › Show archived › Restore)" : "ask Management to restore the bag"}, then count the place it came from, so it isn't counted twice. If it isn't in the bag, leave the bag archived.</span>
+        : <>It came in on another computer while the bag was being archived. {a.manage ? "Restore the bag (Settings › Bags › Show archived › Restore) or move the stock out." : "Management can restore the bag; or move it out through the register."}</>}</span></button>)}
       {/* B221: Management sees what looks made twice after the computers met (nothing is merged by itself) */}
       {duplicates.length ? <section className="att att-warning home-alert" data-testid="home-duplicates" style={{ flexDirection: "column", alignItems: "stretch" }}>
         <b>To check: made twice? ({duplicates.length})</b>
@@ -81,4 +115,12 @@ function PinConfirm({ onConfirm }) {
   return <form className="acts" onSubmit={(e) => { e.preventDefault(); const p = pin; if (!p) return; setPin(""); onConfirm(p); }}>
     <input aria-label="My PIN to confirm" type="password" inputMode="numeric" autoComplete="off" value={pin} onChange={e => setPin(e.target.value)} style={{ maxWidth: 140 }} />
     <button type="submit" className="btn small" disabled={!pin}>Confirm with my PIN</button></form>;
+}
+
+// Q74 = A: the witness confirms a line with her own password (doctors: PIN); an empty one is never sent (B311)
+function WitnessConfirm({ pin, onConfirm }) {
+  const [pw, setPw] = useState("");
+  return <form className="acts" onSubmit={(e) => { e.preventDefault(); const p = pw; if (!p) return; setPw(""); onConfirm(p); }}>
+    <input aria-label={pin ? "My PIN to confirm as witness" : "My password to confirm as witness"} type="password" inputMode={pin ? "numeric" : undefined} autoComplete="off" value={pw} onChange={e => setPw(e.target.value)} style={{ maxWidth: 160 }} />
+    <button type="submit" className="btn small" disabled={!pw}>Confirm as witness</button></form>;
 }

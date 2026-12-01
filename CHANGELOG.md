@@ -1,5 +1,18 @@
 # CHANGELOG — REACH Medical Suite
 
+## 2026-12-01 — Final normal-use rounds 3–7 done; version 0.3.0 for the trial
+- **Rounds:** final normal-use rounds 1–7 (30 Nov – 1 Dec, Q76 = B) after hostile rounds 1–9. Rounds 3–7 found and fixed B372–B407: readiness per item per place over all lot lines (B386), a bag's required amount kept when a lot is archived (B394), clock tolerance 20 min between two Macs (B383), the restore box names every change it undoes and keeps (B377, B385, B387, B403), controlled-drug count boxes name the lot (B396), two Managers' settings no longer undo each other (B393), a controlled take-out after a waiting restore keeps its register line (B406), stock lists for deliveries go to the Store (B404), and plain words throughout To check and Activity (B376, B388, B397, B398).
+- **Known limits written down:** B391, B392, B408, B409 (see HANDOVER). **Questions for Danny:** Q77 (B386), Q78 (B399/B405).
+- **Tests:** 930 unit + 299 program tests pass (1 Dec 2026); 23 on the installed program. Every fix has a test that failed with the fix undone. Random testing in rounds 4–7: about 55,000 new seeds on 2 and 3 Macs with crashes mid-write and long absences, plus replays of every earlier failing seed.
+- **Installer:** 0.3.0 rebuilt (Apple chip and Intel), unsigned (B189 waits for Danny's Developer ID).
+- **Test changed on purpose:** stage7 B31 (below-zero note now names the line, B379); b136-import-names (a sheet without a required column starts on the Store, B404); final-b373, answers-program B353, answers-screens Q67, final-fix4, final-b402 (see the fix reports).
+
+## 2026-11-30 — Q72 = A built: one record for a controlled drug (B250, B251; B299 still open)
+- A controlled drug's shelf numbers are now worked out from its register lines, on every Mac, the same way. Nothing else changes them, so the register and the shelves cannot disagree after two Macs act at once.
+- Code: `packages/store/src/cdShelves.ts` (new), used by the store. Existing data is converted the same way when it is read; nothing is written.
+- Tests: `packages/store/test/answers-q72.test.ts` (7, including B251 and the DEMO side); `tests/app/answers-screens.spec.mjs` Q72 count screen.
+- Checked on 30 Nov: unit suite 817 pass; full program suite 276 pass. Two items noted, not caused by this change: a timing test (`hostile2` 20,000 forged events) failed once under load and passed on its own; a temporary test file (`zz-final-dbg`) fails without its seed.
+
 ## 2026-11-28 — Hostile round 2: 33 bugs written down (B116–B148), not fixed yet
 - Second hostile round on Danny's request: about 180 scenarios (rules engine, the two-Mac guide end to end, the real-data loading, screens, protections). Every finding reproduced.
 - Worst: guide step 10 can't be done (B130); a controlled drug of another strength joins the wrong register (B133, from the round-1 name fix); offline work can vanish or be split (B116/B117); the installed program can still be debugged from outside (B122); a second set-up can wipe a shared folder (B118).

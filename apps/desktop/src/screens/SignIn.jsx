@@ -5,6 +5,17 @@ import { MIN_PASSWORD, OFFICES } from "@md/core";
 import Icon from "../components/Icon.jsx";
 import { appName } from "../state/appName.js";
 import ModeSwitch from "../components/ModeSwitch.jsx";
+import { newestAheadBy, clockBehindText } from "../state/recoverOwn.js";
+
+// B353 (hostile round 9): how many minutes the shared folder's newest change is ahead of this clock (0: none more than 20 minutes, B383)
+async function minutesBehind() {
+  try {
+    const texts = [];
+    for (const n of await window.md.share.list()) { try { texts.push(await window.md.share.read(n)); } catch { /* not readable now */ } }
+    const ms = newestAheadBy(texts, Date.now());
+    return ms ? Math.max(11, Math.round(ms / 60000)) : 0;
+  } catch { return 0; }
+}
 
 // F2 — before the program opens: first start (set up), sign in, and "choose your own password" after a one-time one.
 // Until the server exists, passwords live on this computer only (Q22 = A). There is no "Acting as" (B12).
@@ -148,6 +159,7 @@ export function SetUp({ accounts, baseName, demo, onDone, door }) {
   // B219: once a folder was picked, the new-person form is never offered on this screen (someone following it would start a
   // second, separate set of data); the folder is to be fixed and picked again
   const [tried, setTried] = useState(false);
+  const [behind, setBehind] = useState(0);   // B353: minutes this clock is behind the folder's newest change
   // B118: a folder that doesn't work out (no Management person in it, or it can't be read) is forgotten at once, so this
   // computer never keeps writing to a wrong folder; and once a folder was picked, only a name from it can be set up here.
   const forget = async () => { try { await door.setTransport(null); } catch { /* nothing to stop */ } try { await window.md.share.forget(); } catch { /* not remembered anyway */ } setJoined(false); };
@@ -172,6 +184,9 @@ export function SetUp({ accounts, baseName, demo, onDone, door }) {
           : "Nobody from Management is in that folder yet, so this computer didn't join it. Is it the right folder, and has iCloud finished downloading it? Pick it again when it is.");
         return;
       }
+      // B353: the other computer's newest changes are dated more than 20 minutes (B383) ahead of this clock: they wait here (until this
+      // clock reaches them), so setting up can fail for a while. The clock is named, above the form; the folder stays joined.
+      setBehind(Number(door.later) ? await minutesBehind() : 0);
       setJoined(true);
     } catch (e) { if (i && i.folder) await forget(); setJoinWhy(`This computer didn't join that folder: ${String(e.message || e)}`); }
   };
@@ -185,7 +200,13 @@ export function SetUp({ accounts, baseName, demo, onDone, door }) {
       if (!who) throw new Error("Pick your name from the list.");
       const p = await accounts.setUp(who === "new" ? { name, job, office } : { personId: who }, pw, again);
       onDone(p.id);
-    } catch (e2) { setErr(String(e2.message || e2)); }
+    } catch (e2) {
+      // B353: the person was refused while changes from the shared folder wait because this clock is behind: the clock is named
+      const who = /Only an active Manage-level person|Pick your name from the list of Manage-level people/.test(String(e2 && e2.message || ""));
+      const n = who && door && Number(door.later) && window.md && window.md.share ? await minutesBehind() : 0;
+      setBehind(n);
+      setErr(n ? clockBehindText(n) : String(e2.message || e2));
+    }
     finally { setBusy(false); }
   };
   return (
@@ -195,6 +216,7 @@ export function SetUp({ accounts, baseName, demo, onDone, door }) {
         <button type="button" className="btn small" onClick={join}>Pick the shared folder…</button>
         {joinWhy ? <span className="form-err" role="alert">{joinWhy}</span> : null}
       </div> : null}
+      {behind > 0 && !err && door && Number(door.later) ? <div className="form-err" role="alert" data-testid="clock-behind">{clockBehindText(behind)}</div> : null}
       {tried && !managers.length && !joined ? (
         <p className="form-note" data-testid="join-first">Join the shared folder first (above). Once it works, your name appears here. If this computer is really the first of the trial, close the program and open it again to set it up on its own.</p>
       ) : <form className="form" onSubmit={submit}>

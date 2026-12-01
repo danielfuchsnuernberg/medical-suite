@@ -1,6 +1,8 @@
 // What the screens get: which platform, whether this is a program test, and the backups folder (F13.1; main.cjs checks every name).
 const { contextBridge, ipcRenderer } = require("electron");
 contextBridge.exposeInMainWorld("md", { platform: process.platform, test: process.argv.includes("--md-test"), testOffline: process.argv.includes("--md-test-offline"), testEmpty: process.argv.includes("--md-test-empty"), trial: process.argv.includes("--md-trial"),
+  // Q70 = A: the unpacked program (started from the source folder, not in test mode): real data never opens in it
+  source: process.argv.includes("--md-source"),
   // Q56 = A: program tests only: the idle sign-out in milliseconds ({ total, notice }); null = 15 minutes, notice at 14
   testIdle: (() => { const m = process.argv.includes("--md-test") ? /^--md-test-idle=(\d+):(\d+)$/.exec(process.argv.find(a => a.startsWith("--md-test-idle=")) || "") : null; return m ? { total: Number(m[1]), notice: Number(m[2]) } : null; })(),
   // Q57 = A: whether the real side may open (FileVault on this Mac; main.cjs asks /usr/bin/fdesetup)
@@ -21,6 +23,8 @@ contextBridge.exposeInMainWorld("md", { platform: process.platform, test: proces
   // B321: the sign-out mark main keeps outside the database (signedOut waits until it is made); stayKept once "stay signed in"
   // was saved after a sign-in; stayOk: whether "stay signed in" may be honoured at this start
   session: { signedOut: () => ipcRenderer.sendSync("md:signed-out") === true, stayKept: () => ipcRenderer.sendSync("md:stay-kept") === true, stayOk: () => ipcRenderer.invoke("md:stay-ok") },
+  // Q73 = A: the controlled-drug register printed or saved as a PDF (main.cjs loads the page with scripts off)
+  print: { register: (how, html, footer, fileName) => ipcRenderer.invoke("register:print", how, html, footer, fileName) },
   // B79: the DEMO / real switch, and the shared folder (main.cjs writes only this computer's own file)
   mode: { get: () => ipcRenderer.invoke("mode:get"), set: (m) => ipcRenderer.invoke("mode:set", m) },
   share: { get: () => ipcRenderer.invoke("share:get"), pick: () => ipcRenderer.invoke("share:pick"), forget: () => ipcRenderer.invoke("share:forget"),

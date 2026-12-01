@@ -35,6 +35,7 @@ test("B136 Load stays off while two sheets go to one place; B133 a near controll
   await expect(mor.getByTestId("lp-near")).toContainText("close to the controlled drug “Morphine 10 mg/ml (demo)”");
   await expect(mor).toContainText("new item");                                        // it joins nothing
   await d.getByLabel("Place for Kit 9 (DEMO).").selectOption("skip");
+  await d.getByLabel("Place for Kit 9 (DEMO)", { exact: true }).selectOption("new");   // B404: a sheet without a required column now starts on the Store; the kit is chosen as a new bag
   await expect(d.getByTestId("same-place")).toHaveCount(0);
   await expect(d.getByTestId("load-go")).toBeEnabled();
   await d.getByTestId("load-go").click();

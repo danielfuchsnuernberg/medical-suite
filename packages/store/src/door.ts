@@ -3,15 +3,15 @@
 // - A change is shown only after it has been saved; a failed save changes nothing and turns the light red (B22, F3.6).
 // - Old saved data is carried into a new version; built-in data is only ever added to an empty store (B3, F3.7).
 // - With a server, waiting messages are sent and other computers' messages fetched; each counted once (F3.2, F3.4).
-import { makeChange, newRecordId, can, APP_CODE, categoryId, mayApprove, changeOrder, type Change, type ChangeOp, type StoredRecord, type Moment } from "@md/core";
+import { makeChange, newRecordId, can, APP_CODE, categoryId, mayApprove, changeOrder, todayIn, formatCalendarDate, type Change, type ChangeOp, type StoredRecord, type Moment } from "@md/core";
 import { MemoryBackend, type Backend } from "./backend";
 import type { Transport } from "./transport";
-import { fold, FROZEN, step, baseCountry, saveKey, type CountFlag, type CheckAfterLoss, type Tables } from "./fold";
+import { fold, FROZEN, step, baseCountry, saveKey, MUTUAL_DECIDED, type CountFlag, type CheckAfterLoss, type Tables, type MutualTake } from "./fold";
 import { buildLog, type LogEntry } from "./log";
 import { tooBigToShare } from "./folderTransport";
 /** B127: a change too big for the shared folder is refused when it is made, with the reason; nothing is stored. */
 function tooBig(c: Change): void { const why = tooBigToShare(c); if (why) throw new DoorError(`${why} Nothing was saved.`); }
-import { shapeProblem, sortArrivals, dataProblem, isLoadEvent, isJunk, noteCountKey, MAX_TEXT, MAX_SEEN, ID_MARK, MAX_STORED, MAX_STORED_CHARS, MAX_EVENTS_PER_COMPUTER, MAX_EVENTS_FROM_OTHERS, MAX_REFUSED_STORED, MAX_REFUSED_CHARS, saveOf, hashText, deviceOfId, REPAIR_DEVICE, FORMAT, EXTRA_PART_WHY, FUTURE_MS, CARRY_NOTE, isCarryNote, isLegacy, type NewerLine } from "./incoming";
+import { shapeProblem, sortArrivals, dataProblem, isLoadEvent, isJunk, noteCountKey, MAX_TEXT, MAX_SEEN, ID_MARK, MAX_STORED, MAX_STORED_CHARS, MAX_EVENTS_PER_COMPUTER, MAX_EVENTS_FROM_OTHERS, MAX_REFUSED_STORED, MAX_REFUSED_CHARS, saveOf, hashText, deviceOfId, REPAIR_DEVICE, FORMAT, EXTRA_PART_WHY, FUTURE_MS, CARRY_NOTE, isCarryNote, isLegacy, LEGACY_DEVICE, type NewerLine } from "./incoming";
 /** B158: refusals of a real kind (forgeries, copies with other contents) are kept up to this many; junk is listed up to 200.
  *  B198: the oldest and the newest are kept (never only the oldest), and one source (folder file) keeps at most its own share. */
 export const MAX_REFUSALS = 10_000, MAX_JUNK_LISTED = 200, MAX_REFUSALS_PER_SOURCE = 2_000;
@@ -20,6 +20,8 @@ const KEEP_OLDEST = 0.25;
 export const RELAY_WAIT_MS = 24 * 60 * 60 * 1000;
 /** B203: arrival times kept for changes that arrived more than 10 minutes after their own date (newest, at most this many). */
 const MAX_ARRIVALS = 5_000, LATE_MS = 10 * 60 * 1000;
+/** B403: the restore box's folds (one per later change on a record with more than one) and its time limit. */
+const LOOK_FOLDS = 64, LOOK_MS = 500;
 /** B197: a limit is shown to Management from this share on. */
 export const CAP_WARN = 0.8;
 export interface CapWarning { limit: string; used: number; max: number; device?: string; text: string }
@@ -35,8 +37,32 @@ export function trimRefusals(list: Refusal[], max = MAX_REFUSALS, perSource = MA
   return { list: out, dropped: list.length - out.length };
 }
 /** B166 (Q60 = A): a restore made on another computer waits here until someone at Manage level on this computer accepts it. */
+/** B377: one of this computer's own changes that taking a waiting restore over would set back. */
+/** B403: a record whose later changes weren't worked out one by one: who made how many (on which computer; mine: made here unseen by
+ *  the restore), and the record now and after. */
+export interface UnsureRecord { recordType: string; recordId: string; n: number; who: { by: string; device?: string; n: number; mine: boolean }[]; now?: StoredRecord; after?: StoredRecord }
+export interface SetBackHere { messageId: string; recordType: string; recordId: string; op: string; by: string; at: number; device?: string; data: Record<string, unknown>; now?: StoredRecord; after?: StoredRecord }
 export interface WaitingRestore { save: string; by: string; at: number; device?: string; records: number; messageIds: string[] }
 const isRestoreEvent = (c: Change) => isLoadEvent(c) && c.data.what === "restored a backup";
+/** Q67 = A: a restore one computer refused, not settled yet: the computers are apart. */
+export interface Apart { by: string; restoreOf: string; date: number; save: string; refusedOn?: string; restoredOn?: string; refusedAt: number }
+/** Q67 = A: the newest refusal of a restore (a Manage person on one computer said "No") that isn't settled: settled when that computer
+ *  takes the restore over later (Settings), or the restoring computer restores again after it (today's backup, undoing it). Only the
+ *  changes decide, so every computer (and a new one reading the folder) finds the same. */
+export function apartIn(cs: Change[]): Apart | null {
+  const restores = new Map<string, Change>(); const byDevice = new Map<string, number[]>();
+  for (const c of cs) if (isRestoreEvent(c)) { restores.set(saveOf(c) ?? c.messageId, c); if (typeof c.device === "string") { const l = byDevice.get(c.device); if (l) l.push(c.at); else byDevice.set(c.device, [c.at]); } }
+  let out: Apart | null = null;
+  for (const r of cs) {
+    if (r.recordType !== "event" || r.op !== "create" || r.data?.what !== "refused a restore" || typeof r.data.save !== "string" || typeof r.device !== "string" || deviceOfId(r.messageId) !== r.device) continue;
+    const e = restores.get(r.data.save); if (!e) continue;
+    const taken = cs.some(a => a.recordType === "event" && a.op === "create" && a.data?.what === "accepted a restore" && a.data.save === r.data.save && a.device === r.device && a.at > r.at);
+    const undone = typeof e.device === "string" && (byDevice.get(e.device) ?? []).some(at => at > e.at);
+    if (taken || undone) continue;
+    if (!out || r.at > out.refusedAt) out = { by: r.by, restoreOf: e.by, date: e.at, save: r.data.save as string, refusedOn: r.device, restoredOn: typeof e.device === "string" ? e.device : undefined, refusedAt: r.at };
+  }
+  return out;
+}
 /** B154: which folder file each change of the last read came from (FolderTransport reads the files in name order and counts
  *  each file's lines in `others`; its own file is the rest). Null when the transport can't tell. */
 function sourcesOf(t: Transport, n: number): { from: (string | undefined)[]; files: Map<string, number | null> } | null {
@@ -113,7 +139,7 @@ export interface OpenOptions { backend: Backend; transport?: Transport | null; d
    *  lines in its store, the door then writes the carry note (once), which opens the old program's window for every computer. */
   carriedAt?: number }
 /** B82: a change from another computer that this one refused, with the reason (shown in Settings › Sharing). */
-export interface Refusal { messageId: string; by: string; recordType: string; op: string; at: number; why: string; device?: string; /** B198: the folder file it was read from */ source?: string }
+export interface Refusal { messageId: string; by: string; recordType: string; op: string; at: number; why: string; device?: string; /** B378: refused under Q71, settled since */ settled?: boolean; /** B198: the folder file it was read from */ source?: string }
 
 export class Door {
   private changes = new Map<string, Change>();
@@ -207,7 +233,8 @@ export class Door {
     if (this.o.real !== true || !dv) return;
     let old = false, newest = -1;
     for (const c of this.changes.values()) {
-      if (isCarryNote(c) && c.device === dv) return;
+      // B352: written once per computer, also when it was written under the name the computer had before sharing ("this-computer")
+      if (isCarryNote(c) && (c.device === dv || c.device === LEGACY_DEVICE)) return;
       if (isLegacy(c)) { old = true; if (c.at > newest) newest = c.at; }
     }
     if (!old) return;
@@ -228,7 +255,7 @@ export class Door {
   /** B294: parts of a save found in another computer's file, while the save's own parts are in their own file: left out. */
   private foreign = new Set<string>();
   /** The rules' fold as this computer makes it (B285: with its own old-program boundary). */
-  private ruled(cs: Change[]) { return fold(cs, undefined, { rules: this.o.real === true }); }   // B330: the old-program window comes from the data alone
+  private ruled(cs: Change[], refuse?: Set<string>) { return fold(cs, undefined, { rules: this.o.real === true, refuse }); }   // B330: the old-program window comes from the data alone
   private refold() {
     const all = this.foreign.size ? [...this.changes.values()].filter(c => !this.foreign.has(c.messageId)) : [...this.changes.values()];
     const run = (answers: Map<string, string>) => {
@@ -254,7 +281,7 @@ export class Door {
       const others = new Set(this.held.filter(x => x !== h).flatMap(x => x.messageIds));
       const r = this.ruled(all.filter(c => !others.has(c.messageId))).refused.find(x => x.change.messageId === ev.messageId);
       if (!r) continue;   // the rules keep it (perhaps to check, B116): offered
-      h.refused = true;
+      h.refused = true; h.never = true;   // Q67: never offered, so never taken over later either
       for (const c of parts) this.folded.refused.push({ change: c, why: `${r.why}: never offered` });
     }
     this.logCache = null; this.capCache = null;
@@ -275,9 +302,20 @@ export class Door {
     const people = this.folded.records.get("person");   // B334: never a line by someone who isn't in the people list
     for (const c of this.changes.values()) if (c.recordType === "person" && c.by !== c.recordId && c.op !== "create" && people?.has(c.by) && !((takes.get(c.recordId) ?? -1) >= c.at)) takes.set(c.recordId, c.at);
     this.takesAt = takes;
+    // B365 (final round 2): the newest change here made BY each person: a change about that person (an archive, a lower level) is
+    // dated after it, so work this computer had already seen is never taken as made after the archive (B84: a new change is after
+    // everything it has seen), even when the other computer's clock ran a few minutes ahead
+    const made = new Map<string, number>();
+    for (const c of this.changes.values()) if (people?.has(c.by) && !((made.get(c.by) ?? -1) >= c.at)) made.set(c.by, c.at);
+    this.madeAt = made;
+    let newest = -1; for (const c of this.changes.values()) if (c.at > newest) newest = c.at;
+    this.heldMax = newest;   // B373
     this.olderFormat = this.workOutOlder(all);
   }
   private takesAt = new Map<string, number>();
+  private madeAt = new Map<string, number>();
+  /** B373: the newest change time this computer holds (any record, any author). */
+  private heldMax = -1;
   private stamps = new Map<string, number>();
   /** B241: per computer, changes without a format dated after that computer's first change with one (an older program writing
    *  under its name after it was updated: suspicious, listed in versionProblems). */
@@ -331,18 +369,20 @@ export class Door {
     try { await this.o.backend.setMeta({ own: this.own }); } catch { /* the count is only ever too low: never a false alarm */ }
   }
   /** B166 (Q60 = A): restores made on another computer, not yet accepted here (real side only). */
-  private held: (WaitingRestore & { refused: boolean })[] = [];
+  private held: (WaitingRestore & { refused: boolean; never?: boolean })[] = [];
   /** B192: this computer's answers to restores: events made on this computer (its name in the id too), kept by the rules (which
-   *  ask for Manage level); a refusal wins over any accept. `held`: ids left out of the fold (not refused by it). */
+   *  ask for Manage level). Q67 = A: the latest answer counts (a restore refused here can be taken over later in Settings).
+   *  `held`: ids left out of the fold (not refused by it). */
   private restoreAnswers(all: Change[], held?: Set<string>): Map<string, string> {
-    const out = new Map<string, string>();
+    const out = new Map<string, string>(); const when = new Map<string, number>();
     if (this.o.real !== true || !this.o.device) return out;
     const mark = this.o.device + ID_MARK;
     for (const c of all) {
       if (c.recordType !== "event" || c.op !== "create" || c.device !== this.o.device || !c.messageId.startsWith(mark) || typeof c.data.save !== "string" || this.cloneIds.has(c.messageId)) continue;
       if (c.data.what !== "accepted a restore" && c.data.what !== "refused a restore") continue;
       if (held && this.refusedIds.has(c.messageId) && !held.has(c.messageId)) continue;   // refused by the rules
-      if (out.get(c.data.save) !== "refused a restore") out.set(c.data.save, String(c.data.what));
+      const k = c.data.save, w = when.get(k);
+      if (w === undefined || c.at > w || (c.at === w && c.data.what === "refused a restore")) { out.set(k, String(c.data.what)); when.set(k, c.at); }
     }
     return out;
   }
@@ -361,24 +401,205 @@ export class Door {
     return out;
   }
   /** B166 (Q60 = A): restores from another computer waiting for this computer's answer (refused ones are no longer listed). */
-  waitingRestores(): WaitingRestore[] { return this.held.filter(h => !h.refused).map(({ refused, ...h }) => ({ ...h, messageIds: [...h.messageIds] })); }
+  waitingRestores(): WaitingRestore[] { return this.held.filter(h => !h.refused).map(({ refused, never, ...h }) => ({ ...h, messageIds: [...h.messageIds] })); }
+  /** B377 (final normal-use round 4): this computer's own changes, made without the restore knowing them (its seen mark didn't have
+   *  them: e.g. a restock while the question waited here), that taking restore `save` over would set back (B246 design: taking it over
+   *  makes those records like the backup). Worked out by the rules themselves: a fold as if this computer had taken it over (by
+   *  `actorId` if at Manage level, else by the person who restored). Nothing is saved. `now`/`after`: the record as it is here now
+   *  and as it would be after taking it over.
+   *  B385 (final normal-use round 5): only a change whose own effect is really lost: the record after taking it over is the same with
+   *  and without that change (a change that had seen newer work from the restoring computer stays after the restore, B246, and is kept:
+   *  it is named by restoreKeepsHere instead, never as set back). */
+  restoreSetsBackHere(save: string, actorId?: string): SetBackHere[] { return this.restoreLook(save, actorId).lost; }
+  /** B385: this computer's own changes the restore didn't know that taking it over KEEPS (they stay on top of the restore), on records the
+   *  restore sets back, so the box adds up ("sets back Gauze to 30" + "Pia's restock of 5 stays: it ends at 35"). */
+  restoreKeepsHere(save: string, actorId?: string): SetBackHere[] { return this.restoreLook(save, actorId).kept; }
+  /** B387 (final normal-use round 5): every change made after the backup (on any computer, by anyone) whose effect the restore `save`
+   *  undoes: on the computer that restored (the restore preview's copy: `backupIds` = the backup's own changes) or on a computer where
+   *  it waits (the changes dated after the backup was made, `backupAt` in the restore's note; this computer's own changes the restore
+   *  didn't know are restoreSetsBackHere's). Each with the record now and after. Nothing is saved; restore itself is unchanged. */
+  restoreUndoes(save: string, actorId?: string, backupIds?: ReadonlySet<string>): SetBackHere[] { return this.restoreLook(save, actorId, backupIds).undone; }
+  /** B402 (final normal-use round 6): how many changes after the backup were too many to work out one by one (none of them is listed as
+   *  undone, set back or kept: the box says it can't list every change). 0: every change was worked out. */
+  restoreUnsure(save: string, actorId?: string, backupIds?: ReadonlySet<string>): number { return this.restoreLook(save, actorId, backupIds).unsure ?? 0; }
+  /** B403 (final normal-use round 7): the records whose later changes weren't worked out one by one (restoreUnsure), each named with who
+   *  made how many of them (on which computer) and the record now and after taking the restore over. */
+  restoreUnsureRecords(save: string, actorId?: string, backupIds?: ReadonlySet<string>): UnsureRecord[] { return this.restoreLook(save, actorId, backupIds).unsureRecs ?? []; }
+  private restoreLook(save: string, actorId?: string, backupIds?: ReadonlySet<string>): { lost: SetBackHere[]; kept: SetBackHere[]; undone: SetBackHere[]; unsure?: number; unsureRecs?: UnsureRecord[] } {
+    const none = { lost: [] as SetBackHere[], kept: [] as SetBackHere[], undone: [] as SetBackHere[] };
+    const dv = this.o.device;
+    if (!dv || this.o.real !== true) return none;
+    const key = `${save}|${actorId ?? ""}|${this.changes.size}|${this.lastAt}|${backupIds ? backupIds.size : -1}`;
+    if (this.setBackCache && this.setBackCache.key === key) return this.setBackCache.out;
+    const out = this.workOutLook(save, dv, actorId, backupIds) ?? none;
+    this.setBackCache = { key, out };
+    return out;
+  }
+  private workOutLook(save: string, dv: string, actorId?: string, backupIds?: ReadonlySet<string>): { lost: SetBackHere[]; kept: SetBackHere[]; undone: SetBackHere[]; unsure?: number; unsureRecs?: UnsureRecord[] } | null {
+    const h = this.held.find(x => x.save === save && !x.never);
+    const all = this.foreign.size ? [...this.changes.values()].filter(c => !this.foreign.has(c.messageId)) : [...this.changes.values()];
+    const ids = h ? new Set(h.messageIds) : null;
+    const parts = ids ? all.filter(c => ids.has(c.messageId)) : all.filter(c => saveOf(c) === save);
+    const ev = parts.find(isRestoreEvent);
+    if (!ev || (!h && (this.refusedIds.has(ev.messageId) || this.held.some(x => x.save === save)))) return null;   // a restore that counts here, or one waiting
+    const partIds = new Set(parts.map(c => c.messageId));
+    const seen = (ev as { seen?: Record<string, number> }).seen;
+    const recKey = (c: { recordType: string; recordId: string }) => c.recordType + "|" + c.recordId;
+    const targets = new Set(parts.filter(c => c !== ev).map(recKey));
+    const backupAt = Number(ev.data.backupAt);
+    const OPS = new Set(["delta", "count", "set", "archive", "restore"]);
+    const base = all.filter(c => !partIds.has(c.messageId) && !this.refusedIds.has(c.messageId) && c.by !== "system" && c.by !== "setup" && c.recordType !== "event"
+      && OPS.has(c.op) && targets.has(recKey(c)));
+    // B377: made here while the restore waited, unseen by it
+    const isMine = (c: Change) => !!h && c.device === dv && deviceOfId(c.messageId) === dv && !(seen && Number(seen[dv]) >= c.at);
+    const afterBackup = (c: Change) => backupIds ? !backupIds.has(c.messageId) : Number.isFinite(backupAt) && c.at > backupAt;
+    const cands = base.filter(c => isMine(c) || afterBackup(c));
+    if (!cands.length) return null;
+    // the world after the restore counts here (taken over, or as made here) and before it (now)
+    let acc: Change[] = [];
+    if (h) {
+      const actor = actorId ? this.get("person", actorId) : undefined;
+      const by = actor && actor.state === "Active" && can(actor.level, "changeSettings") ? actor.id : h.by;
+      const at = Math.max(this.now(), this.lastAt + 1, this.heldMax <= this.now() + FUTURE_MS ? this.heldMax + 1 : 0);
+      acc = [this.marked(makeChange({ recordType: "event", op: "create", data: { what: "accepted a restore", save, from: h.device ?? null, restoredBy: h.by }, by, at, device: dv }))];
+    }
+    const world = (drop: ReadonlySet<string>): Tables => {
+      const a2 = [...all, ...acc].filter(c => !drop.has(c.messageId));
+      const held2 = new Set(this.heldRestores(a2, this.restoreAnswers(a2)).flatMap(x => x.messageIds));
+      return this.ruled(held2.size ? a2.filter(c => !held2.has(c.messageId)) : a2).records;
+    };
+    const now = h ? this.folded.records : world(partIds);
+    const after = h ? world(new Set()) : this.folded.records;
+    const plain = (r: StoredRecord | undefined) => { if (!r) return null; const { changedAt, changedBy, ...rest } = r as StoredRecord & Record<string, unknown>; void changedAt; void changedBy; return JSON.stringify(rest); };
+    const rec = (t: Tables, c: Change) => t.get(c.recordType)?.get(c.recordId);
+    // a change's own effect: the fields it changes (a stock change or a count: the number; an archive: the state), never the notes it
+    // leaves beside them (when the line was last counted, and by whom: a restore leaves those)
+    const own = (c: Change, r: StoredRecord | undefined) => { if (!r) return null; const d = (c.data ?? {}) as Record<string, unknown>;
+      const ks = c.op === "delta" ? [typeof d.field === "string" ? d.field : "qty"] : c.op === "count" ? ["qty"] : c.op === "set" ? Object.keys(d) : ["state"];
+      return JSON.stringify(ks.map(k => (r as Record<string, unknown>)[k] ?? null)); };
+    // a change goes with its whole save (a move is two parts): left out together, never half a save
+    const bySave = new Map<string, string[]>();
+    for (const c of all) { const k = saveOf(c); if (k) { const l = bySave.get(k); if (l) l.push(c.messageId); else bySave.set(k, [c.messageId]); } }
+    const saveIds = (c: Change) => { const k = saveOf(c); return k ? bySave.get(k) ?? [c.messageId] : [c.messageId]; };
+    const none = world(new Set(cands.flatMap(saveIds)));
+    const groups = new Map<string, Change[]>();
+    for (const c of cands) { const k = recKey(c); const l = groups.get(k); if (l) l.push(c); else groups.set(k, [c]); }
+    // B403 (final normal-use round 7): an ordinary busy day (about 50 changes after the backup) is worked out change by change: up to
+    // LOOK_FOLDS folds, records with the fewest changes first, and never past LOOK_MS (a safety valve for very large data). A record past
+    // that is never guessed (B402), but still named: who made how many later changes on it, and its number now and after (unsureRecs).
+    let budget = LOOK_FOLDS; const t0 = Date.now();
+    const res = { lost: [] as SetBackHere[], kept: [] as SetBackHere[], undone: [] as SetBackHere[], unsure: 0, unsureRecs: [] as UnsureRecord[] };
+    const order = [...groups.values()], put = new Map<Change[], { lost: SetBackHere[]; kept: SetBackHere[]; undone: SetBackHere[] }>();
+    for (const g of [...order].sort((x, y) => x.length - y.length)) {
+      const out = { lost: [] as SetBackHere[], kept: [] as SetBackHere[], undone: [] as SetBackHere[] }; put.set(g, out);
+      const a = plain(rec(after, g[0])), n = plain(rec(now, g[0]));
+      if (a === n) continue;   // the record doesn't change: nothing to tell
+      if (g.length > 1 && budget >= g.length && Date.now() - t0 > LOOK_MS) budget = 0;   // B403: too slow here: the rest is named, not worked out
+      if (g.length > 1 && budget < g.length) {
+        const who = new Map<string, UnsureRecord["who"][number]>();
+        for (const c of g) { const k = c.by + "|" + String(c.device ?? ""); const w = who.get(k); if (w) w.n++; else who.set(k, { by: c.by, device: c.device, n: 1, mine: isMine(c) }); }
+        res.unsureRecs.push({ recordType: g[0].recordType, recordId: g[0].recordId, n: g.length, who: [...who.values()], now: rec(now, g[0]), after: rec(after, g[0]) });
+      }
+      // B402 (final normal-use round 6): beyond the budget, a record with more than one such change was judged with all of them left out
+      // at once; changes that cancel out (+4 −6 +2) then made work that stays look undone, and the box told people to enter it again.
+      // Now those changes are never guessed: they are counted (`unsure`) and the box says it can't list every change.
+      if (g.length > 1 && budget < g.length) { res.unsure += g.length; continue; }
+      for (const c of g) {
+        const without = g.length > 1 ? (budget--, world(new Set(saveIds(c)))) : none;
+        const lost = own(c, rec(without, c)) === own(c, rec(after, c));
+        const x: SetBackHere = { messageId: c.messageId, recordType: c.recordType, recordId: c.recordId, op: c.op, by: c.by, at: c.at, device: c.device, data: { ...(c.data ?? {}) }, now: rec(now, c), after: rec(after, c) };
+        if (isMine(c)) (lost ? out.lost : out.kept).push(x);
+        else if (lost) out.undone.push(x);
+      }
+    }
+    for (const g of order) { const o = put.get(g); if (o) { res.lost.push(...o.lost); res.kept.push(...o.kept); res.undone.push(...o.undone); } }   // in time order, as before
+    return res;
+  }
+  private setBackCache: { key: string; out: { lost: SetBackHere[]; kept: SetBackHere[]; undone: SetBackHere[]; unsure?: number; unsureRecs?: UnsureRecord[] } } | null = null;
   /** B166: someone at Manage level on this computer takes the other computer's restore: from now on it counts here too. */
   acceptRestore(actor: StoredRecord, save: string) { return this.answerRestore(actor, save, "accepted a restore"); }
   /** B166: someone at Manage level on this computer refuses it: it never counts here; the refusal is logged (and reaches the other computer). */
   refuseRestore(actor: StoredRecord, save: string) { return this.answerRestore(actor, save, "refused a restore"); }
+  /** Q67 = A: restores refused on this computer (Settings › Sharing offers to take each over, which settles "apart"). */
+  refusedRestores(): WaitingRestore[] { return this.held.filter(h => h.refused && !h.never).map(({ refused, never, ...h }) => ({ ...h, messageIds: [...h.messageIds] })); }
+  /** Q67 = A: the computers are apart because a restore was refused (and not settled): who refused, whose restore, its date. Shown on
+   *  both computers' Home (and by every other computer sharing the folder). Null when not apart. */
+  apartBecause(): (Apart & { text: string; here: "refused" | "restored" | "other" }) | null {
+    if (this.o.real !== true) return null;
+    const out = new Set(this.folded.refused.map(r => r.change.messageId));
+    const a = apartIn([...this.changes.values()].filter(c => !out.has(c.messageId)));
+    if (!a) return null;
+    return { ...a, here: a.refusedOn === this.o.device ? "refused" : a.restoredOn === this.o.device ? "restored" : "other", text: this.apartText(a, this.folded.records) };
+  }
+  private apartText(a: Apart, t: Tables): string {
+    const name = (id: string) => String(t.get("person")?.get(id)?.name ?? "Someone");
+    const tz = String(t.get("settings")?.get("base")?.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone);
+    let day = ""; try { day = formatCalendarDate(todayIn(tz, a.date), "long"); } catch { day = new Date(a.date).toISOString().slice(0, 10); }
+    // B381 (final normal-use round 4): one person refused their own restore (one person set up both Macs): the computers are named
+    if (a.by === a.restoreOf && a.refusedOn && a.restoredOn && a.refusedOn !== a.restoredOn) {
+      const on = this.computerName(a.refusedOn), from = this.computerName(a.restoredOn);
+      return `${name(a.by)} refused, on ${on}, the restore of ${day} made on ${from} — the computers are apart. Settled when it is taken over on ${on} (Settings › Sharing) or today's backup is restored on ${from}.`;
+    }
+    return `${name(a.by)} refused ${name(a.restoreOf)}'s restore of ${day} — the computers are apart. Settled when ${name(a.by)} takes it over (Settings › Sharing) or ${name(a.restoreOf)} restores today's backup.`;
+  }
+  /** A computer in plain words: “this computer”, or by who set it up (failing that, who made most changes on it): “Mara Example's
+   *  computer”. B381 (final normal-use round 4): when one person set up more than one computer, they are told apart: “Mara Example's
+   *  other computer” (the one that isn't this one, when she set up two), else “Mara Example's second computer” (in the order they were
+   *  set up). Unknown: “another computer”. */
+  computerName(device?: string): string {
+    if (!device) return "another computer";
+    if (device === this.o.device) return "this computer";
+    if (!this.owners || this.owners.size !== this.changes.size) {
+      const set = new Map<string, { who: string; at: number }>(), count = new Map<string, Map<string, number>>(), first = new Map<string, number>();
+      for (const c of this.changes.values()) {
+        const dv = c.device; if (typeof dv !== "string" || dv === REPAIR_DEVICE || dv === LEGACY_DEVICE) continue;
+        if (!((first.get(dv) ?? Infinity) <= c.at)) first.set(dv, c.at);
+        if (c.recordType === "event" && c.op === "create" && c.data?.what === "this computer set up") { const who = String(c.data.personId ?? c.by); const s = set.get(dv); if (!s || c.at < s.at) set.set(dv, { who, at: c.at }); }
+        if (c.by && c.by !== "system" && c.by !== "setup") { let m = count.get(dv); if (!m) count.set(dv, m = new Map()); m.set(c.by, (m.get(c.by) ?? 0) + 1); }
+      }
+      const own = new Map<string, { who: string; at: number }>();
+      for (const dv of first.keys()) { const s = set.get(dv); const who = s ? s.who : [...(count.get(dv) ?? new Map<string, number>()).entries()].sort((a, b) => b[1] - a[1])[0]?.[0]; if (who) own.set(dv, { who, at: s ? s.at : first.get(dv)! }); }
+      this.owners = { size: this.changes.size, own };
+    }
+    const o = this.owners.own.get(device); const p = o ? this.get("person", o.who) : undefined;
+    if (!o || !p || !p.name) return "another computer";
+    const name = String(p.name);
+    const same = [...this.owners.own.entries()].filter(([, x]) => x.who === o.who).sort((a, b) => a[1].at - b[1].at || (a[0] < b[0] ? -1 : 1)).map(([dv]) => dv);
+    if (same.length < 2) return `${name}'s computer`;
+    if (same.length === 2 && this.o.device && same.includes(this.o.device)) return `${name}'s other computer`;
+    const ORD = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"];
+    const i = same.indexOf(device);
+    return ORD[i] ? `${name}'s ${ORD[i]} computer` : `${name}'s computer no. ${i + 1}`;
+  }
+  private owners: { size: number; own: Map<string, { who: string; at: number }> } | null = null;
   private async answerRestore(actor: StoredRecord, save: string, what: string): Promise<void> {
     const me = this.get("person", actor.id);
     if (!me || me.state !== "Active" || !can(me.level, "changeSettings")) throw new DoorError("Only someone at Manage level takes or refuses a restore from another computer.");
-    const h = this.held.find(x => x.save === save && !x.refused);
+    const h = this.held.find(x => x.save === save && !x.never && (!x.refused || what === "accepted a restore"));   // Q67: a refused one can be taken over later
     if (!h) throw new DoorError("That restore isn't waiting any more.");
     await this.apply({ recordType: "event", op: "create", data: { what, save, from: h.device ?? null, restoredBy: h.by }, by: me.id });
   }
   private refusedIds = new Set<string>();
   /** B116 (Q51 = A): changes kept although the person had lost the right at that moment, until someone marks them checked. */
   toCheckAfterLoss(): CheckAfterLoss[] { return this.folded.toCheck; }
+  /** Q71 = A: two people who archived (or lowered) each other while the computers were apart: neither change counts, both stay as they
+   *  were. Every Manage person sees "X and Y archived each other while the computers were apart: decide" until one of them is archived,
+   *  restored or given another level by someone who had both changes, or a Manage person marks it decided (settleMutual). */
+  mutualArchives(): (MutualTake & { aName: string; bName: string; text: string })[] {
+    return this.folded.mutual.map(m => { const aName = String(this.get("person", m.a)?.name ?? m.a), bName = String(this.get("person", m.b)?.name ?? m.b);
+      return { ...m, aName, bName, text: `${aName} and ${bName} archived each other while the computers were apart: decide` }; });
+  }
+  /** Q71: a Manage person decides that both stay as they are (the note goes on every computer). Archiving one of them again does it too. */
+  async settleMutual(actor: StoredRecord, key: string): Promise<void> {
+    const me = this.get("person", actor.id);
+    if (!me || me.state !== "Active" || !can(me.level, "changeSettings")) throw new DoorError("Only someone at Manage level decides this.");
+    if (!this.folded.mutual.some(m => m.key === key)) throw new DoorError("That has already been decided.");
+    await this.apply({ recordType: "event", op: "create", data: { what: MUTUAL_DECIDED, key }, by: me.id }, { mustKeep: true });
+  }
   /** B82: what the rules left out on this computer (real side), and what arrived broken; newest last. */
   refused(): Refusal[] {
-    const r = this.folded.refused.map(({ change: c, why }) => ({ messageId: c.messageId, by: c.by, recordType: c.recordType, op: c.op, at: c.at, why, device: c.device }));
+    const done = new Set(this.folded.settled ?? []);   // B378
+    const r = this.folded.refused.map(({ change: c, why }) => ({ messageId: c.messageId, by: c.by, recordType: c.recordType, op: c.op, at: c.at, why, device: c.device, ...(done.has(c.messageId) ? { settled: true } : {}) }));
     const more = [...(this.refusalsMore ? [{ messageId: "refusals-more", by: "", recordType: "", op: "", at: 0, why: `${this.refusalsMore} more refused changes (not listed one by one)` }] : []),
       ...(this.junkMore ? [{ messageId: "junk-more", by: "", recordType: "", op: "", at: 0, why: `${this.junkMore} more lines in the shared folder that aren't changes or are over the limits (not listed one by one)` }] : [])];
     return [...this.refusals, ...this.junk, ...r, ...more].sort((a, b) => a.at - b.at);
@@ -391,7 +612,7 @@ export class Door {
   setAside: Change[] = [];
   /** B82: changes from other computers this one refused (newest last, at most 200). */
   refusals: Refusal[] = [];
-  /** B84: changes from other computers dated more than 10 minutes ahead of this clock; they wait. */
+  /** B84: changes from other computers dated more than FUTURE_MS (B383: 20 minutes) ahead of this clock; they wait. */
   later = 0;
   device(): string | undefined { return this.o.device; }
   isReal(): boolean { return this.o.real === true; }
@@ -479,12 +700,18 @@ export class Door {
    * after, in time order.
    */
   private backupState(cs: Change[]): Tables {
-    const out = new Set<string>(this.refusedIds);
+    // B384 (final normal-use round 4): the changes the rules refused here are no longer taken out before the fold but refused in it
+    // (fold `refuse`): they took part in how the rules decided the other changes (after a lock-out race of three Managers, leaving one
+    // out turned a kept archive into a refusal), so a backup made a minute ago was read differently from what this computer shows, and
+    // restoring it brought back an archived doctor and archived an item that was in it. Restores kept apart and foreign parts, which
+    // this computer's fold never holds, are still taken out.
+    const pre = new Set(this.folded.refused.map(r => r.change.messageId));
+    const out = new Set<string>([...this.refusedIds].filter(id => !pre.has(id)));
     const answers = this.restoreAnswers([...this.changes.values()], new Set(this.held.flatMap(h => h.messageIds)));
     for (const h of this.heldRestores(cs.filter(c => !shapeProblem(c)), answers)) for (const id of h.messageIds) out.add(id);
     const named = cs.filter(c => !out.has(c.messageId) && typeof c.device === "string");
     const bare = cs.filter(c => !out.has(c.messageId) && typeof c.device !== "string");
-    if (this.o.real !== true) return fold([...named, ...bare]).records;
+    if (this.o.real !== true) return fold([...named.filter(c => !pre.has(c.messageId)), ...bare]).records;
     // a change of the backup this computer doesn't hold: the rules decide it together with everything kept here
     const unknown = named.filter(c => !this.changes.has(c.messageId));
     if (unknown.length) {
@@ -493,7 +720,7 @@ export class Door {
       for (const r of this.ruled([...kept, ...unknown.filter(c => !shapeProblem(c))]).refused) if (ids.has(r.change.messageId)) out.add(r.change.messageId);
     }
     const base = named.filter(c => !out.has(c.messageId));
-    const t = this.ruled(base).records;
+    const t = this.ruled(base, pre).records;
     let country = ""; try { country = baseCountry([...base, ...bare]); } catch { country = ""; }
     let sortedBare: Change[] = []; try { sortedBare = bare.filter(c => !shapeProblem(c)).sort(changeOrder); } catch { sortedBare = []; }
     for (const c of sortedBare) { try { step(t, c, country); } catch { /* B149: a change that can't be used changes nothing */ } }
@@ -532,8 +759,17 @@ export class Door {
     for (const p of ps) {
       look(p.by); if (p.recordId) look(p.recordId);
       const tk = this.takesAt.get(p.by); if (tk !== undefined && tk > dep && tk <= this.now() + FUTURE_MS) dep = tk;   // B309
+      if (p.recordType === "person" && p.recordId && p.recordId !== p.by) { const mk = this.madeAt.get(p.recordId); if (mk !== undefined && mk > dep && mk <= this.now() + FUTURE_MS) dep = mk; }   // B365
       for (const v of Object.values(p.data ?? {})) { if (Array.isArray(v)) { for (const x of v.slice(0, 200)) look(x); } else look(v); }
     }
+    // B373 (final normal-use round 3): and after the newest change this computer holds, whatever record and whoever made it (B84: a new
+    // change comes after everything it has seen), as long as that change is at most FUTURE_MS (B383: 20 minutes, two clocks each up to 10
+    // minutes off) ahead of this clock (B121: one further ahead never moves it). So a computer whose clock is a few minutes behind never dates a change before work it had already seen
+    // (a doctor approving, the Head Doctor marking, a query, a count, who is Head Doctor), and the rules never refuse that work
+    const limit = this.now() + FUTURE_MS;
+    let held = this.heldMax <= limit ? this.heldMax : -1;
+    if (held < 0) for (const c of this.changes.values()) if (c.at <= limit && c.at > held) held = c.at;
+    if (held > dep) dep = held;
     const at = Math.max(this.now(), this.lastAt + 1, dep + 1);
     this.lastAt = at + n - 1;
     return at;
@@ -769,8 +1005,13 @@ export class Door {
    * - A restore made here while not sharing would reach the other computer: refused while another computer shares the folder.
    */
   shareProblem(folder: unknown[]): string | null {
-    if (!this.records("person").length) return null;
     const got = folder.filter((c): c is Change => !shapeProblem(c));
+    // Q67 = A: while two computers are apart (a restore refused, not settled), a new computer can't join: it would take one side
+    if (this.o.real === true) {
+      const a = apartIn(got);
+      if (a && a.refusedOn !== this.o.device && a.restoredOn !== this.o.device && !this.changes.size) return `This computer can't join yet. ${this.apartText(a, fold(got).records)} Joining waits until it is settled.`;
+    }
+    if (!this.records("person").length) return null;
     const mine = this.setupId();
     if (got.some(c => c.by === "setup" && c.op === "create" && c.messageId !== mine)) return "That folder already holds another computer's own data (it was set up on its own). The two can't be mixed: people and stock would be doubled. Pick the folder this computer shared before.";
     const inFolder = new Set(got.map(c => c.messageId));

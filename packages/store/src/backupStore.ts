@@ -3,15 +3,18 @@
 // the server's nightly backups wait for the server (REACH SD2).
 import { can, todayIn, formatTimeIn, formatCalendarDate, makeChange, type Change, type StoredRecord } from "@md/core";
 import { fold } from "./fold";
-import { Door } from "./door";
+import { Door, type SetBackHere, type UnsureRecord } from "./door";
 import { Refused } from "./accounts";
 import { makeBackup, summaryOf, checkBackup, type BackupCheck, type Summary } from "./backup";
+import { saveOf } from "./incoming";
 
 export interface BackupFiles {
   list(): Promise<{ name: string; size: number }[]>;
   save(name: string, text: string): Promise<void>;
   read(name: string): Promise<string>;
 }
+/** B387: a change made after the backup that a restore undoes, named for the box (record words, who, which computer). */
+export type Undone = SetBackHere & { name: string; byName: string; where: string };
 export const NIGHTLY = /^medical-suite-backup-(\d{4}-\d{2}-\d{2})\.json$/;
 export const KEEP = 30;
 
@@ -28,6 +31,9 @@ export class BackupStore {
   today() { return todayIn(this.tz(), this.door.now()); }
   /** When a backup was made, in base time (never UTC on screen, B13). */
   madeAt(iso: string) { const t = Date.parse(iso); return Number.isFinite(t) ? `${formatCalendarDate(todayIn(this.tz(), t), "long")}, ${formatTimeIn(t, this.tz())}` : ""; }
+  /** B387 (final normal-use round 5): when the backup was made, as a time, in the restore's note: a computer where the restore waits names
+   *  the changes made after it that the restore undoes. */
+  private backupAt(iso: string): { backupAt?: number } { const t = Date.parse(iso); return Number.isFinite(t) ? { backupAt: t } : {}; }
   current(): Summary { return summaryOf(this.door.messages()); }
   text(by: string) { return JSON.stringify(makeBackup(this.door.messages(), by, this.door.now(), this.door.isReal() ? "real" : "demo"), null, 1); }
 
@@ -118,26 +124,37 @@ export class BackupStore {
    * data (nothing here changes): the records it sets back, one line each (“archives Bag 9”), how many, and the counts after it.
    * Nothing is ever deleted: people stay as they are now (B164), the log only grows, register lines stay.
    */
-  async restorePreview(actor: StoredRecord, text: string): Promise<{ ok: false; why: string } | { ok: true; records: number; changes: { recordType: string; recordId: string; name: string; what: "makes again" | "archives" | "brings back" | "sets back" }[]; before: Summary; after: Summary }> {
+  async restorePreview(actor: StoredRecord, text: string): Promise<{ ok: false; why: string } | { ok: true; records: number; changes: { recordType: string; recordId: string; name: string; what: "makes again" | "archives" | "brings back" | "sets back"; data?: Record<string, unknown> }[]; undone: Undone[]; unsure?: number; unsureRecs?: (UnsureRecord & { name: string; byNames: string[]; wheres: string[] })[]; before: Summary; after: Summary }> {
     const me = this.manager(actor);
     const c = checkBackup(text, this.current(), { real: this.door.isReal() }); if (!c.ok) return c;
     // hostile round 7 (rules fixer): the copy has this computer's own view (held restores stay held, extra parts stay out), so the
     // preview is what the real restore does, also while another computer's restore waits
     const copy = await this.door.previewCopy();
-    const records = await copy.rollBackTo(this.asNow(c.messages, me.id), c.dataVersion, me.id, { made: this.madeAt(c.exportedAt), safety: "", loads: loadsIn(c.messages) }, [me.id]);
+    const records = await copy.rollBackTo(this.asNow(c.messages, me.id), c.dataVersion, me.id, { made: this.madeAt(c.exportedAt), ...this.backupAt(c.exportedAt), safety: "", loads: loadsIn(c.messages) }, [me.id]);
     const restored = copy.messages().filter(m => !this.door.messages().some(o => o.messageId === m.messageId) && m.recordType !== "event");
     const name = (t: string, id: string) => {
       const r = copy.get(t, id) ?? this.door.get(t, id);
       if (t === "line" && r) return `${String(copy.get("item", String(r.itemId))?.name ?? "?")} in ${String(copy.get("location", String(r.locationId))?.name ?? "?")}`;
       return String(r?.name ?? r?.what ?? id);
     };
-    const out = new Map<string, { recordType: string; recordId: string; name: string; what: "makes again" | "archives" | "brings back" | "sets back" }>();
+    const out = new Map<string, { recordType: string; recordId: string; name: string; what: "makes again" | "archives" | "brings back" | "sets back"; data?: Record<string, unknown> }>();
     for (const m of restored) {
       const k = m.recordType + "|" + m.recordId, had = out.get(k)?.what;
       const what = m.op === "create" ? "makes again" : m.op === "archive" ? "archives" : m.op === "restore" ? "brings back" : "sets back";
-      if (!had || had === "sets back") out.set(k, { recordType: m.recordType, recordId: m.recordId, name: name(m.recordType, m.recordId), what });
+      // B356: what a "sets back" changes (a stock line's number, the settings' fields), for the same words on both computers
+      if (!had || had === "sets back") out.set(k, { recordType: m.recordType, recordId: m.recordId, name: name(m.recordType, m.recordId), what, ...(what === "sets back" ? { data: { ...(out.get(k)?.data ?? {}), ...(m.data ?? {}) } } : {}) });
     }
-    return { ok: true, records, changes: [...out.values()], before: this.current(), after: summaryOf(copy.messages()) };
+    // B387 (final normal-use round 5): every change made after the backup (on any computer) that the restore undoes, by whom, where,
+    // the record now and after: worked out by the rules on the copy (a change is named only when its effect is really lost)
+    const ev = copy.messages().find(m => m.recordType === "event" && m.data?.what === "restored a backup" && !this.door.messages().some(o => o.messageId === m.messageId));
+    const save = ev ? saveOf(ev) : null;
+    const undone: Undone[] = save ? copy.restoreUndoes(save, me.id, new Set(c.messages.map(m => m.messageId))).map(x => ({ ...x, name: name(x.recordType, x.recordId),
+      byName: String(this.door.get("person", x.by)?.name ?? copy.get("person", x.by)?.name ?? "someone"), where: this.door.computerName(x.device) })) : [];
+    const unsure = save ? copy.restoreUnsure(save, me.id, new Set(c.messages.map(m => m.messageId))) : 0;   // B402: never guessed
+    // B403 (final normal-use round 7): records past the budget, still named (who, how many, the number now and after)
+    const unsureRecs = save ? copy.restoreUnsureRecords(save, me.id, new Set(c.messages.map(m => m.messageId))).map(r => ({ ...r, name: name(r.recordType, r.recordId),
+      byNames: r.who.map(w => String(this.door.get("person", w.by)?.name ?? copy.get("person", w.by)?.name ?? "someone")), wheres: r.who.map(w => this.door.computerName(w.device)) })) : [];
+    return { ok: true, records, changes: [...out.values()], undone, unsure, unsureRecs, before: this.current(), after: summaryOf(copy.messages()) };
   }
   /** F13.4: restore after the tick; a backup of today is saved first; F13.5: every screen shows it at once. */
   restore(actor: StoredRecord, text: string, confirmed: boolean) {
@@ -155,7 +172,7 @@ export class BackupStore {
       // Q32 = B (B66): set back with new changes; every log entry stays, the restore is one entry of its own
       const before = new Set(this.door.messages().map(m => m.messageId));
       let records: number;
-      try { records = await this.door.rollBackTo(this.asNow(c.messages, me.id), c.dataVersion, me.id, { made: this.madeAt(c.exportedAt), safety, loads: loadsIn(c.messages) }, [me.id]); }
+      try { records = await this.door.rollBackTo(this.asNow(c.messages, me.id), c.dataVersion, me.id, { made: this.madeAt(c.exportedAt), ...this.backupAt(c.exportedAt), safety, loads: loadsIn(c.messages) }, [me.id]); }
       catch (e) {   // B245, B270: the door checked the restore with the rules first and refused it: nothing was saved
         const m = /^Refused: (.*)\. Nothing was saved\.$/.exec(String((e as Error)?.message ?? ""));
         if (m) throw new Refused(`The restore was refused, so nothing was set back (${m[1]}). The backup made just before it is kept: ${safety}.`);

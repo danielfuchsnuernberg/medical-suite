@@ -237,12 +237,14 @@ test("F13.6 loading (Q26 = A, A, A): only without must-fix rows; newest month; s
   await ket.getByRole("button", { name: "Confirm as controlled drug" }).click();
   await expect(w.getByTestId("refusal")).toContainText("A witness has to sign");
   await ket.getByLabel("Witness for Ketamine (DEMO)").selectOption({ label: "Dina Test" });
+  await ket.getByLabel("Witness's password").fill("demo");                                               // Q74 = A
   await ket.getByRole("button", { name: "Confirm as controlled drug" }).click();
   await expect(w.locator("li")).toHaveCount(1);
   const mor = w.locator("li", { hasText: "Morphine" });
   await expect(mor.getByRole("button", { name: "Not a controlled drug" })).toHaveCount(0);                   // it is one already
   await mor.getByRole("button", { name: "Controlled drug…" }).click();
   await mor.getByLabel("Witness for Morphine 10 mg/ml (demo)").selectOption({ label: "Dina Test" });
+  await mor.getByLabel("Witness's password").fill("demo");                                               // Q74 = A
   await w.getByLabel("Your PIN").fill("1234");                                                            // B125
   await mor.getByRole("button", { name: "Confirm as controlled drug" }).click();
   await expect(page.getByTestId("import-waits")).toHaveCount(0);

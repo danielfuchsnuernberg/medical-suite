@@ -22,17 +22,50 @@ export const isExpired = (line: Pick<StockLine, "expiry">, today: CalendarDate) 
 /** Expires today, tomorrow or within the "soon" window (60 days); not yet expired. */
 export const isExpiringSoon = (line: Pick<StockLine, "expiry">, today: CalendarDate) => ["today", "tomorrow", "soon"].includes(expiryStatus(line.expiry ?? null, today).kind);
 
+/**
+ * B386 (final normal-use round 5): one item in one place is judged over ALL its lines. A bag restocked from the Store gets a second
+ * line of the same item when the lot or expiry differ (lot and expiry stay tracked per line), without a required amount; judged per
+ * line, a full bag read "Short / Not ready · 1 with no required amount". Now the place's amount of the item is the sum of its lines,
+ * measured against the largest required amount (reorder level) set on any of them, and its expiry is the earliest of the lines that
+ * hold stock (an emptied line's old date doesn't count while another line holds the item). One line alone is judged exactly as before.
+ */
+export function placeGroups<T extends StockLine>(lines: T[]): T[][] {
+  const by = new Map<string, T[]>();
+  for (const l of lines) { const k = String(l.itemId) + "|" + String(l.locationId); const g = by.get(k); if (g) g.push(l); else by.set(k, [l]); }
+  return [...by.values()];
+}
+/** B386: the lines of one item in one place as one line (sum, largest amount set, earliest expiry of the lines holding stock). */
+export function placeLine(g: StockLine[]): StockLine {
+  if (g.length === 1) return g[0];
+  const set = g.map(l => l.required).filter(r => r !== null && r !== undefined && !Number.isNaN(Number(r))).map(Number);
+  const held = g.filter(l => Number(l.qty) > 0);
+  const dates = (held.length ? held : g).map(l => l.expiry).filter(e => !!e).map(String).sort();
+  return { id: g[0].id, itemId: g[0].itemId, locationId: g[0].locationId, qty: g.reduce((s, l) => s + Number(l.qty), 0),
+    required: set.length ? Math.max(...set) : null, expiry: (dates[0] as CalendarDate | undefined) ?? null };
+}
+/** B386: each line's status as the status of its item in its place (so a line's badge, the lists and the bag card agree). */
+export function placeStatus(lines: StockLine[], isStore?: (locationId: string) => boolean): Map<string, StockStatus> {
+  const out = new Map<string, StockStatus>();
+  for (const g of placeGroups(lines)) {
+    const s = stockStatus(placeLine(g), isStore ? { store: isStore(String(g[0].locationId)) } : {});
+    for (const l of g) out.set(l.id, s);
+  }
+  return out;
+}
+
 export type Verdict = "empty" | "notReady" | "short" | "notSetUp" | "ready";
 export interface Readiness { total: number; ok: number; short: number; out: number; expired: number; none: number; verdict: Verdict }
 
 /**
- * A bag is Ready only when every line is at or above its required amount and in date (B1).
+ * A bag is Ready only when every item in it is at or above its required amount and in date (B1); B386: an item is judged over all
+ * its lines in the bag (placeLine).
  * One line with no required amount makes it "Not set up", never Ready (B25).
  * Out of stock or expired → Not ready; below required → Short.
  */
 export function readiness(lines: StockLine[], today: CalendarDate): Readiness {
-  const r = { total: lines.length, ok: 0, short: 0, out: 0, expired: 0, none: 0 };
-  for (const l of lines) {
+  const gs = placeGroups(lines).map(placeLine);   // B386
+  const r = { total: gs.length, ok: 0, short: 0, out: 0, expired: 0, none: 0 };
+  for (const l of gs) {
     if (isExpired(l, today)) r.expired++;
     const s = stockStatus(l);
     if (s === "out") r.out++; else if (s === "low") r.short++; else if (s === "none") r.none++; else r.ok++;
@@ -72,16 +105,19 @@ export function matches(line: StockLine, f: LineFilter, today: CalendarDate): bo
 export function overview(lines: StockLine[], today: CalendarDate) {
   const count = (f: LineFilter) => lines.filter(l => matches(l, f, today)).length;
   const expired = count({ expiry: "expired" });
+  const gs = placeGroups(lines).map(g => stockStatus(placeLine(g)));   // B386: stock is judged per item per place
+  const st = (s: StockStatus) => gs.filter(x => x === s).length;
   return {
     itemTypes: new Set(lines.map(l => l.itemId)).size,
     units: lines.reduce((s, l) => s + (Number(l.qty) > 0 ? Number(l.qty) : 0), 0),
-    out: count({ stock: "out" }),
+    out: st("out"),
     below: lines.filter(l => Number(l.qty) < 0).length,   // Q27 = A (B31): two computers took the same stock; count it
-    low: count({ stock: "low" }),
-    none: count({ stock: "none" }),
+    low: st("low"),
+    none: st("none"),
     expired,
     soon: count({ expiry: "expiredOrSoon" }) - expired,
-    soonest: lines.filter(l => l.expiry && (isExpired(l, today) || isExpiringSoon(l, today))).sort((a, b) => String(a.expiry).localeCompare(String(b.expiry))).slice(0, 6),
+    // B394 (final normal-use round 6): an emptied line holds nothing that can expire (it stays only as what the place must carry)
+    soonest: lines.filter(l => Number(l.qty) > 0 && l.expiry && (isExpired(l, today) || isExpiringSoon(l, today))).sort((a, b) => String(a.expiry).localeCompare(String(b.expiry))).slice(0, 6),
   };
 }
 
@@ -98,11 +134,13 @@ export interface ListItem { name: string; categoryId?: string | null; unit?: str
 /** The lines the Store and bags table shows, filtered and sorted. `active` and `archived` are the two sets of lines. */
 export function listLines(active: StockLine[], archived: StockLine[], f: ListFilter, today: CalendarDate, itemOf: (id: string) => ListItem | undefined): StockLine[] {
   const pool = f.archived ? [...active, ...archived] : active;
+  const ps = placeStatus(active);   // B386
+  const status = (l: StockLine) => ps.get(l.id) ?? stockStatus(l);
   const out = pool.filter(l => {
     if (f.locationId && l.locationId !== f.locationId) return false;
     if (f.categoryId && itemOf(l.itemId)?.categoryId !== f.categoryId) return false;
     if (f.stock === "below") { if (!(Number(l.qty) < 0)) return false; }   // B68
-    else if (f.stock && stockStatus(l) !== f.stock) return false;
+    else if (f.stock && status(l) !== f.stock) return false;
     const ex = isExpired(l, today), soon = isExpiringSoon(l, today);
     if (f.expiry === "expired" && !ex) return false;
     if (f.expiry === "soon" && !soon) return false;
@@ -117,7 +155,7 @@ export function listLines(active: StockLine[], archived: StockLine[], f: ListFil
   const cmp: Record<string, (a: StockLine, b: StockLine) => number> = {
     name: byName,
     nameZ: (a, b) => byName(b, a),
-    stock: (a, b) => rank[stockStatus(a)] - rank[stockStatus(b)] || byName(a, b),
+    stock: (a, b) => rank[status(a)] - rank[status(b)] || byName(a, b),
     expiry: (a, b) => exp(a).localeCompare(exp(b)) || byName(a, b),
     qtyLow: (a, b) => Number(a.qty) - Number(b.qty) || byName(a, b),
   };

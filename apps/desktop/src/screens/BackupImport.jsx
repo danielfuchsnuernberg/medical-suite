@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { readXlsx, checkStockList, problemsText, planImport, rowKey, juneStaff, XlsxError, XLSX_LIMITS, findDuplicates, formatCalendarDate, formatTimeIn, todayIn } from "@md/core";
 import Icon from "../components/Icon.jsx";
 import Dialog from "../components/Dialog.jsx";
-import { dupText } from "../state/words.js";
+import { dupText, restoreWords, undoneWords, unsureWords } from "../state/words.js";
 
 // F13 — Settings › Backup and import (June J11). Manage level only (F13.8); the store checks that again.
 // Backups: export a file, the daily backups on this computer, restore from either with a preview and a tick (B15, B2).
@@ -153,7 +153,16 @@ function RestoreDialog({ me, store, preview, close, done }) {
           <tr data-row="baseName"><td>Base</td><td className="n">{now.baseName ?? "—"}</td><td className="n">{after ? after.baseName ?? "—" : "…"}</td></tr>
         </tbody>
       </table>
-      {dry && dry.ok ? <div className="muted small" data-testid="restore-what">{dry.changes.length ? <><b>{dry.records} {dry.records === 1 ? "record" : "records"} set back:</b><ul>{dry.changes.slice(0, 12).map(x => <li key={x.recordType + x.recordId}>{x.what} {x.name}</li>)}{dry.changes.length > 12 ? <li>and {dry.changes.length - 12} more</li> : null}</ul></> : "Nothing would change: this computer already matches the backup."}</div>
+      {dry && dry.ok ? <div className="muted small" data-testid="restore-what">{dry.changes.length ? <><b>{dry.records} {dry.records === 1 ? "record" : "records"} set back:</b><ul>{dry.changes.slice(0, 12).map(x => <li key={x.recordType + x.recordId}>{restoreWords(x.what, x.recordType, x.name, x.data)}</li>)}{dry.changes.length > 12 ? <li>and {dry.changes.length - 12} more</li> : null}</ul></> : "Nothing would change: this computer already matches the backup."}</div>
+        : null}
+      {dry && dry.ok && Array.isArray(dry.undone) && dry.undone.length ? <div className="att att-warning" data-testid="restore-undone" style={{ flexDirection: "column", alignItems: "stretch" }}>
+        {/* B387 (final normal-use round 5): every change made after the backup that the restore undoes, by whom and on which computer */}
+        <span><b>It also undoes work done after the backup</b>, on every computer. Note it before you restore: work that really happened (not the mistake you are undoing) has to be entered again afterwards:</span>
+        <ul className="tocheck-list">{undoneWords(dry.undone.map(x => ({ x, name: x.name, who: x.by === me.id ? "your" : x.byName, where: x.where }))).map((w, i) => <li key={i}>{w}</li>)}</ul></div> : null}
+      {dry && dry.ok && dry.unsure ? <div className="att att-warning" data-testid="restore-unsure" style={{ flexDirection: "column", alignItems: "stretch" }}><span>Some later changes were too many to work out one by one here, so this list may not name every change the restore undoes or keeps. Check the stock after the restore.</span>
+        {/* B403 (final normal-use round 7): each such record is still named: who made how many later changes, the number now and after */}
+        {Array.isArray(dry.unsureRecs) && dry.unsureRecs.length ? <ul className="tocheck-list" data-testid="restore-unsure-list">{unsureWords(dry.unsureRecs.map(r => ({ name: r.name, now: r.now, after: r.after, who: r.who.map((w, i) => ({ who: w.by === me.id ? "your" : r.byNames[i], n: w.n, where: r.wheres[i] })) }))).map((w, i) => <li key={i}>{w}</li>)}</ul> : null}</div> : null}
+      {dry && dry.ok ? null
         : dry ? <div className="form-err" data-testid="restore-what">{plainRefusal(dry.why)}</div> : <p className="muted small" data-testid="restore-what">Working out what the restore would change…</p>}
       <label className="check"><input type="checkbox" checked={tick} onChange={e => setTick(e.target.checked)} /><span>I understand: every record is set back to how it was in this backup, with new changes. Nothing is deleted: the Activity log keeps every entry, and a copy of today is saved first.</span></label>
       {why ? <div className="form-err" role="alert" data-testid="refusal">{plainRefusal(why)}</div> : null}
@@ -200,7 +209,7 @@ function LoadPreview({ list, door, me, inventory, close, done, timeZone, dateSty
   const [targets, setTargets] = useState({});
   const [suggested, setSuggested] = useState(() => new Set());
   const [why, setWhy] = useState("");
-  const plan = planImport(list.checked, list.file, places, items, { targets, suggested });
+  const plan = planImport(list.checked, list.file, places, items, { targets, suggested, waiting: door.records("importwait") });   // B358: a drug that waits already waits here too
   const pick = (sheet, v) => setTargets(t => ({ ...t, [sheet]: v === "skip" ? { kind: "skip" } : v === "new" ? { kind: "new", name: sheet.trim().replace(/\s+/g, " ") } : { kind: "place", id: v } }));
   const toggle = (key) => setSuggested(s => { const n = new Set(s); n.has(key) ? n.delete(key) : n.add(key); return n; });
   const load = async () => { setWhy(""); try { done(await inventory.loadImport(me, plan, list.file, list.checked.blocking, { hash: list.hash || undefined })); } catch (e) { setWhy(String(e.message || e)); } };
@@ -228,7 +237,7 @@ function LoadPreview({ list, door, me, inventory, close, done, timeZone, dateSty
                       {r.near ? <div className="lp-check" data-testid="lp-near"><span className="badge b-warning nodot">To check</span> {r.near}</div> : null}</td>
                     <td className="n nowrap" data-testid="lp-qty">{r.qty}{r.unit ? ` ${r.unit}` : ""} <span className="muted">{r.month ? `(${r.month})` : "(no count)"}</span></td>
                     <td className="muted">{[r.lot && `lot ${r.lot}`, r.expiry && `exp ${r.expiry}`, r.required !== null && `required ${r.required}`].filter(Boolean).join(" · ")}</td>
-                    <td>{r.waits === "controlled" ? <span className="badge b-warning nodot">controlled drug: waits for the Head Doctor</span>
+                    <td>{r.waits === "controlled" || r.like ? <span className="badge b-warning nodot">controlled drug: waits for the Head Doctor</span>
                       : <label className="check inline small"><input type="checkbox" aria-label={`Controlled drug: ${r.item} (${s.name})`} checked={r.waits === "suggested"} onChange={() => toggle(r.key)} /><span>controlled drug?</span></label>}</td>
                   </tr>
                 ))}

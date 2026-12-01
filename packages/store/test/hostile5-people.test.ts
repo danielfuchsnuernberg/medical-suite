@@ -132,7 +132,9 @@ describe("B259 refused register lines are listed for the register", () => {
       expect(list.some(x => x.what === "stock" && x.qty === -1)).toBe(true);
     }
   }, T);
-  it("an emergency given while the drug was unticked on the other Mac: the register lists it struck through", async () => {
+  // B251 (Q72 = A, changed deliberately 30 Nov 2026): the amp really went, so the emergency stays in the drug's register (no longer
+  // refused and struck through); it waits for a doctor like any emergency and can still be answered
+  it("an emergency given while the drug was unticked on the other Mac: kept in its register, waiting for a doctor", async () => {
     const { A, B, f, PB, regB } = await twoMacs();
     await A.d.setTransport(null); await B.setTransport(null);
     await A.reg.setControlled(A.P(A.drL), A.morphine, false, { reason: "no longer scheduled", myPin: PIN_L });
@@ -140,12 +142,10 @@ describe("B259 refused register lines are listed for the register", () => {
     await A.d.setTransport(f.transport("mac-aaaaaaaaaa"), { all: true }); await B.setTransport(f.transport("mac-bbbbbbbbbb"), { all: true });
     for (let i = 0; i < 3; i++) { await A.d.sync(); await B.sync(); }
     for (const r of [A.reg, regB]) {
-      const list = r.refusedLines(A.morphine);
-      const line = list.find(x => x.what === "line")!;
-      expect(line).toBeTruthy();
-      expect(line).toMatchObject({ kind: "out", how: "emergency", qty: 1, byName: "Anna Nurse", reason: "case 9" });
-      expect(line.why).toMatch(/isn't a controlled drug/);
-      expect(r.refusedLines().length).toBeGreaterThanOrEqual(list.length);
+      expect(r.refusedLines(A.morphine).filter(x => x.what === "line")).toEqual([]);
+      const row = r.ledger(A.morphine).find(x => x.line.reason === "case 9")!;
+      expect(row).toMatchObject({ status: "emergency", counts: true, line: { kind: "out", how: "emergency", qty: 1 } });
+      expect(r.waitingAll().some(x => x.line.id === row.line.id)).toBe(true);
     }
   }, T);
 });

@@ -30,6 +30,8 @@ const balance = () => page.getByTestId("balance");
 const rows = () => page.getByTestId("ledger").locator("tbody tr");
 const lastRow = () => rows().last();
 // B125 (Q53 = A): a doctor types her own PIN for every controlled-drug action (the DEMO doctor's is 1234)
+// Q74 = A (30 Nov 2026): the witness types her own password (a doctor: PIN) in the same box
+const witnessPw = async (scope, pw = "demo") => { const f = scope.getByLabel("Witness's password"); if (await f.count()) await f.fill(pw); };
 const myPin = async (scope) => { const f = scope.getByLabel("Your PIN"); if (await f.count()) await f.fill("1234"); };
 const decide = async (button) => { await page.getByTestId("waiting").getByRole("button", { name: button }).click(); await myPin(dlg("decide")); await dlg("decide").getByRole("button", { name: button }).click(); };
 const store = () => page.evaluate(() => window.__mdTest.door.get("line", "demo-s7").qty);
@@ -38,7 +40,7 @@ async function takeOut({ mode, qty = "1", witness = "Dina Test", reason = "Pain 
   const d = dlg("take-out");
   if (mode) await d.getByRole("button", { name: mode }).click();
   await d.getByLabel("How many").fill(qty);
-  if (witness) await pick(d, "Witness", witness);
+  if (witness) { await pick(d, "Witness", witness); await witnessPw(d); }
   await d.getByLabel("Reason / case").fill(reason);
   if (doctor) await pick(d, "Doctor", doctor);
   if (pin !== undefined) await d.getByLabel("Doctor's PIN").fill(pin);
@@ -56,7 +58,7 @@ test("F12.1 a running balance; every line has when, in / out / moved / correctio
   await expect(balance()).toHaveText("Balance 3 amp");
   const cells = await lastRow().locator("td").allTextContents();
   // B257 (round 5): the Place, Lot and Expiry columns sit between Balance and By
-  expect([...cells.slice(1, 4), ...cells.slice(7, 11)]).toEqual(["Out", "2", "3", "Dr Ben Sample", "Dr Ben Sampletook it out personally", "Dina Test", "Pain relief · case 117"]);
+  expect([...cells.slice(1, 4), ...cells.slice(7, 11)]).toEqual(["Out", "2", "3", "Dr Ben Sample", "Dr Ben Sampletook it out personally", "Dina Testwitnessed and confirmed", "Pain relief · case 117"]);   // Q74 = A: the witness confirmed it herself
   expect(cells[0]).toMatch(/^\d{1,2} \w{3} 2026, \d\d:\d\d$/);
   expect(await store()).toBe(3);                                                                   // Store and bags moved with it
   await expect(page.getByTestId("mismatch")).toHaveCount(0);
@@ -208,7 +210,7 @@ test("F12.8 lines are never edited or deleted; a doctor adds a correction naming
   await lastRow().getByRole("button", { name: "Correct" }).click();
   const c = dlg("correct");
   await c.getByLabel("Change to the balance").fill("-4");
-  await pick(c, "Witness", "Dina Test");
+  await pick(c, "Witness", "Dina Test"); await witnessPw(c);
   await c.getByLabel("What was wrong").fill("x");
   await myPin(c);
   await c.getByRole("button", { name: "Add correction" }).click();
@@ -238,7 +240,7 @@ test("F12.9 receiving needs a witness, no doctor", async () => {
   await r.getByLabel("Expiry").fill("2027-07-24");
   await r.getByRole("button", { name: "Receive" }).click();
   await expect(r.getByTestId("refusal")).toHaveText("A witness has to sign: someone who was there. Nothing was booked.");
-  await pick(r, "Witness", "Dina Test");
+  await pick(r, "Witness", "Dina Test"); await witnessPw(r);
   await r.getByRole("button", { name: "Receive" }).click();
   await expect(balance()).toHaveText("Balance 8 amp");
   await expect(lastRow()).toContainText("not needed");                                             // no doctor
@@ -261,13 +263,13 @@ test("F12.11 moving between the Store and a bag: a Moved line with a witness, no
   await m.getByLabel("How many").fill("2");
   await m.getByRole("button", { name: "Move" }).click();
   await expect(m.getByTestId("refusal")).toContainText("A witness has to sign");
-  await pick(m, "Witness", "Dina Test");
+  await pick(m, "Witness", "Dina Test"); await witnessPw(m);
   await m.getByRole("button", { name: "Move" }).click();
   await expect(rows()).toHaveCount(2);                                                            // the balance is 5 before and after, so wait for the line
   await expect(balance()).toHaveText("Balance 5 amp");
   const cells = await lastRow().locator("td").allTextContents();
   // B257 (round 5): the Place, Lot and Expiry columns sit between Balance and By
-  expect([...cells.slice(1, 4), ...cells.slice(7, 11)]).toEqual(["Moved", "2", "5", "Anna Example", "not needed", "Dina Test", "Store (main) → Bag 1 (adult)"]);
+  expect([...cells.slice(1, 4), ...cells.slice(7, 11)]).toEqual(["Moved", "2", "5", "Anna Example", "not needed", "Dina Testwitnessed and confirmed", "Store (main) → Bag 1 (adult)"]);   // Q74 = A
   await expect(page.locator('[data-drug="demo-i5"]')).toContainText("Store (main), Bag 1 (adult)");
   // the item page shows both places
   await page.click('.side [data-view="where"]');
@@ -286,7 +288,7 @@ test("data from before F12: a drug with stock but no register; a doctor opens it
   await page.locator('[data-drug="old-cd"]').click();
   await expect(page.getByTestId("not-opened")).toContainText("This drug has no register yet; the Store and bags hold 3.");
   await page.getByRole("button", { name: "Open the register at 3" }).click();
-  await pick(dlg("open-register"), "Witness", "Dina Test");
+  await pick(dlg("open-register"), "Witness", "Dina Test"); await witnessPw(dlg("open-register"));
   await myPin(dlg("open-register"));
   await dlg("open-register").getByRole("button", { name: "Open at 3" }).click();
   await expect(balance()).toHaveText("Balance 3 vial");

@@ -1,5 +1,5 @@
 # CHECKLIST — REACH Medical Suite
-**Now:** Workflow B · break-and-fix (SECURITY.md): round 7 fixed (693 unit + 248 program tests) · waiting for Danny: commit checkpoint?; Q67–Q76 (round pages 4, 5, 6); GitHub private; don't install yet
+**Now:** Workflow B · finishing for the trial · step 10 — version 0.3.0 built, final rounds done · waiting for Danny: yes to commit and push; Q77, Q78 and B391/B392 on the questions page; yes to delete the old real-trial launcher (Q70); make GitHub private (Q58)
 
 ### STEP 6 — Hostile round 2: wait for approval (Workflow B, 28 Nov 2026)
 **Goal:** Danny answers Q51–Q55 and says GO before any of B116–B148 is fixed.

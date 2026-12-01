@@ -342,6 +342,10 @@ button.att:hover{filter:brightness(.97)}
 .btn.ok-fill{background:var(--success-text);border-color:var(--success-text);color:#fff}
 .iconbtn.danger{color:var(--danger-text)}
 .cdcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+/* Q73: the register printed */
+.cd-tools{display:flex;justify-content:flex-end;margin-bottom:8px}
+.cd-print-drugs{border:0;padding:0;margin:0 0 10px;display:flex;flex-direction:column;gap:4px}
+.cd-print-drugs>span{font-weight:600;font-size:var(--fs-sm)}
 .cdcard{display:flex;flex-direction:column;gap:4px;text-align:left;padding:12px 14px;border-radius:var(--r-md);border:1px solid var(--border);background:var(--surface);font:inherit;color:var(--text);cursor:pointer}
 .cdcard[aria-pressed="true"]{border:2px solid var(--accent);padding:11px 13px}
 .cdcard .cdname{font-weight:700;font-size:13.5px}
@@ -476,6 +480,14 @@ select:not(#_):disabled{cursor:default;background-color:var(--surface-2);color:v
 /* B76 (A7): the real-data trial copy is marked on every screen */
 .trial-stripe{position:fixed;left:0;right:0;top:0;height:4px;background:var(--danger);z-index:900;font-size:0}
 .trial-stripe::after{content:"REAL DATA · trial on this Mac";position:fixed;right:12px;bottom:8px;font-size:11px;font-weight:700;color:#fff;background:var(--danger);padding:3px 8px;border-radius:6px}
+/* B362 (final round), B368 (final round 2): at every width the tag gets its own band below the screen, so it never covers content
+   (layout only; before B368 only on a phone-wide window, and at desktop width it could sit over the last button of a long page) */
+body:has(.trial-stripe) .shell{height:calc(100% - 26px)}
+body:has(.trial-stripe) .side{bottom:26px}
+body:has(.trial-stripe) .overlay{bottom:26px}
+body:has(.trial-stripe):not(:has(.overlay)) .toasts{bottom:34px}
+body:has(.trial-stripe) .signin{padding-bottom:42px}
+.trial-stripe::after{bottom:4px}
 .tocheck{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:var(--fs-sm);margin-top:6px;padding:6px 8px;border-radius:var(--r-sm);background:var(--warning-soft)}
 .trial-people{display:flex;flex-direction:column;gap:6px;align-items:flex-start;padding:10px 12px;border-radius:var(--r-md);border:1px dashed var(--danger);background:var(--danger-soft)}
 .trial-people ul{margin:0;padding-left:18px;font-size:var(--fs-sm)}
