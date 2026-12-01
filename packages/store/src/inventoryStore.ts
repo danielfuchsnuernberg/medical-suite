@@ -104,6 +104,42 @@ export class InventoryStore {
     });
   }
 
+  /**
+   * Q78 = A (B399, B405): Restock with an optional lot and expiry, for a delivery of an ordinary item. Empty, or the same as the line
+   * pressed on: added to that line, as adjust(…, "restock") does. A different lot or expiry: the amount goes onto the item's line in
+   * that place with that lot and expiry if one is in use, else onto a new line there with that lot and expiry (no required amount: the
+   * place is judged per item over all its lines, B386/B394). The new line and its stock are one save. Same rights and refusals as
+   * Restock (controlled drugs come in through the register's Receive). Logged old → new; the stock change names the lot it came as.
+   */
+  restock(actor: StoredRecord, lineId: string, amount: unknown, v: { lot?: unknown; expiry?: unknown } = {}) {
+    return this.one(async () => {
+      const me = this.allowed(actor, "changeStock");
+      const l = this.line(lineId);
+      if (l.state !== "Active") throw new Refused("Reactivate the line first.");
+      if (this.controlled(l)) throw new Refused(InventoryStore.CD_REGISTER);
+      this.notSameDrug(String(l.itemId));                                           // B215
+      const q = wholeNumber(amount, { min: 1 }); if (!q.ok) throw new Refused(q.why);
+      const lotTyped = String(v.lot ?? "").trim().replace(/\s+/g, " "), expTyped = String(v.expiry ?? "").trim();
+      if (lotTyped.length > 200) throw new Refused("A lot of at most 200 characters, please.");
+      const ep = expiryProblem(expTyped); if (ep) throw new Refused(ep);
+      const was = { lot: String(l.lot ?? ""), expiry: (l.expiry as string | null | undefined) || null };
+      const want = { id: l.id, itemId: l.itemId, lot: lotTyped || was.lot, expiry: expTyped || was.expiry };
+      const sameLot = want.lot.trim().toLowerCase() === was.lot.trim().toLowerCase() && (want.expiry ?? "") === (was.expiry ?? "");
+      if (sameLot) {
+        await this.kept.apply({ recordType: "line", recordId: lineId, op: "delta", data: { field: "qty", by: q.n, kind: "restock" }, by: me.id });
+        return { lineId, qty: Number(l.qty) + q.n, newLot: false, made: false, lot: was.lot, expiry: was.expiry };
+      }
+      const dest = matchingLine(this.door.records("line"), want, String(l.locationId));
+      const destId = dest ? dest.id : newRecordId();
+      const msgs: any[] = [];
+      if (!dest) msgs.push({ recordType: "line", recordId: destId, op: "create", data: { itemId: l.itemId, locationId: l.locationId, qty: 0, required: null, lot: want.lot, expiry: want.expiry }, by: me.id });
+      msgs.push({ recordType: "line", recordId: destId, op: "delta", data: { field: "qty", by: q.n, kind: "restock", lot: want.lot, expiry: want.expiry, lotFrom: was.lot, expiryFrom: was.expiry }, by: me.id });
+      const lines = this.door.records("line").filter(x => x.state === "Active" && x.itemId === l.itemId && x.locationId === l.locationId).length + (dest ? 0 : 1);
+      await this.kept.applyAll(msgs);
+      return { lineId: destId, qty: (dest ? Number(dest.qty) : 0) + q.n, newLot: true, made: !dest, lot: want.lot, expiry: want.expiry, lines };
+    });
+  }
+
   /** F10: one count box. Empty = not counted (B16); otherwise a whole number, 0 or more. */
   static countProblem(raw: unknown): string | null {
     const s = String(raw ?? "").trim();

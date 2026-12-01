@@ -1,5 +1,12 @@
 # CHANGELOG — REACH Medical Suite
 
+## 2026-12-01 — Q77–Q79 answered (all A); Q78 and Q79 built
+- **Q77 = A:** a bag with two lots that each have a required amount carries the larger one (already built in B386).
+- **Q78 = A:** Restock has optional "Lot (if it's a new lot)" and "Expiry". A different lot or expiry goes onto that lot's line in the same place or a new line there, in one save; Activity shows it. Controlled drugs still use Receive.
+- **Q79 = A:** the "Take it over?" box and the restore preview list this Mac's work that will be refused after Yes ("Do it again after taking over").
+- **Found while building:** B410 (rare 3-Mac shape of B392: a register move kept on a refused move), written down as a known limit.
+- **Tests:** 957 unit + 301 program pass; 23 on the installed program. Installer 0.3.0 rebuilt with these changes. f9-restock and final-b372 now find the amount box by its label (the box has three fields now).
+
 ## 2026-12-01 — Final normal-use rounds 3–7 done; version 0.3.0 for the trial
 - **Rounds:** final normal-use rounds 1–7 (30 Nov – 1 Dec, Q76 = B) after hostile rounds 1–9. Rounds 3–7 found and fixed B372–B407: readiness per item per place over all lot lines (B386), a bag's required amount kept when a lot is archived (B394), clock tolerance 20 min between two Macs (B383), the restore box names every change it undoes and keeps (B377, B385, B387, B403), controlled-drug count boxes name the lot (B396), two Managers' settings no longer undo each other (B393), a controlled take-out after a waiting restore keeps its register line (B406), stock lists for deliveries go to the Store (B404), and plain words throughout To check and Activity (B376, B388, B397, B398).
 - **Known limits written down:** B391, B392, B408, B409 (see HANDOVER). **Questions for Danny:** Q77 (B386), Q78 (B399/B405).

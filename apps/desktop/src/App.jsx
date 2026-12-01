@@ -3,7 +3,7 @@ import { findEntry, MENU, can, needsMedicalCode, programName, formatCalendarDate
 import Sidebar from "./components/Sidebar.jsx";
 import SearchBox from "./components/SearchBox.jsx";
 import SyncLight from "./components/SyncLight.jsx";
-import { changeWords, thingWords, computerName, plainReason, dupText, restoreWords, setBackWords, keptWords, undoneWords, unsureWords, toCheckWords } from "./state/words.js";
+import { changeWords, thingWords, computerName, plainReason, dupText, restoreWords, setBackWords, keptWords, undoneWords, unsureWords, refusedAfterWords, toCheckWords } from "./state/words.js";
 import Banners from "./components/Banners.jsx";
 import Toasts from "./components/Toasts.jsx";
 import Icon from "./components/Icon.jsx";
@@ -350,6 +350,8 @@ export default function App() {
   const confirmPin = (pin) => register.confirmPinNotice(me, pin).then(() => toast("Thank you: the notice is confirmed.", "success"), e => toast(String(e.message || e), "danger"));
   // B184 (Q63 = A): a doctor whose PIN on this computer is still the old short kind is asked to change it
   const pinShort = typeof register.pinTooShort === "function" && register.isDoctor(me.id) && register.pinTooShort(me.id);
+  // Q79: a moment in base time: the time alone today, else the date and time
+  const whenShort = (at) => { const day = todayIn(settings.timeZone, Number(at)), t = formatTimeIn(Number(at), settings.timeZone); return day === today ? t : `${formatCalendarDate(day, "long")}, ${t}`; };
   // B166 (Q60 = A): a restore made on another computer waits here until Management takes it over or keeps this computer apart
   const restores = typeof door.waitingRestores === "function" ? door.waitingRestores().map(h => {
     const ms = new Set(h.messageIds); const parts = door.messages().filter(m => ms.has(m.messageId));
@@ -370,7 +372,9 @@ export default function App() {
     const kept = (typeof door.restoreKeepsHere === "function" ? door.restoreKeepsHere(h.save, me.id) : []).map(x => keptWords(x, nm(x.recordType, x.recordId, x.now), whose(x)));
     // B387 (final normal-use round 5): every change made after the backup that the restore undoes, by whom and on which computer
     const undone = undoneWords((typeof door.restoreUndoes === "function" ? door.restoreUndoes(h.save, me.id) : []).map(x => ({ x, name: nm(x.recordType, x.recordId, x.now), who: x.by === me.id ? "your" : String(door.get("person", String(x.by))?.name ?? "someone"), where: computerName(door, x.device) })));
-    return { save: h.save, name: String(door.get("person", String(h.by))?.name ?? "Someone"), made: ev && typeof ev.data.made === "string" ? ev.data.made : "", records: h.records, what, more: Math.max(0, parts.length - 1 - what.length), device: h.device ? computerName(door, String(h.device)) : "", lose, kept, undone,
+    // Q79 = A (B391, B392): work kept now that the rules will refuse after Yes (worked out like the set-back list), named so it can be done again
+    const refuse = refusedAfterWords(door, (typeof door.restoreRefusesHere === "function" ? door.restoreRefusesHere(h.save, me.id) : []).map(x => ({ x, name: nm(x.recordType, x.recordId, x.now), who: x.by === me.id ? "your" : String(door.get("person", String(x.by))?.name ?? "someone"), where: computerName(door, x.device), when: whenShort(x.at) })));
+    return { save: h.save, name: String(door.get("person", String(h.by))?.name ?? "Someone"), made: ev && typeof ev.data.made === "string" ? ev.data.made : "", records: h.records, what, more: Math.max(0, parts.length - 1 - what.length), device: h.device ? computerName(door, String(h.device)) : "", lose, kept, undone, refuse,
       unsure: typeof door.restoreUnsure === "function" ? door.restoreUnsure(h.save, me.id) : 0,   // B402
       // B403 (final normal-use round 7): records past the budget, still named: who made how many later changes, the number now and after
       unsureRecs: unsureWords((typeof door.restoreUnsureRecords === "function" ? door.restoreUnsureRecords(h.save, me.id) : []).map(r => ({ name: nm(r.recordType, r.recordId, r.now), now: r.now, after: r.after,

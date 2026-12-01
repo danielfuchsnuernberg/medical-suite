@@ -91,3 +91,7 @@
 - **Full runs:** 930 of 930 unit; 299 of 299 program (after re-running 5 that timed out while the Mac was loaded, and one test changed on purpose for B404); 23 of 23 on the installed 0.3.0 program.
 - **Changed files since 8f21704:** packages/core, packages/store, apps/desktop/src, tests (64 tracked files changed plus new test files); no file outside the project; no real names or data (name scan before commit).
 - **Not checked:** the Windows installer; signing (B189).
+
+## 2026-12-01 — Q78 and Q79 built (Workflow B step 9)
+- Danny's GO after answering Q77–Q79 on the questions page (all A). Changed: packages/store inventoryStore, door, backupStore, index; apps/desktop AdjustDialog, Home, BackupImport, Activity, App, words. Tests: answers-q78 (5), answers-q79 (5), answers-q78-q79 program spec (2); each failed with its change undone. Two existing specs changed on purpose (amount box found by label).
+- Full run: 957 of 957 unit, 301 of 301 program; 23 of 23 on the installed 0.3.0.

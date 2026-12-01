@@ -3,7 +3,7 @@
 // the server's nightly backups wait for the server (REACH SD2).
 import { can, todayIn, formatTimeIn, formatCalendarDate, makeChange, type Change, type StoredRecord } from "@md/core";
 import { fold } from "./fold";
-import { Door, type SetBackHere, type UnsureRecord } from "./door";
+import { Door, type SetBackHere, type UnsureRecord, type RefusedAfter } from "./door";
 import { Refused } from "./accounts";
 import { makeBackup, summaryOf, checkBackup, type BackupCheck, type Summary } from "./backup";
 import { saveOf } from "./incoming";
@@ -15,6 +15,8 @@ export interface BackupFiles {
 }
 /** B387: a change made after the backup that a restore undoes, named for the box (record words, who, which computer). */
 export type Undone = SetBackHere & { name: string; byName: string; where: string };
+/** Q79 = A: in the restore preview, work kept now that the rules refuse once the restore is made, with its record and person named. */
+export type RefusedAfterPreview = RefusedAfter & { name: string; byName: string; where: string };
 export const NIGHTLY = /^medical-suite-backup-(\d{4}-\d{2}-\d{2})\.json$/;
 export const KEEP = 30;
 
@@ -124,7 +126,7 @@ export class BackupStore {
    * data (nothing here changes): the records it sets back, one line each (“archives Bag 9”), how many, and the counts after it.
    * Nothing is ever deleted: people stay as they are now (B164), the log only grows, register lines stay.
    */
-  async restorePreview(actor: StoredRecord, text: string): Promise<{ ok: false; why: string } | { ok: true; records: number; changes: { recordType: string; recordId: string; name: string; what: "makes again" | "archives" | "brings back" | "sets back"; data?: Record<string, unknown> }[]; undone: Undone[]; unsure?: number; unsureRecs?: (UnsureRecord & { name: string; byNames: string[]; wheres: string[] })[]; before: Summary; after: Summary }> {
+  async restorePreview(actor: StoredRecord, text: string): Promise<{ ok: false; why: string } | { ok: true; records: number; changes: { recordType: string; recordId: string; name: string; what: "makes again" | "archives" | "brings back" | "sets back"; data?: Record<string, unknown> }[]; undone: Undone[]; unsure?: number; unsureRecs?: (UnsureRecord & { name: string; byNames: string[]; wheres: string[] })[]; refusedAfter?: RefusedAfterPreview[]; before: Summary; after: Summary }> {
     const me = this.manager(actor);
     const c = checkBackup(text, this.current(), { real: this.door.isReal() }); if (!c.ok) return c;
     // hostile round 7 (rules fixer): the copy has this computer's own view (held restores stay held, extra parts stay out), so the
@@ -154,7 +156,21 @@ export class BackupStore {
     // B403 (final normal-use round 7): records past the budget, still named (who, how many, the number now and after)
     const unsureRecs = save ? copy.restoreUnsureRecords(save, me.id, new Set(c.messages.map(m => m.messageId))).map(r => ({ ...r, name: name(r.recordType, r.recordId),
       byNames: r.who.map(w => String(this.door.get("person", w.by)?.name ?? copy.get("person", w.by)?.name ?? "someone")), wheres: r.who.map(w => this.door.computerName(w.device)) })) : [];
-    return { ok: true, records, changes: [...out.values()], undone, unsure, unsureRecs, before: this.current(), after: summaryOf(copy.messages()) };
+    // Q79 = A: work kept here now that the rules refuse once the restore is made (worked out on the copy, as above): each save once, its
+    // main part (a register line before the stock change saved with it), with the reason, who and on which computer
+    const was = new Set(this.door.refused().map(r => r.messageId)), byId = new Map(copy.messages().map(m => [m.messageId, m] as const));
+    const RANK: Record<string, number> = { cdline: 0, cddecision: 1, line: 2 };
+    const fresh = new Map<string, { m: Change; why: string; whys: string[] }>();
+    for (const r of copy.refused()) {
+      const m = byId.get(r.messageId); if (!m || was.has(r.messageId) || !this.door.messages().some(o => o.messageId === r.messageId)) continue;
+      const k = saveOf(m) ?? m.messageId, had = fresh.get(k);
+      if (!had) fresh.set(k, { m, why: r.why, whys: [r.why] });
+      else { had.whys.push(r.why); if ((RANK[m.recordType] ?? 3) < (RANK[had.m.recordType] ?? 3)) had.m = m; }
+    }
+    const refusedAfter: RefusedAfterPreview[] = [...fresh.values()].sort((x, y) => x.m.at - y.m.at).map(({ m, whys }) => ({ messageId: m.messageId, recordType: m.recordType, recordId: m.recordId, op: m.op, by: m.by, at: m.at, device: m.device,
+      data: { ...(m.data ?? {}) }, why: whys.find(w => !/^part of one save/.test(w)) ?? whys[0], mine: m.device === this.door.device(), now: this.door.get(m.recordType, m.recordId), name: name(m.recordType, m.recordId),
+      byName: String(this.door.get("person", m.by)?.name ?? copy.get("person", m.by)?.name ?? "someone"), where: this.door.computerName(m.device) }));
+    return { ok: true, records, changes: [...out.values()], undone, unsure, unsureRecs, refusedAfter, before: this.current(), after: summaryOf(copy.messages()) };
   }
   /** F13.4: restore after the tick; a backup of today is saved first; F13.5: every screen shows it at once. */
   restore(actor: StoredRecord, text: string, confirmed: boolean) {

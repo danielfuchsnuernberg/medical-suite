@@ -30,7 +30,7 @@ test("F9.1 + and − ask for a whole number, 1 or more; 0, negatives, decimals a
   for (const kind of ["Restock", "Dispense"]) {
     await page.getByRole("button", { name: `${kind} Gauze 10×10 cm in Bag 1 (adult)` }).click();
     await expect(dlg()).toContainText("Bag 1 (adult) · currently 12 pack");
-    const box = dlg().getByRole("textbox");
+    const box = dlg().getByRole("textbox", { name: /^How many/ });
     for (const [bad, msg] of [["0", "It has to be at least 1. 0 isn't allowed."], ["-5", "It has to be at least 1. -5 isn't allowed."], ["2.7", "Whole numbers only. 2.7 isn't allowed: type it without commas or points, for example 1000."], ["", "Type the amount."]]) {
       await box.fill(bad);
       await dlg().getByRole("button", { name: kind }).click();
@@ -42,13 +42,13 @@ test("F9.1 + and − ask for a whole number, 1 or more; 0, negatives, decimals a
   expect(await changes()).toBe(before);                                                  // nothing was saved
   // a good amount works, by button and by Enter
   await page.getByRole("button", { name: "Restock Gauze 10×10 cm in Bag 1 (adult)" }).click();
-  await dlg().getByRole("textbox").fill("3");
+  await dlg().getByRole("textbox", { name: /^How many/ }).fill("3");
   await dlg().getByRole("button", { name: "Restock" }).click();
   await expect(page.getByTestId("toast").last()).toHaveText("Restocked 3 · Gauze 10×10 cm now 15");
   await expect(row("demo-s1").locator("td").nth(3)).toContainText("15");            // On hand (Item, Category, Place, On hand)
   await page.getByRole("button", { name: "Dispense Gauze 10×10 cm in Bag 1 (adult)" }).click();
-  await dlg().getByRole("textbox").fill("2");
-  await dlg().getByRole("textbox").press("Enter");
+  await dlg().getByRole("textbox", { name: /^How many/ }).fill("2");
+  await dlg().getByRole("textbox", { name: /^How many/ }).press("Enter");
   await expect(dlg()).toHaveCount(0);
   expect(await qtyOf("demo-s1")).toBe(13);
 });
@@ -56,11 +56,11 @@ test("F9.1 + and − ask for a whole number, 1 or more; 0, negatives, decimals a
 test("F9.2 taking out more than is there is refused", async () => {
   await launch();
   await page.getByRole("button", { name: "Dispense Saline 0.9% 500 ml in Bag 1 (adult)" }).click();
-  await dlg().getByRole("textbox").fill("5");
+  await dlg().getByRole("textbox", { name: /^How many/ }).fill("5");
   await dlg().getByRole("button", { name: "Dispense" }).click();
   await expect(dlg().getByTestId("refusal")).toHaveText("Only 4 on hand, so 5 can't be taken. Nothing was changed.");
   expect(await qtyOf("demo-s2")).toBe(4);
-  await dlg().getByRole("textbox").fill("4");                                            // all of it is fine
+  await dlg().getByRole("textbox", { name: /^How many/ }).fill("4");                                            // all of it is fine
   await dlg().getByRole("button", { name: "Dispense" }).click();
   await expect(row("demo-s2").locator("[data-stock]")).toHaveText("Out of stock");
 });
@@ -68,10 +68,10 @@ test("F9.2 taking out more than is there is refused", async () => {
 test("F9.3 every booked movement is logged old → new (B19)", async () => {
   await launch();
   await page.getByRole("button", { name: "Dispense Gauze 10×10 cm in Bag 1 (adult)" }).click();
-  await dlg().getByRole("textbox").fill("2");
+  await dlg().getByRole("textbox", { name: /^How many/ }).fill("2");
   await dlg().getByRole("button", { name: "Dispense" }).click();
   await page.getByRole("button", { name: "Restock Gauze 10×10 cm in Store (main)" }).click();
-  await dlg().getByRole("textbox").fill("6");
+  await dlg().getByRole("textbox", { name: /^How many/ }).fill("6");
   await dlg().getByRole("button", { name: "Restock" }).click();
   await page.click('.side [data-view="log"]');
   const e = page.getByTestId("log").locator("li.entry");
@@ -86,7 +86,7 @@ test("F9.3 every booked movement is logged old → new (B19)", async () => {
   await expect(page.getByTestId("moves").locator("li.entry").first()).toContainText("restocked 6");
   // the item page has the same + and −
   await page.getByRole("button", { name: "Dispense Bag 1 (adult)" }).click();
-  await dlg().getByRole("textbox").fill("1");
+  await dlg().getByRole("textbox", { name: /^How many/ }).fill("1");
   await dlg().getByRole("button", { name: "Dispense" }).click();
   await expect(page.getByTestId("moves").locator("li.entry").first().locator(".oldnew")).toHaveText("quantity: 10 → 9");
 });

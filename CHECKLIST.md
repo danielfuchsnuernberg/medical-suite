@@ -1,5 +1,5 @@
 # CHECKLIST — REACH Medical Suite
-**Now:** Workflow B · finishing for the trial · step 10 — version 0.3.0 built, final rounds done · waiting for Danny: yes to commit and push; Q77, Q78 and B391/B392 on the questions page; yes to delete the old real-trial launcher (Q70); make GitHub private (Q58)
+**Now:** Workflow B · finishing for the trial · step 10 — version 0.3.0 built, final rounds done · Q77–Q79 built · waiting for Danny: yes to commit and push; yes to delete the old real-trial launcher (Q70); make GitHub private (Q58)
 
 ### STEP 6 — Hostile round 2: wait for approval (Workflow B, 28 Nov 2026)
 **Goal:** Danny answers Q51–Q55 and says GO before any of B116–B148 is fixed.

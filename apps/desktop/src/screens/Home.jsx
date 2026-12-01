@@ -51,6 +51,9 @@ export default function Home({ go, today, baseName, emergencies = 0, noHead = fa
           <ul className="tocheck-list" data-testid="home-restore-lose">{r.lose.map((w, i) => <li key={i}>{w}</li>)}</ul></> : null}
         {r.kept && r.kept.length ? <><span data-testid="home-restore-kept-why"><b>Kept:</b> work done on this computer since the restore that stays, on top of it (don't do it again):</span>
           <ul className="tocheck-list" data-testid="home-restore-kept">{r.kept.map((w, i) => <li key={i}>{w}</li>)}</ul></> : null}
+        {/* Q79 = A (B391, B392): work kept now that the rules refuse once it is taken over: named before Yes, so it can be done again right after */}
+        {r.refuse && r.refuse.length ? <><span data-testid="home-restore-refuse-why"><b>Will be refused after Yes:</b> this work counts now, but once the restore is taken over the rules refuse it. Nothing is blocked: note it, and do it again after taking over:</span>
+          <ul className="tocheck-list" data-testid="home-restore-refuse">{r.refuse.map((w, i) => <li key={i}>{w}. Do it again after taking over.</li>)}</ul></> : null}
         {r.unsure ? <span data-testid="home-restore-unsure">Some later changes were too many to work out one by one here, so this list may not name every change the restore undoes or keeps. Check the stock after taking it over.</span> : null}
         {r.unsureRecs && r.unsureRecs.length ? <ul className="tocheck-list" data-testid="home-restore-unsure-list">{r.unsureRecs.map((w, i) => <li key={i}>{w}</li>)}</ul> : null}
         {mayManage ? <div className="acts"><button type="button" className="btn small primary" onClick={() => onRestore(r.save, true)}>Yes, take it over</button> <button type="button" className="btn small" onClick={() => onRestore(r.save, false)}>No, keep this computer apart</button></div>

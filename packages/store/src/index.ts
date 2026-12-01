@@ -1,5 +1,5 @@
 // The store door (REACH Core R7) and what it's made of.
-export { Door, DoorError, SCHEMA_VERSION, trimRefusals, type DoorStatus, type ServerState, type OpenOptions, type CapWarning, type Refusal, type SaveOptions } from "./door";
+export { Door, DoorError, SCHEMA_VERSION, trimRefusals, type DoorStatus, type ServerState, type OpenOptions, type CapWarning, type Refusal, type SaveOptions, type RefusedAfter } from "./door";
 export { MemoryBackend, type Backend, type Loaded } from "./backend";
 export { IdbBackend } from "./idbBackend";
 export { FakeServer, type Transport } from "./transport";

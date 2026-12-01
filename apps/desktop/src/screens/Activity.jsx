@@ -214,6 +214,11 @@ export function words(door, log, dateStyle = "long") {
         if (e.data.moveTo) return <>moved {Math.abs(by)} from {link} to {placeOf(e.data.moveTo)}</>;
         if (e.data.moveFrom) return <>{Math.abs(by)} moved in to {link} from {placeOf(e.data.moveFrom)}</>;
         if (e.data.cdline) return <>{by < 0 ? "took" : "added"} {Math.abs(by)} {by < 0 ? "from" : "to"} {link} (controlled-drug register)</>;
+        // Q78 = A: a restock that came as a new lot or expiry says so, old → new (the lot and expiry of the line it was pressed on → its own)
+        if (e.data.kind === "restock" && ("lotFrom" in e.data || "expiryFrom" in e.data)) {
+          const lx = (lot, exp) => `${lot ? `lot ${String(lot)}` : "no lot number"}${exp ? `, expires ${isCalendarDate(exp) ? formatCalendarDate(exp, dateStyle === "short" ? "short" : "long") : String(exp)}` : ""}`;
+          return <>restocked {Math.abs(by)} to {link} as a new lot: {lx(e.data.lotFrom, e.data.expiryFrom)} → {lx(e.data.lot, e.data.expiry)}</>;
+        }
         if (e.data.kind === "restock") return <>restocked {Math.abs(by)} to {link}</>;
         if (e.data.kind === "dispense") return <>dispensed {Math.abs(by)} from {link}</>;
         return <>{by < 0 ? "took" : "added"} {Math.abs(by)} {by < 0 ? "from" : "to"} {link}</>;

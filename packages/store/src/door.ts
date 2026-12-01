@@ -42,6 +42,8 @@ export function trimRefusals(list: Refusal[], max = MAX_REFUSALS, perSource = MA
  *  the restore), and the record now and after. */
 export interface UnsureRecord { recordType: string; recordId: string; n: number; who: { by: string; device?: string; n: number; mine: boolean }[]; now?: StoredRecord; after?: StoredRecord }
 export interface SetBackHere { messageId: string; recordType: string; recordId: string; op: string; by: string; at: number; device?: string; data: Record<string, unknown>; now?: StoredRecord; after?: StoredRecord }
+/** Q79 = A: a change kept here now that taking a waiting restore over would make the rules refuse (`mine`: made on this computer). */
+export interface RefusedAfter { messageId: string; recordType: string; recordId: string; op: string; by: string; at: number; device?: string; data: Record<string, unknown>; why: string; mine: boolean; now?: StoredRecord }
 export interface WaitingRestore { save: string; by: string; at: number; device?: string; records: number; messageIds: string[] }
 const isRestoreEvent = (c: Change) => isLoadEvent(c) && c.data.what === "restored a backup";
 /** Q67 = A: a restore one computer refused, not settled yet: the computers are apart. */
@@ -425,6 +427,41 @@ export class Door {
   /** B403 (final normal-use round 7): the records whose later changes weren't worked out one by one (restoreUnsure), each named with who
    *  made how many of them (on which computer) and the record now and after taking the restore over. */
   restoreUnsureRecords(save: string, actorId?: string, backupIds?: ReadonlySet<string>): UnsureRecord[] { return this.restoreLook(save, actorId, backupIds).unsureRecs ?? []; }
+  /** Q79 = A (B391, B392): the changes kept here now that the rules will REFUSE once this computer takes the waiting restore `save` over
+   *  (a count refused by the near-name rule because the restore lets a controlled drug count here; a move refused because B246 places
+   *  this computer's own work before the restore). Worked out as restoreSetsBackHere: a fold as if it had been taken over (by `actorId`
+   *  if at Manage level, else by the person who restored), compared with what is refused now. Nothing is saved; the take-over is
+   *  unchanged. One entry per save (its main part: a register line before the stock change saved with it), in time order. */
+  restoreRefusesHere(save: string, actorId?: string): RefusedAfter[] {
+    const dv = this.o.device;
+    if (!dv || this.o.real !== true) return [];
+    const h = this.held.find(x => x.save === save && !x.never);
+    if (!h) return [];
+    const key = `${save}|${actorId ?? ""}|${this.changes.size}|${this.lastAt}`;
+    if (this.refusesCache && this.refusesCache.key === key) return this.refusesCache.out;
+    const all = this.foreign.size ? [...this.changes.values()].filter(c => !this.foreign.has(c.messageId)) : [...this.changes.values()];
+    const actor = actorId ? this.get("person", actorId) : undefined;
+    const by = actor && actor.state === "Active" && can(actor.level, "changeSettings") ? actor.id : h.by;
+    const at = Math.max(this.now(), this.lastAt + 1, this.heldMax <= this.now() + FUTURE_MS ? this.heldMax + 1 : 0);
+    const acc = this.marked(makeChange({ recordType: "event", op: "create", data: { what: "accepted a restore", save, from: h.device ?? null, restoredBy: h.by }, by, at, device: dv }));
+    const a2 = [...all, acc];
+    const held2 = new Set(this.heldRestores(a2, this.restoreAnswers(a2)).flatMap(x => x.messageIds));
+    const after = this.ruled(held2.size ? a2.filter(c => !held2.has(c.messageId)) : a2).refused;
+    const parts = new Set(h.messageIds);
+    const fresh = after.filter(r => !this.refusedIds.has(r.change.messageId) && !parts.has(r.change.messageId) && r.change.messageId !== acc.messageId);
+    const RANK: Record<string, number> = { cdline: 0, cddecision: 1, line: 2 };
+    const saves = new Map<string, typeof fresh>();
+    for (const r of fresh) { const k = saveOf(r.change) ?? r.change.messageId; const l = saves.get(k); if (l) l.push(r); else saves.set(k, [r]); }
+    const out: RefusedAfter[] = [...saves.values()].map(g => {
+      const main = [...g].sort((x, y) => (RANK[x.change.recordType] ?? 3) - (RANK[y.change.recordType] ?? 3) || x.change.at - y.change.at)[0];
+      const why = (g.find(r => !/^part of one save/.test(r.why)) ?? main).why;
+      const c = main.change;
+      return { messageId: c.messageId, recordType: c.recordType, recordId: c.recordId, op: c.op, by: c.by, at: c.at, device: c.device, data: { ...(c.data ?? {}) }, why, mine: c.device === dv, now: this.get(c.recordType, c.recordId) };
+    }).sort((x, y) => x.at - y.at);
+    this.refusesCache = { key, out };
+    return out;
+  }
+  private refusesCache: { key: string; out: RefusedAfter[] } | null = null;
   private restoreLook(save: string, actorId?: string, backupIds?: ReadonlySet<string>): { lost: SetBackHere[]; kept: SetBackHere[]; undone: SetBackHere[]; unsure?: number; unsureRecs?: UnsureRecord[] } {
     const none = { lost: [] as SetBackHere[], kept: [] as SetBackHere[], undone: [] as SetBackHere[] };
     const dv = this.o.device;

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { readXlsx, checkStockList, problemsText, planImport, rowKey, juneStaff, XlsxError, XLSX_LIMITS, findDuplicates, formatCalendarDate, formatTimeIn, todayIn } from "@md/core";
 import Icon from "../components/Icon.jsx";
 import Dialog from "../components/Dialog.jsx";
-import { dupText, restoreWords, undoneWords, unsureWords } from "../state/words.js";
+import { dupText, restoreWords, undoneWords, unsureWords, refusedAfterWords } from "../state/words.js";
 
 // F13 — Settings › Backup and import (June J11). Manage level only (F13.8); the store checks that again.
 // Backups: export a file, the daily backups on this computer, restore from either with a preview and a tick (B15, B2).
@@ -110,14 +110,14 @@ export default function BackupImport({ me, store, tick, toast, door, inventory, 
           </ul>
         ) : <span className="muted small">None yet.</span>}
       </div>
-      {preview ? <RestoreDialog me={me} store={store} preview={preview} close={() => setPreview(null)} done={(r) => { setPreview(null); refresh(); toast(`Restored. A copy of what was there before is kept in the backups list: ${backupLabel(r.safety)}.`, "success"); }} /> : null}
+      {preview ? <RestoreDialog me={me} store={store} door={door} timeZone={timeZone} dateStyle={dateStyle} preview={preview} close={() => setPreview(null)} done={(r) => { setPreview(null); refresh(); toast(`Restored. A copy of what was there before is kept in the backups list: ${backupLabel(r.safety)}.`, "success"); }} /> : null}
       {list && !list.load ? <ListCheck list={list} close={() => setList(null)} toast={toast} prepare={() => setList(l => ({ ...l, load: true }))} /> : null}
       {list?.load ? <LoadPreview list={list} door={door} me={me} inventory={inventory} timeZone={timeZone} dateStyle={dateStyle} close={() => setList(null)} done={(r) => { setList(null); toast(`Loaded ${r.loaded} ${r.loaded === 1 ? "line" : "lines"}${r.newBags ? `, ${r.newBags} new ${r.newBags === 1 ? "bag" : "bags"}` : ""}. ${r.waiting ? `${r.waiting} wait for the Head Doctor under Controlled drugs.` : ""}`, "success"); }} /> : null}
     </section>
   );
 }
 
-function RestoreDialog({ me, store, preview, close, done }) {
+function RestoreDialog({ me, store, door, timeZone, dateStyle, preview, close, done }) {
   const [tick, setTick] = useState(false);
   const [why, setWhy] = useState("");
   const c = preview.check;
@@ -159,6 +159,10 @@ function RestoreDialog({ me, store, preview, close, done }) {
         {/* B387 (final normal-use round 5): every change made after the backup that the restore undoes, by whom and on which computer */}
         <span><b>It also undoes work done after the backup</b>, on every computer. Note it before you restore: work that really happened (not the mistake you are undoing) has to be entered again afterwards:</span>
         <ul className="tocheck-list">{undoneWords(dry.undone.map(x => ({ x, name: x.name, who: x.by === me.id ? "your" : x.byName, where: x.where }))).map((w, i) => <li key={i}>{w}</li>)}</ul></div> : null}
+      {/* Q79 = A (B391, B392): work kept now that the rules refuse once the restore is made: named before, so it can be done again after */}
+      {dry && dry.ok && Array.isArray(dry.refusedAfter) && dry.refusedAfter.length ? <div className="att att-warning" data-testid="restore-refuse" style={{ flexDirection: "column", alignItems: "stretch" }}>
+        <span><b>Will be refused after the restore:</b> this work counts now, but once the restore is made the rules refuse it. Nothing is blocked: note it, and do it again after the restore:</span>
+        <ul className="tocheck-list">{refusedAfterWords(door, dry.refusedAfter.map(x => ({ x, name: x.name, who: x.by === me.id ? "your" : x.byName, where: x.where, when: baseMoment(x.at, timeZone, dateStyle) }))).map((w, i) => <li key={i}>{w}. Do it again after the restore.</li>)}</ul></div> : null}
       {dry && dry.ok && dry.unsure ? <div className="att att-warning" data-testid="restore-unsure" style={{ flexDirection: "column", alignItems: "stretch" }}><span>Some later changes were too many to work out one by one here, so this list may not name every change the restore undoes or keeps. Check the stock after the restore.</span>
         {/* B403 (final normal-use round 7): each such record is still named: who made how many later changes, the number now and after */}
         {Array.isArray(dry.unsureRecs) && dry.unsureRecs.length ? <ul className="tocheck-list" data-testid="restore-unsure-list">{unsureWords(dry.unsureRecs.map(r => ({ name: r.name, now: r.now, after: r.after, who: r.who.map((w, i) => ({ who: w.by === me.id ? "your" : r.byNames[i], n: w.n, where: r.wheres[i] })) }))).map((w, i) => <li key={i}>{w}</li>)}</ul> : null}</div> : null}

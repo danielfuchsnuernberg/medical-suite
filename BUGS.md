@@ -621,3 +621,9 @@ Screens helper: scratchpad/final7-guide.md (evidence r7/). Round-6 fixes B393–
 | B407 | Random tests (N13, while apart): B archives the alike item "Pethidine 50mg"; on A the Head marks "Pethidine 50 mg" (3 in stock) controlled and answers "the same drug"; after sync her mark is gone on both Macs, no refusal shown, no register | the whole save (mark + same-drug answer) is passed over because the answer names an archived item | safety | fixed 1 Dec 2026 (final-fix8): mark kept, answer listed as refused |
 | B408 | Random tests (N15, while apart): the other Mac archives the lot that just received the required amount (B394), so the bag shows "no amount set" instead of "short" (175 of 806 runs of that shape) | work done apart, by design | known limit (apart) | known limit (work done apart) |
 | B409 | Random tests (N16, rare, 3 changes in 2 seeds): the restore box lists an item archive as undone that actually stays; re-archiving is harmless | not traced | minor | known limit (rare, harmless; not traced) |
+
+## Found while building Q78 / Q79 (1 Dec 2026)
+
+| ID | Symptom | Cause (suspected) | Kind | Status |
+|---|---|---|---|---|
+| B410 | In the B392 shape (3 Macs, same second, a restore waiting): after C's Yes, A's move is refused but Kai's register move built on it is kept; its register line "moved 1" stays while its stock change points to a bag line that no longer exists (Store stays 10, no bag line), the same on all three Macs. Also B's take-over box can't foresee what C's Yes will refuse | the B246 re-ordering refuses the move but not what was built on it | rare, controlled drug (register vs shelves) | known limit with B392, for the rules review with the server |

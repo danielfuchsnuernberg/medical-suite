@@ -1,0 +1,209 @@
+<title>Medical Suite Questions Q77–Q79</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Layout: one question at a time: explanation (what, why, what changes) on the left, a working mock of the program on the right; answers below change the mock live. */
+:root{
+  --bg:#F3F6F7; --surface:#FFFFFF; --line:#DCE4E7; --text:#14232A; --muted:#5C6F77; --accent:#0E7490; --accent-soft:#E0F0F4;
+  --ok:#1E9E62; --ok-soft:#E5F4EC; --warn:#B86E0C; --warn-soft:#F8EEDC; --bad:#C43C3C; --bad-soft:#F8E6E6; --hl:#E89B1C;
+  --sans:"IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0F181C;--surface:#172328;--line:#26363D;--text:#E6EEF0;--muted:#94A8B0;--accent:#4FB6CC;--accent-soft:#163139;--ok:#4CC48A;--ok-soft:#163026;--warn:#E3A54A;--warn-soft:#33270F;--bad:#EE7A7A;--bad-soft:#391C1C;--hl:#F0B048;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0F181C;--surface:#172328;--line:#26363D;--text:#E6EEF0;--muted:#94A8B0;--accent:#4FB6CC;--accent-soft:#163139;--ok:#4CC48A;--ok-soft:#163026;--warn:#E3A54A;--warn-soft:#33270F;--bad:#EE7A7A;--bad-soft:#391C1C;--hl:#F0B048;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:15px;line-height:1.55;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 64px}
+.wrap{max-width:1080px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+header{padding-top:30px;display:flex;flex-direction:column;gap:8px}
+.eyebrow{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+h1{font-size:26px;margin:0;text-wrap:balance} h2{font-size:21px;margin:0;text-wrap:balance} h3{font-size:14px;margin:0;letter-spacing:.03em;text-transform:uppercase;color:var(--muted)}
+p{margin:0;max-width:66ch}
+.muted{color:var(--muted)}
+.nav{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.nav button{font:inherit;font-size:14px;font-weight:600;padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--text);cursor:pointer}
+.nav button[aria-current="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.nav .done::after{content:" ✓"}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:16px;align-items:start}
+@media (max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.col{display:flex;flex-direction:column;gap:14px;min-width:0}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.pic{display:flex;gap:8px;flex-wrap:wrap;align-items:stretch}
+.pic .st{flex:1 1 140px;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:13.5px;display:flex;flex-direction:column;gap:4px;background:var(--bg)}
+.pic .st b{font-size:12px;color:var(--accent);letter-spacing:.03em;text-transform:uppercase}
+.pic .arrow{align-self:center;color:var(--muted);font-weight:700}
+.bad-note{background:var(--bad-soft);border-radius:10px;padding:10px 12px;font-size:14px}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{font:inherit;text-align:left;display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;padding:12px;border-radius:12px;border:2px solid var(--line);background:var(--surface);color:var(--text);cursor:pointer}
+.opt:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.opt .l{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:var(--accent-soft);color:var(--accent)}
+.opt[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.opt[aria-pressed="true"] .l{background:var(--accent);color:#fff}
+.opt .t{display:flex;flex-direction:column;gap:2px}
+.opt .t span{font-size:13.5px;color:var(--muted)}
+.prop{display:inline-block;font-size:11.5px;font-weight:700;padding:1px 8px;border-radius:999px;background:var(--ok-soft);color:var(--ok);margin-left:6px;vertical-align:1px}
+textarea{font:inherit;width:100%;min-height:64px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);padding:8px 10px}
+.saved{font-size:13px;color:var(--muted)}
+.saved.ok{color:var(--ok)}
+/* the mock of the program: always the app's light look */
+.app{color-scheme:light;background:#F4F6F7;color:#1B2A30;border:1px solid #CFD8DC;border-radius:12px;overflow:hidden;font-size:13px}
+.app .bar{background:#0E7490;color:#fff;padding:7px 12px;font-weight:600;display:flex;justify-content:space-between;gap:8px}
+.app .bar small{font-weight:500;opacity:.85}
+.app .body{padding:12px;display:flex;flex-direction:column;gap:8px}
+.app .card{background:#fff;border:1px solid #DCE3E6;border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.app .row{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.app .tag{font-size:11px;font-weight:700;border-radius:4px;padding:1px 7px;white-space:nowrap}
+.app .ok{background:#E3F4EA;color:#17683F} .app .warn{background:#F8EDD8;color:#8A5207} .app .bad{background:#F8E3E3;color:#A22F2F} .app .grey{background:#ECEFF1;color:#5A6A70}
+.app .btn{align-self:flex-start;font-weight:600;font-size:12px;padding:5px 10px;border-radius:6px;background:#0E7490;color:#fff}
+.app .btn.off{background:#B8C4C9}
+.app .gh{align-self:flex-start;font-weight:600;font-size:12px;padding:4px 9px;border-radius:6px;border:1px solid #C7D1D5;background:#fff}
+.app .field{border:1px solid #C7D1D5;border-radius:6px;padding:4px 8px;background:#fff;font-family:var(--mono);font-size:12px}
+.app .lbl{font-size:11px;color:#5A6A70}
+.app table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+.app td,.app th{padding:4px 6px;border-bottom:1px solid #E6EBED;text-align:left;font-size:12.5px}
+.app th{font-size:10.5px;color:#5A6A70;text-transform:uppercase;letter-spacing:.04em}
+.hl{outline:3px solid var(--hl);outline-offset:2px;border-radius:8px}
+.mockcap{font-size:12.5px;color:var(--muted)}
+footer{font-size:12.5px;color:var(--muted)}
+</style>
+
+<div class="wrap">
+<header>
+  <div class="eyebrow">REACH Medical Suite · questions from the final test rounds · 1 Dec 2026</div>
+  <h1>Three questions before the trial settles in</h1>
+  <p class="muted">One question at a time. Each starts with a picture of what it's about and why it came up. Pick an answer and the program on the right changes to show what it would do. The green “Proposed” is my recommendation. Your answer is saved as soon as you click.</p>
+  <div class="nav" id="nav"></div>
+</header>
+<div id="q"></div>
+<footer>Sources: BUGS.md B386, B399, B405, B391, B392. Names in the pictures are examples.</footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+// All texts below are fixed strings written here, never viewer input; the viewer's note is set with .value/.textContent only.
+const Q = [
+ { id:"Q77", short:"Q77 · Two lots in one bag",
+   title:"A bag holds two lots of one item, and each lot has its own required amount. How much must the bag carry?",
+   what:`Since the B386 fix, a bag is judged per item, over all its lots together. Usually only one lot has a required amount. But a bag can end up with two lots that each have one, for example when stock with a new lot number is moved in.`,
+   pic:`<div class="st"><b>Bag 1 today</b>Adrenaline lot A-1: 2 on hand, required 3<br>Adrenaline lot B-2: 2 on hand, required 2</div><div class="arrow">→</div><div class="st"><b>Question</b>4 on hand in all. Is the bag ready, or 1 short?</div>`,
+   why:`It came from the round 5 test month (B386): a full bag showed “Not ready” every day because each lot was judged on its own. That's fixed. The program now uses the larger of the two amounts (3), and this question asks whether that's right.`,
+   risk:`<b>If this is wrong:</b> either a bag shows “Ready” while it is really short before a MedEvac, or it shows “Short” and staff over-pack it.`,
+   opts:[
+    {k:"A", t:"Use the larger amount (3)", s:"What the program does now. Bag 1 is Ready with 4.", prop:true},
+    {k:"B", t:"Add them together (2 + 3 = 5)", s:"Bag 1 is 1 short. Right only if the two amounts were meant to add up."},
+    {k:"C", t:"One required amount per item per bag", s:"The amount belongs to the bag, not to a lot: one number (3). Clearest, but a small rebuild of the bag screen."},
+    {k:"?", t:"Not sure", s:"I'll explain it differently."}],
+   mock(a){
+     const need = a==="B"?5:3, have=4, ok=have>=need;
+     const one = a==="C";
+     return `<div class="app"><div class="bar">Store and bags › Bag 1 (adult)<small>REAL DATA · trial</small></div><div class="body">
+      <div class="card hl"><div class="row"><b>Adrenaline 1mg/ml</b><span class="tag ${ok?"ok":"bad"}">${ok?"Ready":"1 short"}</span></div>
+       <table><tr><th>Lot</th><th>Expiry</th><th>On hand</th><th>Required</th></tr>
+       <tr><td>A-1</td><td>03/2027</td><td>2</td><td>${one?"–":"3"}</td></tr>
+       <tr><td>B-2</td><td>08/2027</td><td>2</td><td>${one?"–":"2"}</td></tr></table>
+       ${one?`<div class="row"><span class="lbl">Required in Bag 1 (all lots)</span><span class="field">3</span></div>`:""}
+       <div class="lbl">In all: ${have} on hand · bag must carry ${need}${a==="A"?" (the larger amount)":a==="B"?" (3 + 2)":""}</div></div>
+      <div class="card"><div class="row"><span>Bag 1 (adult)</span><span class="tag ${ok?"ok":"warn"}">${ok?"Ready for MedEvac":"Not ready · 1 short"}</span></div></div>
+     </div></div>`; } },
+ { id:"Q78", short:"Q78 · A delivery arrives",
+   title:"A delivery of an item the Store already holds arrives. How should staff enter it?",
+   what:`Gauze: the Store holds 30 from lot G-1. A delivery brings 30 more from a new lot, G-2, with a later expiry. Today there is no screen for “these 30 came in, with this lot and expiry”. Only controlled drugs have a <b>Receive</b> button with lot and expiry.`,
+   pic:`<div class="st"><b>Store now</b>Gauze lot G-1: 30</div><div class="arrow">+</div><div class="st"><b>Delivery</b>30 Gauze, lot G-2, expiry 06/2028</div><div class="arrow">→</div><div class="st"><b>Should be</b>G-1: 30 · G-2: 30 · in all 60</div>`,
+   why:`Found in rounds 6 and 7 (B399, B405). <b>Restock</b> adds to the line you press it on, so the new stock gets the old lot and expiry. A <b>stock list</b> makes the new lot line, but loading a list <i>sets</i> the counts (it's built for stock takes), so a delivery of the same lot leaves the Store at 30 instead of 60.`,
+   risk:`<b>If nothing changes:</b> expiry dates go wrong (new stock carries the old date, so it's thrown out too early or used too late), or a delivery is counted as a stock take and 30 Gauze disappear from the numbers.`,
+   opts:[
+    {k:"A", t:"Restock asks for a lot and expiry when they're new", s:"Same Restock button staff already know. If the lot or expiry differs, a new line is made.", prop:true},
+    {k:"B", t:"A separate “Receive delivery” button", s:"Like the controlled drugs. Clearer for deliveries, but one more button on every item."},
+    {k:"C", t:"Keep it as now", s:"Deliveries go through a stock list or Restock. Expiry tracking for ordinary items stays rough."},
+    {k:"?", t:"Not sure", s:"I'll explain it differently."}],
+   mock(a){
+     const box = a==="A" ? `<div class="card hl"><b>Restock Gauze 10×10 cm in Store (main)</b>
+        <div class="row"><span class="lbl">Amount</span><span class="field">30</span></div>
+        <div class="row"><span class="lbl">Lot (if it's a new lot)</span><span class="field">G-2</span></div>
+        <div class="row"><span class="lbl">Expiry</span><span class="field">06/2028</span></div>
+        <div class="lbl">New lot: this makes a second line in the Store.</div><span class="btn">Restock 30</span></div>`
+      : a==="B" ? `<div class="card hl"><b>Receive delivery: Gauze 10×10 cm</b>
+        <div class="row"><span class="lbl">Into</span><span class="field">Store (main)</span></div>
+        <div class="row"><span class="lbl">Amount · Lot · Expiry</span><span class="field">30 · G-2 · 06/2028</span></div><span class="btn">Receive 30</span></div>`
+      : `<div class="card hl"><b>Restock Gauze 10×10 cm in Store (main)</b><div class="row"><span class="lbl">Amount</span><span class="field">30</span></div>
+        <div class="lbl">No lot or expiry: the 30 join lot G-1 (expiry 03/2027).</div><span class="btn">Restock 30</span></div>`;
+     const rows = a==="C" ? `<tr><td>G-1</td><td>03/2027</td><td>60</td></tr>` : `<tr><td>G-1</td><td>03/2027</td><td>30</td></tr><tr><td><b>G-2</b></td><td><b>06/2028</b></td><td><b>30</b></td></tr>`;
+     return `<div class="app"><div class="bar">Item › Gauze 10×10 cm<small>REAL DATA · trial</small></div><div class="body">${box}
+       <div class="card"><b>Afterwards in the Store</b><table><tr><th>Lot</th><th>Expiry</th><th>On hand</th></tr>${rows}</table>
+       ${a==="C"?`<span class="tag warn">all 60 marked to expire 03/2027</span>`:`<span class="tag ok">60 in all, each with its own expiry</span>`}</div>
+     </div></div>`; } },
+ { id:"Q79", short:"Q79 · Work while a restore waits",
+   title:"A restore waits on Dr M's Mac, and she keeps working with controlled drugs. What should happen?",
+   what:`Management restores a backup on Mac A. Mac B has to say yes before it takes it over, so the restore waits there. Meanwhile Dr M works on Mac B, for example counting Morphine. When Mac B says yes, the program puts the two together in time order.`,
+   pic:`<div class="st"><b>9:00 · Mac A</b>Danny restores this morning's backup</div><div class="arrow">→</div><div class="st"><b>9:10 · Mac B</b>Restore waits. Dr M counts Morphine 10mg/ml: 5</div><div class="arrow">→</div><div class="st"><b>9:30 · Mac B</b>“Take it over?” Yes</div><div class="arrow">→</div><div class="st"><b>After</b>Her count is refused, shown on Home</div>`,
+   why:`Found by the random tests in rounds 5 to 7 (B391, B392). It's rare: it needs a restore waiting <i>and</i> controlled-drug work at the same moment, with a near-identical drug name or two Macs acting in the same second. Nothing disappears silently, because the refusal is listed. But the “Take it over?” box doesn't warn beforehand, so the doctor finds out afterwards.`,
+   risk:`<b>Why it matters:</b> controlled-drug records are legal records. A refused count or move has to be done again, and a doctor who isn't warned may not notice in time.`,
+   opts:[
+    {k:"A", t:"Warn in the “Take it over?” box first", s:"The box lists the work that will be refused, so it can be done again right after. Nothing is blocked.", prop:true},
+    {k:"B", t:"Hold register work while a restore waits", s:"Counts and moves wait until the restore is answered. Emergency take-outs still work. Safer records, but it can get in the way."},
+    {k:"C", t:"Keep it as now", s:"No warning beforehand. Refusals show on Home and in Sharing afterwards."},
+    {k:"?", t:"Not sure", s:"I'll explain it differently."}],
+   mock(a){
+     if (a==="B") return `<div class="app"><div class="bar">Controlled drugs › Morphine 10mg/ml<small>Mac B · REAL DATA</small></div><div class="body">
+       <div class="card hl"><span class="tag warn">A restore from Danny's computer is waiting. Answer it on Home first.</span>
+       <div class="row"><span>Count Morphine in Store</span><span class="btn off">Count</span></div>
+       <div class="row"><span>Move to a bag</span><span class="btn off">Move</span></div>
+       <div class="row"><span>Emergency take-out</span><span class="btn">Take out</span></div></div></div></div>`;
+     const warn = a==="A" ? `<div class="card hl" style="border-color:#E0B36A"><b>Will be refused after Yes</b><span>Dr M's count of Morphine 10mg/ml in the Store (5), 9:10, on this computer. Do it again after taking over.</span></div>` : "";
+     return `<div class="app"><div class="bar">Home<small>Mac B · REAL DATA</small></div><div class="body">
+       <div class="card ${a==="A"?"":"hl"}"><b>Take it over?</b><span>Danny restored the backup of 07:45 on his computer.</span>
+       <span class="lbl">It sets back: Gauze in Store to 30 · Bag 2 (child) archived</span>${warn}
+       <div class="row"><span class="gh">Not now</span><span class="btn">Yes, take it over</span></div></div>
+       ${a==="A"?"":`<div class="card"><span class="tag bad">After Yes: Dr M's count of Morphine 10mg/ml was refused (it came before the restore). Count it again.</span></div>`}
+     </div></div>`; } },
+];
+let cur = 0, answers = {}, notes = {}, db = null;
+try { cur = Math.min(Q.length-1, Math.max(0, +(localStorage.getItem("q79.cur")||0))); } catch(e) {}
+const $ = id => document.getElementById(id);
+function nav(){
+  $("nav").replaceChildren(...Q.map((q,i)=>{ const b=document.createElement("button"); b.type="button"; b.textContent=q.short; b.setAttribute("aria-current",String(i===cur)); if(answers[q.id]) b.className="done"; b.onclick=()=>{cur=i; try{localStorage.setItem("q79.cur",String(i));}catch(e){} render();}; return b; }));
+}
+function render(){
+  nav();
+  const q = Q[cur], a = answers[q.id] || q.opts.find(o=>o.prop).k;
+  $("q").innerHTML = `<div class="grid"><div class="col">
+     <div class="box"><h2>${q.title}</h2></div>
+     <div class="box"><h3>What it's about</h3><p>${q.what}</p><div class="pic">${q.pic}</div></div>
+     <div class="box"><h3>Why it came up</h3><p>${q.why}</p><div class="bad-note">${q.risk}</div></div>
+     <div class="box"><h3>Your answer</h3><div class="opts" id="opts"></div>
+       <label for="note-${q.id}" class="muted" style="font-size:13.5px">Anything to add (optional)</label><textarea id="note-${q.id}"></textarea>
+       <div class="saved" id="saved"></div></div>
+   </div><div class="col"><div class="mockcap">What the program would show${answers[q.id]?"":" (with the proposed answer, until you pick one)"}:</div><div id="mock">${q.mock(a==="?"?q.opts.find(o=>o.prop).k:a)}</div></div></div>`;
+  const opts=$("opts");
+  q.opts.forEach(o=>{ const b=document.createElement("button"); b.type="button"; b.className="opt"; b.setAttribute("aria-pressed",String(answers[q.id]===o.k));
+    b.innerHTML=`<span class="l">${o.k}</span><span class="t"><b>${o.t}${o.prop?'<span class="prop">Proposed</span>':""}</b><span>${o.s}</span></span>`;
+    b.onmouseenter=()=>{ if(o.k!=="?") $("mock").innerHTML=q.mock(o.k); };
+    b.onmouseleave=()=>{ const s=answers[q.id]||q.opts.find(x=>x.prop).k; $("mock").innerHTML=q.mock(s==="?"?q.opts.find(x=>x.prop).k:s); };
+    b.onclick=()=>{ answers[q.id]=o.k; save(q); render(); };
+    opts.appendChild(b); });
+  const ta=$("note-"+q.id); ta.value = notes[q.id]||"";
+  let t=null; ta.oninput=()=>{ notes[q.id]=ta.value; clearTimeout(t); t=setTimeout(()=>save(q),800); };
+  status(q);
+}
+function status(q, msg){
+  const s=$("saved"); if(!s) return;
+  if (msg) { s.textContent=msg; s.className="saved"; return; }
+  if (answers[q.id]) { s.textContent = db ? `Saved: ${answers[q.id]}. Claude can read it.` : `Picked ${answers[q.id]}. Saving isn't available in this view: tell Claude in chat.`; s.className = db ? "saved ok" : "saved"; }
+  else s.textContent = "Not answered yet.";
+}
+async function save(q){
+  if (!db) { status(q); return; }
+  try { await db.collection("answers").doc(q.id).set({ question:q.id, answer:answers[q.id]||null, note:(notes[q.id]||"").slice(0,2000), at:new Date().toISOString() }); status(q); }
+  catch(e){ status(q, "Couldn't save just now. Try clicking your answer again."); }
+}
+render();
+(async()=>{
+  try { db = await window.claude?.use?.("db"); } catch(e) { db = null; }
+  if (!db) { status(Q[cur]); return; }
+  try {
+    for (const q of Q) { const d = await db.collection("answers").doc(q.id).get(); const v = d && (typeof d.data==="function" ? d.data() : d.data); if (v && v.answer) { answers[q.id]=String(v.answer).slice(0,2); notes[q.id]=typeof v.note==="string"?v.note:""; } }
+  } catch(e) {}
+  render();
+})();
+})();
+</script>

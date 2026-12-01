@@ -18,7 +18,7 @@ test("B372 typing an amount straight away replaces the 1 the box opens with (Res
   const qty = () => page.evaluate(() => window.__mdTest.door.get("line", "demo-s1").qty);
   const start = await qty();
   await page.getByRole("button", { name: "Restock Gauze 10×10 cm in Bag 1 (adult)" }).click();
-  await expect(page.getByTestId("adjust").getByRole("textbox")).toBeFocused();
+  await expect(page.getByTestId("adjust").getByRole("textbox", { name: "How many to add" })).toBeFocused();
   await page.keyboard.type("3"); await page.keyboard.press("Enter");
   await expect(page.getByTestId("adjust")).toHaveCount(0);
   expect(await qty()).toBe(start + 3);

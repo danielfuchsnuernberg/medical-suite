@@ -155,6 +155,26 @@ export function unsureWords(list) {
     return `${u.name}: ${said} ${n === 1 ? "wasn't" : "weren't"} worked out one by one${goes(u)}. Check which of them still have to be entered again.`;
   });
 }
+/** Q79 = A (B391, B392): work kept now that the rules will refuse once the restore is taken over (or made), one line each, so it can be
+ *  done again right after: “Dr M. Second's count of Calmorin 10mg/ml in Store (50), 9:10, on this computer”. Each item: { x (the
+ *  store's entry: door.restoreRefusesHere or the preview's refusedAfter), name (record words), who (“your” or a name), where (a computer),
+ *  when (its time) }. A register line says what it did (registerLineWords). */
+export function refusedAfterWords(door, list) {
+  const nameOf = (id) => { const p = typeof id === "string" && door ? door.get("person", id) : null; return p && p.name ? String(p.name) : "someone"; };
+  return (Array.isArray(list) ? list : []).map(u => {
+    const x = u.x || {}, d = x.data && typeof x.data === "object" ? x.data : {};
+    const who = u.who === "your" ? "your" : `${u.who}'s`;
+    const n = Math.abs(Number(d.by));
+    let what;
+    if (x.recordType === "cdline" && x.op === "create") { const w = registerLineWords(door, d, nameOf); what = w ? `register line “${w}”` : "register line"; }
+    else if (x.recordType === "line" && x.op === "count") what = `count of ${u.name} (${Number(d.qty)})`;
+    else if (x.recordType === "line" && x.op === "delta") what = d.kind === "restock" ? `restock of ${n} to ${u.name}` : d.kind === "dispense" ? `dispense of ${n} from ${u.name}`
+      : d.moveTo ? `move of ${n} out of ${u.name}` : d.moveFrom ? `move of ${n} into ${u.name}` : `stock change of ${n} on ${u.name}`;
+    else what = `${changeWords(x.recordType, x.op).replace(/^an? /, "")} (${u.name})`;
+    const line = `${who} ${what}${u.when ? `, ${u.when}` : ""}${u.where ? `, on ${u.where}` : ""}`;
+    return line.charAt(0).toUpperCase() + line.slice(1);
+  });
+}
 const qtyOf = (r) => (r && typeof r.qty === "number" ? r.qty : null);
 /** “restock of 5”, “dispense of 4”, “move of 3 out”, “count of 500”, “change to an item” … */
 function workWhat(x) {
@@ -207,4 +227,15 @@ export function dupText(door, d) {
   const known = nos.filter(Boolean), none = nos.length - known.length;
   const words = [known.join(", "), none ? `${none === 1 ? "one" : none} without a number` : ""].filter(Boolean).join(" and ");
   return String(d.text).replace(/ \([^()]*\?[^()]*\)/, ` (${words})`);
+}
+/** Q78 = A (B399): what a Restock did, for its message. `r`: inventory.restock's answer; `o`: { amount, item, place, wasLot, wasExpiry,
+ *  date (a calendar date in words) }. The same lot: “Restocked 30 · Gauze now 60”. A new lot or expiry: “Restocked 30 · New lot G-2: a
+ *  second line in Store (main), now 30”, or “… added to its line in Store (main), now 45” when that lot already had a line there. */
+const NTH = ["", "a first", "a second", "a third", "a fourth", "a fifth", "a sixth", "a seventh", "an eighth", "a ninth", "a tenth"];
+export function restockDone(r, o) {
+  if (!r || typeof r !== "object" || !r.newLot) return `Restocked ${o.amount} · ${o.item} now ${r && typeof r === "object" ? r.qty : r}`;
+  const lotNew = String(r.lot ?? "").trim().toLowerCase() !== String(o.wasLot ?? "").trim().toLowerCase();
+  const what = lotNew ? (r.lot ? `New lot ${r.lot}` : "No lot number") : `New expiry ${r.expiry ? (o.date ? o.date(r.expiry) : r.expiry) : "(none)"}`;
+  const where = r.made ? `${NTH[r.lines] ?? "a new"} line in ${o.place}` : `added to its line in ${o.place}`;
+  return `Restocked ${o.amount} · ${what}: ${where}, now ${r.qty}`;
 }
