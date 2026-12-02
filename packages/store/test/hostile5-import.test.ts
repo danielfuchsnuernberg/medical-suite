@@ -32,9 +32,9 @@ describe("B261 a near name waits for the Head Doctor", () => {
     const S = await setup();
     expect(S.reg.sameDrugOpen().map(x => [x.item.id, x.how])).toEqual([[S.v, "near"]]);
     expect(S.inv.sameDrugWait(S.v)).toMatchObject({ drug: { id: S.cdId }, how: "near" });
-    await expect(S.inv.adjust(S.P(S.anna), S.line, "restock", 1)).rejects.toThrow(/a name close to the controlled drug “Morphine 10 mg\/ml \(demo\)”.*Head Doctor decides.*Controlled drugs/);
-    await expect(S.inv.adjust(S.P(S.drL), S.line, "dispense", 1)).rejects.toThrow(/Head Doctor decides/);
-    await expect(S.inv.saveCounts(S.P(S.anna), { [S.line]: 5 })).rejects.toThrow(/Head Doctor decides/);
+    await expect(S.inv.adjust(S.P(S.anna), S.line, "restock", 1)).rejects.toThrow(/a name close to the controlled drug “Morphine 10 mg\/ml \(demo\)”.*a doctor decides.*Controlled drugs/);
+    await expect(S.inv.adjust(S.P(S.drL), S.line, "dispense", 1)).rejects.toThrow(/a doctor decides/);
+    await expect(S.inv.saveCounts(S.P(S.anna), { [S.line]: 5 })).rejects.toThrow(/a doctor decides/);
     expect(S.d.get("line", S.line)!.qty).toBe(2);
   });
   it("after “different”: ordinary stock again", async () => {

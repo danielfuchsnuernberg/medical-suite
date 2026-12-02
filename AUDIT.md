@@ -95,3 +95,13 @@
 ## 2026-12-01 — Q78 and Q79 built (Workflow B step 9)
 - Danny's GO after answering Q77–Q79 on the questions page (all A). Changed: packages/store inventoryStore, door, backupStore, index; apps/desktop AdjustDialog, Home, BackupImport, Activity, App, words. Tests: answers-q78 (5), answers-q79 (5), answers-q78-q79 program spec (2); each failed with its change undone. Two existing specs changed on purpose (amount box found by label).
 - Full run: 957 of 957 unit, 301 of 301 program; 23 of 23 on the installed 0.3.0.
+
+## 2026-12-01 — 0.3.1: Q80 and layout fixes B413, B414
+- Q80 built after Danny's GO (his own words plus "any doctor"). Changed: packages/store incoming, registerStore, inventoryStore (words), fold (one message), core names (words); apps/desktop ItemPage, Register, Home, App, Activity, BackupImport, words, archiveWords; app.css (B413/B414). New tests answers-q80 (5 unit, 2 program); existing tests changed to the new rule as listed in the build report. Each new rule failed its tests when put back.
+- Full run: 962 of 962 unit, 303 of 303 program; 23 of 23 on the installed 0.3.1. B413/B414 checked by screenshot.
+
+## 2026-12-03 — 0.3.2: Q82, Q83 (B415–B419)
+- Files changed for this work: packages/store/src/inventoryStore.ts (itemEditData, editItem, setCategory, B418), registerStore.ts (editControlled, earlierNames), incoming.ts (any doctor changes a controlled drug's name, unit, category); apps/desktop/src/screens/ItemPage.jsx (Edit item), ItemList.jsx (tick boxes, Put in category), Register.jsx and state/registerPrint.js (Earlier name), styles/app.css; apps/desktop/package.json (0.3.2); tests answers-q82-q83 (unit and program), hostile5-rules, hostile5-program; docs.
+- The rule was checked both ways: a nurse's rename and a non-Head doctor's archive of a controlled drug sent straight to the rules are refused; a doctor's rename passes (unit test).
+- Screens checked by screenshot: Item list wide and narrow with ticks, the Edit box, Activity.
+- Full run: 968 of 968 unit, 305 of 305 program; 23 of 23 on the installed 0.3.2.

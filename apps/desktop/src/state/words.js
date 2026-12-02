@@ -59,6 +59,23 @@ const NOTE_WORDS = {
   "witness confirmed": () => "confirmed, as witness, a controlled-drug register line",
   "printed the controlled-drug register": () => "printed the controlled-drug register",
 };
+/** Q80 (1 Dec 2026): a nurse's request to make a drug controlled or not, and a doctor's answer, in plain words with who asked and
+ *  who answered: “asked a doctor to make Calmorin a controlled drug (“an opioid”)”, “approved Anna Nurse's request: Calmorin is now a
+ *  controlled drug”. Null for any other note. */
+export const MARK_ASKED = "asked a doctor to mark a drug controlled", MARK_ANSWERED = "answered a request to mark a drug controlled";
+export function markWords(door, d) {
+  const get = (t, id) => door && typeof door.get === "function" && typeof id === "string" ? door.get(t, id) : null;
+  const itemName = (id) => { const i = get("item", id); return i && i.name ? String(i.name) : "an item"; };
+  if (d && d.what === MARK_ASKED) return `asked a doctor to make ${itemName(d.itemId)} ${d.on === true ? "a controlled drug" : "no longer a controlled drug"}${d.reason ? ` (“${String(d.reason)}”)` : ""}`;
+  if (d && d.what === MARK_ANSWERED) {
+    const req = get("event", d.requestId);
+    const asker = req ? get("person", String(req.createdBy)) : null;
+    const whose = asker && asker.name ? `${String(asker.name)}'s` : "a nurse's";
+    const to = req ? (req.on === true ? "a controlled drug" : "no longer a controlled drug") : "controlled or not";
+    return d.answer === "approved" ? `approved ${whose} request: ${itemName(d.itemId)} is now ${to}` : `declined ${whose} request to make ${itemName(d.itemId)} ${to}${d.note ? ` (“${String(d.note)}”)` : ""}`;
+  }
+  return null;
+}
 const PERSON_OP = { create: (p) => `added ${p}`, archive: (p) => `archived ${p}`, restore: (p) => `brought back ${p}`, delete: (p) => `deleted ${p}` };
 const PERSON_FIELD = { level: "access level", profession: "profession", cdRight: "right to approve controlled drugs", headDoctor: "Head Doctor mark", name: "name", job: "job", email: "email", office: "office", departmentId: "department", staffNo: "staff number" };
 export function toCheckWords(door, x) {
@@ -69,7 +86,7 @@ export function toCheckWords(door, x) {
   const withRegister = msgs.some(m => m.recordType === "cdline" && m.op === "create");
   for (const m of msgs) {
     const d = m.data && typeof m.data === "object" ? m.data : {};
-    if (m.recordType === "event") { const w = NOTE_WORDS[String(d.what)]; out.push(w ? w(nameOf(d.personId)) : "note in the log"); continue; }
+    if (m.recordType === "event") { const mw = markWords(door, d); if (mw) { out.push(mw); continue; } const w = NOTE_WORDS[String(d.what)]; out.push(w ? w(nameOf(d.personId)) : "note in the log"); continue; }
     // B398 (final normal-use round 6): a register line says what it did (drug, amount, place); the stock change saved with it is
     // the same thing on the shelf, so it isn't listed again as "stock"
     if (m.recordType === "cdline" && m.op === "create") { const w = registerLineWords(door, d, nameOf); if (w) { out.push(w); continue; } }

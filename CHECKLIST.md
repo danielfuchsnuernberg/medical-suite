@@ -1,5 +1,18 @@
 # CHECKLIST — REACH Medical Suite
-**Now:** Workflow B · finishing for the trial · step 10 — version 0.3.0 built, final rounds done · Q77–Q79 built · waiting for Danny: yes to commit and push; yes to delete the old real-trial launcher (Q70); make GitHub private (Q58)
+**Now:** Workflow B · 0.3.2 built (Q82, Q83, B415–B419) · waiting for Danny: install 0.3.2 on both Macs the same day; yes to commit and push; make GitHub private (Q58)
+
+### STEP 6 — Items: edit and categories (B415–B417): wait for approval (Workflow B, 1 Dec 2026)
+**Goal:** Danny answers Q82–Q83 and says GO before B415–B417 are built.
+**Checklist:**
+- [x] B415–B417 written in BUGS.md
+- [x] Questions page Q82–Q83: https://claude.ai/artifact/LGCrs9iML1kiijymmy8JCh
+- [x] Danny answers Q82, Q83 (both A, 1 Dec)
+- [x] Danny says GO (3 Dec, "Yes, build them")
+- [x] Built and tested: 968 unit, 305 program, 23 installed (0.3.2)
+**Tests for this stage:**
+- [x] answers read back from the page's answers collection (3 Dec)
+**Status:** 🟢 SIGNED OFF (3 Dec 2026, built; install waits for Danny)
+**Open questions:** none
 
 ### STEP 6 — Hostile round 2: wait for approval (Workflow B, 28 Nov 2026)
 **Goal:** Danny answers Q51–Q55 and says GO before any of B116–B148 is fixed.

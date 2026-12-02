@@ -60,13 +60,13 @@ describe("B215 morphine written two ways", () => {
     const l = M.d.records("line").find(x => x.itemId === shadow)!;
     const otherPlace = (await M.d.apply({ recordType: "location", op: "create", data: { name: "Bag 2 (DEMO)", kind: "bag" }, by: M.danny })).recordId;
     await expect(M.inv.saveCounts(M.P(nurse), { [l.id]: 0 })).rejects.toThrow(/same name as the controlled drug “Morphine 10mg\/ml”/);
-    await expect(M.inv.adjust(M.P(nurse), l.id, "dispense", 1)).rejects.toThrow(/Head Doctor decides/);
-    await expect(M.inv.adjust(M.P(nurse), l.id, "restock", 1)).rejects.toThrow(/Head Doctor decides/);
-    await expect(M.inv.move(M.P(nurse), l.id, otherPlace, 1)).rejects.toThrow(/Head Doctor decides/);
-    await expect(M.inv.editLine(M.P(nurse), l.id, { qty: 5, required: "" })).rejects.toThrow(/Head Doctor decides/);
-    await expect(M.inv.addLine(M.P(nurse), shadow, otherPlace, { qty: 1, required: "" })).rejects.toThrow(/Head Doctor decides/);
-    await expect(M.inv.archive(M.P(nurse), "line", l.id)).rejects.toThrow(/Head Doctor decides/);
-    expect(M.inv.deleteProblem(M.P(drL), "line", l.id)).toMatch(/Head Doctor decides/);
+    await expect(M.inv.adjust(M.P(nurse), l.id, "dispense", 1)).rejects.toThrow(/a doctor decides/);
+    await expect(M.inv.adjust(M.P(nurse), l.id, "restock", 1)).rejects.toThrow(/a doctor decides/);
+    await expect(M.inv.move(M.P(nurse), l.id, otherPlace, 1)).rejects.toThrow(/a doctor decides/);
+    await expect(M.inv.editLine(M.P(nurse), l.id, { qty: 5, required: "" })).rejects.toThrow(/a doctor decides/);
+    await expect(M.inv.addLine(M.P(nurse), shadow, otherPlace, { qty: 1, required: "" })).rejects.toThrow(/a doctor decides/);
+    await expect(M.inv.archive(M.P(nurse), "line", l.id)).rejects.toThrow(/a doctor decides/);
+    expect(M.inv.deleteProblem(M.P(drL), "line", l.id)).toMatch(/a doctor decides/);
     expect(M.d.get("line", l.id)!.qty).toBe(2);
     // a new ordinary item can't take the drug's name either
     await expect(M.inv.addItem(M.P(drL), { name: "MORPHINE 10 MG / ML", locationId: bag, qty: 1 })).rejects.toThrow(/is the controlled drug/);

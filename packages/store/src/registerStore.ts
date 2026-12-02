@@ -8,7 +8,9 @@ import { can, nextNumber, ledger, balanceOf, waiting, checkWitness, witnessProbl
   mayApprove, isDoctorByProfession, needsMedicalCode, headDoctors, needsRehash, nameKey,
   type CdLine, type CdDecision, type LedgerRow, type Credential, type StoredRecord, type Change, stockRefusal, sameOrNearItemsOf, sameOrNearOpen, activeDrugs, sameDrugKey, sameDrugNote, type SameDrugAnswer, sameOrNearDrugOf, cdItemId, todayIn, formatCalendarDate, formatTimeIn } from "@md/core";
 import { Door } from "./door";
+import { MARK_ASKED, MARK_ANSWERED } from "./incoming";
 import { Refused, keeping, pauseLeft, boundPause, secretAfterNote, Accounts } from "./accounts";
+import { itemEditData, type ItemEdit } from "./inventoryStore";
 
 /** DEMO doctors (R11) approve with this PIN until they set their own on this computer, like the DEMO password. */
 export const DEMO_PIN = "1234";
@@ -146,11 +148,6 @@ export class RegisterStore {
   private doctor(actor: StoredRecord): StoredRecord {
     const p = this.worker(actor);
     if (!mayApprove(p)) throw new Refused(p.cdRight === true && needsMedicalCode(p) ? "Type your medical code first (you're asked when you sign in)." : "Only a doctor can do this. Manage level gives no right here.");
-    return p;
-  }
-  private head(actor: StoredRecord): StoredRecord {
-    const p = this.worker(actor);
-    if (!this.isHead(p.id)) throw new Refused(this.heads().length ? "Only a Head Doctor marks a drug as controlled." : "There is no Head Doctor. Management names one in Settings › People and access.");
     return p;
   }
   private drug(itemId: string): StoredRecord {
@@ -696,7 +693,9 @@ export class RegisterStore {
     return item ? sameOrNearItemsOf(item, this.door.records("item")) as { item: StoredRecord; how: "same" | "near" }[] : [];
   }
   /**
-   * Only a Head Doctor ticks or unticks "Controlled drug", after a confirm box (the screen).
+   * Q80 (Danny, 1 Dec 2026): any doctor (on the doctors' list, medical code typed, Work level or above) ticks or unticks
+   * "Controlled drug", after a confirm box (the screen), alone: her PIN, no witness and nobody's permission. A nurse asks a doctor
+   * instead (`askControlled`); nothing changes until a doctor approves it (`answerControlled`).
    * B215 (hostile round 4): ticking it answers every item in `sameDrug` the screen sends an answer for (`p.sameDrug`: item id ->
    * "controlled", which marks that item controlled too, in the same save, with its own register opened at what its shelves hold
    * and the same witness; or "different", which records “not the same drug” on that item). Returns the ones still open (the
@@ -704,34 +703,69 @@ export class RegisterStore {
    * in the same save, puts what the shelves hold into the register (an opening line, or a correction if it had a register before).
    * Unticking asks for a reason; the register history stays, read-only.
    */
-  setControlled(actor: StoredRecord, itemId: string, on: boolean, p: { witness?: string; reason?: string; myPin?: string; sameDrug?: Record<string, SameDrugAnswer>; witnessPw?: string } = {}) {
+  setControlled(actor: StoredRecord, itemId: string, on: boolean, p: { reason?: string; myPin?: string; sameDrug?: Record<string, SameDrugAnswer>; /** Q80: no longer used (a doctor marks alone) */ witness?: string; witnessPw?: string } = {}) {
     return this.one(async () => {
       let me!: StoredRecord;
       await this.checked(nid => {   // B248: worked out again after the PIN check
-        me = this.head(actor);
-        const it = this.door.get("item", itemId); if (!it || it.state !== "Active") throw new Refused("That item isn't there any more.");
-        if ((it.controlled === true) === on) throw new Refused(on ? "It is already a controlled drug." : "It isn't a controlled drug.");
-        if (!on) {
-          // B36: nothing may be left half-open: a request or an emergency is decided first
-          const open = this.plainLedger(itemId).filter(r => r.status === "pending" || r.status === "emergency" || r.status === "queried").length;
-          if (open) throw new Refused(`${open} take-out${open === 1 ? "" : "s"} of ${String(it.name)} still wait${open === 1 ? "s" : ""} for a doctor. Decide ${open === 1 ? "it" : "them"} first.`);
-          const reason = this.reason(p.reason, "Say why it is no longer a controlled drug.");
-          return [{ recordType: "item", recordId: itemId, op: "set", data: { controlled: false, controlledNote: reason }, by: me.id }];
-        }
-        // B401 (final normal-use round 6): the register opens at what the shelves hold; a line below zero (two computers took the same
-        // stock) can't open it. Said plainly, before anything else (the rules would refuse it as "a register line without a whole number").
-        for (const id of [itemId, ...Object.entries(p.sameDrug ?? {}).filter(([, x]) => x === "controlled" || x === "strength").map(([k]) => k)]) { const why = this.belowZeroProblem(id); if (why) throw new Refused(why); }
-        this.witnessOk(p.witness, me.id);
-        // B215: the same drug written another way is answered in the same save when the screen sends the answers; any left open
-        // are returned (and listed for the Head Doctor by `sameDrugOpen` until she answers them with `decideSameDrug`)
-        const alike = this.sameDrug(itemId), answers = p.sameDrug ?? {};
-        const wd = this.witnessed(p.witnessPw);   // Q74
-        const msgs: Msg[] = [...this.markMsgs(it, itemId, p.witness!, me, nid, "controlled", wd)];
-        for (const a of alike) { this.answerFits(a, answers[a.item.id]); msgs.push(...this.answerMsgs(it, a.item, answers[a.item.id], p.witness!, me, nid, wd)); }
-        return msgs;
-      }, async () => { await this.ownPin(me, p.myPin); if (on) await this.witnessSigns(p.witness, p.witnessPw, me); });   // B125, Q74
+        me = this.markDoctor(actor);
+        return this.markBuild(me, itemId, on, p, nid);
+      }, () => this.ownPin(me, p.myPin));   // B125
       return on ? this.sameDrug(itemId) : undefined;
     });
+  }
+  /**
+   * B417 (Q83 = A, Danny 1 Dec 2026): any doctor (on the doctors' list) changes a controlled drug's name, unit or category, alone,
+   * with her PIN. A nurse can't (no Edit on a controlled drug). The register keeps the earlier name (`earlierNames`). Returns false
+   * when nothing changed.
+   */
+  editControlled(actor: StoredRecord, itemId: string, v: ItemEdit, myPin?: string) {
+    return this.one(async () => {
+      let me!: StoredRecord;
+      const cs = await this.checked(() => {   // B248: worked out again after the PIN check
+        me = this.doctor(actor);
+        const it = this.door.get("item", itemId);
+        if (!it || it.controlled !== true) throw new Refused("It isn't a controlled drug any more. Nothing was changed.");
+        const data = itemEditData(this.door, itemId, v);
+        return data ? [{ recordType: "item", recordId: itemId, op: "set", data, by: me.id }] : [];
+      }, () => this.ownPin(me, myPin));
+      return cs.length > 0;
+    });
+  }
+  /** B417: the names a drug had before, oldest first, with who changed it and when (from its saved changes). */
+  earlierNames(itemId: string): { name: string; at: number; by: string }[] {
+    const no = new Set(this.door.refused().map(r => r.messageId));
+    const sets = this.door.messages().filter(c => !no.has(c.messageId) && c.recordType === "item" && c.recordId === itemId && (c.op === "create" || c.op === "set") && typeof c.data.name === "string")
+      .sort((a, b) => Number(a.at) - Number(b.at));
+    const out: { name: string; at: number; by: string }[] = [];
+    for (let i = 1; i < sets.length; i++) if (sets[i].data.name !== sets[i - 1].data.name) out.push({ name: String(sets[i - 1].data.name), at: Number(sets[i].at), by: String(this.person(sets[i].by)?.name ?? "") });
+    return out;
+  }
+  /** Q80: who may mark a drug controlled or not: a doctor. A nurse is told to ask a doctor. */
+  private markDoctor(actor: StoredRecord): StoredRecord {
+    const p = this.worker(actor);
+    if (!mayApprove(p) && p.profession === "Nurse" && !stockRefusal(p)) throw new Refused("Only a doctor marks a drug controlled or not controlled. Ask a doctor: “Ask a doctor” on the item's page.");
+    return this.doctor(actor);
+  }
+  /** Q80: the save that marks (or unmarks) one item, made by doctor `me` (also when she approves a nurse's request). */
+  private markBuild(me: StoredRecord, itemId: string, on: boolean, p: { reason?: string; sameDrug?: Record<string, SameDrugAnswer> }, nid: () => string): Msg[] {
+    const it = this.door.get("item", itemId); if (!it || it.state !== "Active") throw new Refused("That item isn't there any more.");
+    if ((it.controlled === true) === on) throw new Refused(on ? "It is already a controlled drug." : "It isn't a controlled drug.");
+    if (!on) {
+      // B36: nothing may be left half-open: a request or an emergency is decided first
+      const open = this.plainLedger(itemId).filter(r => r.status === "pending" || r.status === "emergency" || r.status === "queried").length;
+      if (open) throw new Refused(`${open} take-out${open === 1 ? "" : "s"} of ${String(it.name)} still wait${open === 1 ? "s" : ""} for a doctor. Decide ${open === 1 ? "it" : "them"} first.`);
+      const reason = this.reason(p.reason, "Say why it is no longer a controlled drug.");
+      return [{ recordType: "item", recordId: itemId, op: "set", data: { controlled: false, controlledNote: reason }, by: me.id }];
+    }
+    // B401 (final normal-use round 6): the register opens at what the shelves hold; a line below zero (two computers took the same
+    // stock) can't open it. Said plainly, before anything else (the rules would refuse it as "a register line without a whole number").
+    for (const id of [itemId, ...Object.entries(p.sameDrug ?? {}).filter(([, x]) => x === "controlled" || x === "strength").map(([k]) => k)]) { const why = this.belowZeroProblem(id); if (why) throw new Refused(why); }
+    // B215: the same drug written another way is answered in the same save when the screen sends the answers; any left open
+    // are returned (and listed for the doctors by `sameDrugOpen` until one answers them with `decideSameDrug`)
+    const alike = this.sameDrug(itemId), answers = p.sameDrug ?? {};
+    const msgs: Msg[] = [...this.markMsgs(it, itemId, me, nid, "controlled")];
+    for (const a of alike) { this.answerFits(a, answers[a.item.id]); msgs.push(...this.answerMsgs(it, a.item, answers[a.item.id], me, nid)); }
+    return msgs;
   }
   /** B401: an item with a line in use below zero can't be made a controlled drug until that place is counted: the words, or null. */
   belowZeroProblem(itemId: string): string | null {
@@ -741,19 +775,20 @@ export class RegisterStore {
     const where = low.map(l => `${String(this.door.get("location", String(l.locationId))?.name ?? "a place")} (${Number(l.qty)})`);
     return `${String(it.name)} has a line below zero in ${where.join(" and ")}: count it first, then mark it controlled.`;
   }
-  /** B215: the save that marks this item controlled, its register opened (or corrected) at what its shelves hold. */
-  private markMsgs(drug: StoredRecord, id: string, witness: string, me: StoredRecord, nid: () => string = newRecordId, how: "controlled" | "strength" = "controlled", wd: Record<string, unknown> = {}): Msg[] {
+  /** B215: the save that marks this item controlled, its register opened (or corrected) at what its shelves hold. Q80: by the
+   *  doctor alone, no witness. */
+  private markMsgs(drug: StoredRecord, id: string, me: StoredRecord, nid: () => string = newRecordId, how: "controlled" | "strength" = "controlled"): Msg[] {
     const shelves = this.onShelves(id), had = this.plainLedger(id), bal = balanceOf(had), first = id === drug.id;
-    const names = this.names({ by: me.id, witness, doctor: me.id }), where = this.heldWhere(id);   // B255, B257
+    const names = this.names({ by: me.id, doctor: me.id }), where = this.heldWhere(id);   // B255, B257
     const out: Msg[] = [{ recordType: "item", recordId: id, op: "set", data: { controlled: true, controlledNote: first ? "" : sameDrugNote(how, String(drug.name)) }, by: me.id }];   // B343/B344: its own register, said plainly
-    if (!had.length) out.push(this.line({ itemId: id, kind: "opening", qty: shelves, witness, reason: "Made a controlled drug: what the Store and bags held", doctor: me.id, how: "self", ...where, names, ...wd }, me.id, nid()));
-    else if (shelves !== bal) out.push(this.line({ itemId: id, kind: "correction", qty: shelves - bal, witness, reason: "Made a controlled drug again: the register set to what the Store and bags hold", doctor: me.id, how: "self", ref: null, ...where, names, ...wd }, me.id, nid()));
+    if (!had.length) out.push(this.line({ itemId: id, kind: "opening", qty: shelves, reason: "Made a controlled drug: what the Store and bags held", doctor: me.id, how: "self", ...where, names }, me.id, nid()));
+    else if (shelves !== bal) out.push(this.line({ itemId: id, kind: "correction", qty: shelves - bal, reason: "Made a controlled drug again: the register set to what the Store and bags hold", doctor: me.id, how: "self", ref: null, ...where, names }, me.id, nid()));
     return out;
   }
   /** B215: the Head Doctor's answer for one item that looks like the same drug: “controlled” (a controlled drug too) or
    *  “different” (not the same drug: its `notSameDrug` names this drug). No answer: nothing. */
-  private answerMsgs(drug: StoredRecord, other: StoredRecord, answer: unknown, witness: string, me: StoredRecord, nid: () => string = newRecordId, wd: Record<string, unknown> = {}): Msg[] {
-    if (answer === "controlled" || answer === "strength") return this.markMsgs(drug, other.id, witness, me, nid, answer, wd);   // B343/B344: its own register
+  private answerMsgs(drug: StoredRecord, other: StoredRecord, answer: unknown, me: StoredRecord, nid: () => string = newRecordId): Msg[] {
+    if (answer === "controlled" || answer === "strength") return this.markMsgs(drug, other.id, me, nid, answer);   // B343/B344: its own register
     if (answer === "different") return [{ recordType: "item", recordId: other.id, op: "set", data: { notSameDrug: [...new Set([...(Array.isArray(other.notSameDrug) ? (other.notSameDrug as unknown[]).map(String) : []), drug.id])] }, by: me.id }];
     return [];
   }
@@ -767,21 +802,71 @@ export class RegisterStore {
   sameDrugOpen(): { drug: StoredRecord; item: StoredRecord; how: "same" | "near" }[] {
     return sameOrNearOpen(this.door.records("item")) as { drug: StoredRecord; item: StoredRecord; how: "same" | "near" }[];   // B261: the shared core rule
   }
-  /** B215: the Head Doctor answers one of them: “controlled” (with a witness: its register opens at what its shelves hold) or
-   *  “different”. With her PIN. */
-  decideSameDrug(actor: StoredRecord, itemId: string, drugId: string, answer: SameDrugAnswer, myPin?: string, witness?: string, witnessPw?: string) {
-    const p = { myPin, witness, witnessPw };
+  /** B215, Q80: a doctor answers one of them: “controlled” (its register opens at what its shelves hold; no witness) or
+   *  “different”. With her PIN. (`_witness`, `_witnessPw`: the screen sent them before Q80; no longer used.) */
+  decideSameDrug(actor: StoredRecord, itemId: string, drugId: string, answer: SameDrugAnswer, myPin?: string, _witness?: string, _witnessPw?: string) {
+    const p = { myPin };
     return this.one(async () => {
       let me!: StoredRecord;
       await this.checked(nid => {   // B248
-        me = this.head(actor);
+        me = this.markDoctor(actor);
         const drug = this.door.get("item", drugId); if (!drug || drug.controlled !== true || drug.state !== "Active") throw new Refused("That isn't a controlled drug.");
         const a = this.sameDrug(drugId).find(x => x.item.id === itemId); if (!a) throw new Refused("That has already been answered.");
         if (answer !== "controlled" && answer !== "strength" && answer !== "different") throw new Refused("Say: the same drug, another strength (both controlled, each with its own register), or a different drug.");
         this.answerFits(a, answer);   // B344
-        if (answer !== "different") this.witnessOk(p.witness, me.id);
-        return this.answerMsgs(drug, a.item, answer, String(p.witness ?? ""), me, nid, answer !== "different" ? this.witnessed(p.witnessPw) : {});
-      }, async () => { await this.ownPin(me, p.myPin); if (answer !== "different") await this.witnessSigns(p.witness, p.witnessPw, me); });   // B125, Q74
+        return this.answerMsgs(drug, a.item, answer, me, nid);
+      }, () => this.ownPin(me, p.myPin));   // B125
+    });
+  }
+
+  // ---- Q80 (1 Dec 2026): a nurse asks a doctor to mark a drug controlled or not controlled ----
+  /** The requests no doctor has answered yet, oldest first: only those whose item is still in use and not yet marked as asked. */
+  markRequests(): { id: string; itemId: string; itemName: string; on: boolean; reason: string; by: string; byName: string; at: number }[] {
+    const ev = this.door.records("event");
+    const answered = new Set(ev.filter(e => e.what === MARK_ANSWERED).map(e => String(e.requestId)));
+    return ev.filter(e => e.what === MARK_ASKED && !answered.has(e.id)).flatMap(e => {
+      const it = this.door.get("item", String(e.itemId));
+      if (!it || it.state !== "Active" || (it.controlled === true) === (e.on === true)) return [];
+      return [{ id: e.id, itemId: it.id, itemName: String(it.name ?? ""), on: e.on === true, reason: String(e.reason ?? ""), by: String(e.createdBy), byName: String(this.person(String(e.createdBy))?.name ?? "someone"), at: Number(e.createdAt) }];
+    }).sort((a, b) => a.at - b.at);
+  }
+  /** The open request about this item (one at a time), or undefined. */
+  markRequestFor(itemId: string) { return this.markRequests().find(r => r.itemId === itemId); }
+  /** Whether this person asks (a nurse at Work level or above) rather than marks (a doctor). */
+  mayAskMark(id: string | null | undefined): boolean { const p = this.person(id); return !!p && p.state === "Active" && p.profession === "Nurse" && !mayApprove(p) && can(p.level, "changeStock") && !stockRefusal(p); }
+  /** A nurse asks the doctors to make a drug controlled (`on`) or not controlled (with a reason). Nothing changes until a doctor approves. */
+  askControlled(actor: StoredRecord, itemId: string, on: boolean, reason?: string) {
+    return this.one(async () => {
+      const me = this.worker(actor);
+      if (mayApprove(me)) throw new Refused("You're a doctor: mark it yourself (no request needed).");
+      if (!this.mayAskMark(me.id)) throw new Refused("Only a nurse (Work level or above) asks a doctor to make a drug controlled or not controlled.");
+      const it = this.door.get("item", itemId); if (!it || it.state !== "Active") throw new Refused("That item isn't there any more.");
+      if ((it.controlled === true) === on) throw new Refused(on ? "It is already a controlled drug." : "It isn't a controlled drug.");
+      if (this.markRequestFor(itemId)) throw new Refused(`A request about ${String(it.name)} already waits for a doctor.`);
+      const why = on ? String(reason ?? "").trim() : this.reason(reason, "Say why it should no longer be a controlled drug.");
+      if (why.length > 500) throw new Refused("Keep the reason short (500 letters at most).");
+      const id = newRecordId();
+      await this.kept.apply({ recordType: "event", recordId: id, op: "create", data: { what: MARK_ASKED, itemId, on, ...(why ? { reason: why } : {}) }, by: me.id });
+      return id;
+    });
+  }
+  /** A doctor answers a nurse's request with her PIN: approved (she marks the drug herself, in the same save: the register opens at
+   *  what the Store and bags hold) or declined (nothing changes). Returns the same-drug items still open (approved, made controlled). */
+  answerControlled(actor: StoredRecord, requestId: string, approve: boolean, p: { myPin?: string; reason?: string } = {}) {
+    return this.one(async () => {
+      let me!: StoredRecord; let on = false, itemId = "";
+      await this.checked(nid => {   // B248
+        me = this.markDoctor(actor);
+        const r = this.markRequests().find(x => x.id === requestId);
+        if (!r) throw new Refused("That request has already been answered (or the item changed meanwhile).");
+        on = r.on; itemId = r.itemId;
+        const note = String(p.reason ?? "").trim();
+        if (note.length > 500) throw new Refused("Keep the reason short (500 letters at most).");
+        const answer: Msg = { recordType: "event", recordId: nid(), op: "create", data: { what: MARK_ANSWERED, requestId, itemId: r.itemId, answer: approve ? "approved" : "declined", ...(note ? { note } : {}) }, by: me.id };
+        if (!approve) return [answer];
+        return [...this.markBuild(me, r.itemId, r.on, { reason: r.on ? undefined : (note || r.reason) }, nid), answer];
+      }, () => this.ownPin(me, p.myPin));   // B125
+      return approve && on ? this.sameDrug(itemId) : undefined;
     });
   }
 
@@ -840,7 +925,7 @@ export class RegisterStore {
     return this.one(async () => {
       let me!: StoredRecord;
       await this.checked(nid => {   // B248: worked out again after the PIN check
-        me = this.head(actor);
+        me = this.doctor(actor);   // Q80: any doctor decides a waiting import row
         const w = this.door.get("importwait", waitId); if (!w || w.state !== "Active") throw new Refused(w ? this.decidedWhere(waitId) : "That row has already been decided.");
         const place = this.door.get("location", String(w.locationId)); if (!place || place.state !== "Active") throw new Refused("Its place isn't in use any more. Restore it first.");
         if (answer !== true && answer !== false && answer !== "controlled" && answer !== "strength" && answer !== "different") throw new Refused("Say: a controlled drug, or not a controlled drug.");

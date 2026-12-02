@@ -12,7 +12,7 @@ export function archiveWords(p, people) {
     const after = headDoctors(people.map(x => x.id === p.id ? { ...x, state: "Archived", headDoctor: false, cdRight: false } : x));
     return { text, head: after.length
       ? `${name} is the Head Doctor. After this, ${String(after[0].name)} is Head Doctor.`
-      : `${name} is the Head Doctor. After this, nobody is Head Doctor: nobody can mark a drug as controlled until Management names one in Settings › People and access.` };
+      : `${name} is the Head Doctor. After this, nobody is Head Doctor until Management names one in Settings › People and access (doctors still mark drugs controlled).` };
   }
   if (mayApprove(p)) return { text, head: `${name} also leaves the doctors' list (approving controlled drugs); restoring them doesn't give that back.` };
   return { text, head: null };

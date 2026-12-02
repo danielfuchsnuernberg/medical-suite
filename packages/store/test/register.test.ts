@@ -261,14 +261,14 @@ describe("doctors, medical codes and Head Doctors (F12.12–F12.15)", () => {
     // two named at once (two computers offline): only the one named last counts (B124: with a level; people without one never count as doctors)
     expect(headDoctors([{ id: "a", state: "Active", profession: "Doctor", medicalCode: "x", cdRight: true, level: "Work", headDoctor: true, changedAt: 5 }, { id: "b", state: "Active", profession: "Doctor", medicalCode: "y", cdRight: true, level: "Work", headDoctor: true, changedAt: 9 }]).map(p => p.id)).toEqual(["b"]);
   });
-  it("F12.15 only a Head Doctor ticks Controlled drug; ticking needs a witness and opens the register at what the shelves hold; unticking needs a reason; history stays", async () => {
+  // Q80 (1 Dec 2026): changed from "only a Head Doctor, with a witness" to "a doctor, alone (no witness)"; a nurse asks a doctor
+  it("F12.15 (Q80) only a doctor ticks Controlled drug, alone (no witness); it opens the register at what the shelves hold; unticking needs a reason; history stays", async () => {
     const { door, reg, inv } = await open();
-    await expect(reg.setControlled(anna(door), "demo-i2", true, { witness: "demo-p4", myPin: DEMO_PIN })).rejects.toThrow("Only a Head Doctor marks a drug as controlled.");
-    await expect(reg.setControlled(cara(door), "demo-i2", true, { witness: "demo-p4", myPin: DEMO_PIN })).rejects.toThrow("Only a Head Doctor");
-    await expect(reg.setControlled(ben(door), "demo-i2", true, { myPin: DEMO_PIN })).rejects.toThrow("A witness has to sign");
-    await reg.setControlled(ben(door), "demo-i2", true, { witness: "demo-p4", myPin: DEMO_PIN });              // Saline: 4 + 24 on the shelves
+    await expect(reg.setControlled(anna(door), "demo-i2", true, { myPin: DEMO_PIN })).rejects.toThrow("Only a doctor marks a drug controlled or not controlled. Ask a doctor");
+    await expect(reg.setControlled(cara(door), "demo-i2", true, { myPin: DEMO_PIN })).rejects.toThrow("Only a doctor");
+    await reg.setControlled(ben(door), "demo-i2", true, { myPin: DEMO_PIN });              // Saline: 4 + 24 on the shelves
     expect(door.get("item", "demo-i2")!.controlled).toBe(true);
-    expect(reg.ledger("demo-i2").map(r => [r.line.kind, r.line.qty, r.line.witness])).toEqual([["opening", 28, "demo-p4"]]);
+    expect(reg.ledger("demo-i2").map(r => [r.line.kind, r.line.qty, r.line.witness ?? null])).toEqual([["opening", 28, null]]);
     expect(reg.balance("demo-i2")).toBe(28);
     await expect(inv.adjust(anna(door), "demo-s2", "dispense", 1)).rejects.toThrow("controlled-drug register");
     await expect(reg.setControlled(ben(door), "demo-i2", false, { reason: " ", myPin: DEMO_PIN })).rejects.toThrow("Say why");
@@ -276,12 +276,12 @@ describe("doctors, medical codes and Head Doctors (F12.12–F12.15)", () => {
     expect(door.get("item", "demo-i2")).toMatchObject({ controlled: false, controlledNote: "Ticked by mistake" });
     expect(reg.formerDrugs().map(i => i.id)).toEqual(["demo-i2"]);                           // its register stays, read-only
     await inv.adjust(anna(door), "demo-s2", "dispense", 1);                                   // ordinary stock again
-    await reg.setControlled(ben(door), "demo-i2", true, { witness: "demo-p4", myPin: DEMO_PIN });              // again: the register is set to the shelves
+    await reg.setControlled(ben(door), "demo-i2", true, { myPin: DEMO_PIN });              // again: the register is set to the shelves
     expect(reg.ledger("demo-i2").at(-1)!.line).toMatchObject({ kind: "correction", qty: -1 });
     expect(reg.balance("demo-i2")).toBe(27);
-    // no Head Doctor: nobody ticks
+    // no doctor (the only one archived): nobody ticks
     await door.apply({ recordType: "person", recordId: "demo-p2", op: "archive", data: {}, by: "demo-p3" });
-    await expect(reg.setControlled(ben(door), "demo-i1", true, { witness: "demo-p4", myPin: DEMO_PIN })).rejects.toThrow();
+    await expect(reg.setControlled(ben(door), "demo-i1", true, { myPin: DEMO_PIN })).rejects.toThrow();
     expect(reg.heads()).toEqual([]);
   });
 });

@@ -184,7 +184,7 @@ export function sameDrugDone(answer: SameDrugAnswer, itemName: string, drugName:
   return `${itemName}: a different drug, ordinary stock.`;
 }
 export function sameDrugNote(answer: "controlled" | "strength", drugName: string): string {
-  return answer === "strength" ? `Another strength of ${drugName}: its own register (Head Doctor)` : `The same drug as ${drugName}, kept in its own register (Head Doctor)`;
+  return answer === "strength" ? `Another strength of ${drugName}: its own register (a doctor's answer)` : `The same drug as ${drugName}, kept in its own register (a doctor's answer)`;
 }
 
 /** B354 (30 Nov 2026): the id of a controlled drug made from a waiting import row: worked out from its same-drug key, so two

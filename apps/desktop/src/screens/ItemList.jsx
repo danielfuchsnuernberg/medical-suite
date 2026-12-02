@@ -13,6 +13,9 @@ const STATUS_BADGE = { below: "b-danger", out: "b-danger", expired: "b-danger", 
 
 export default function ItemList({ inv, door, me, today, dateStyle, openItem, store, toast, tick, filter, setFilter }) {
   const [adding, setAdding] = useState(false);
+  const [picked, setPicked] = useState(() => new Set());   // B415 (Q82 = A): items ticked for "Put in category"
+  const [toCat, setToCat] = useState("");
+  const [bulkWhy, setBulkWhy] = useState("");
   void tick;
   const work = mayChangeStock(me);   // A9 (B78)
   const f = filter || {};
@@ -29,6 +32,23 @@ export default function ItemList({ inv, door, me, today, dateStyle, openItem, st
   cats.sort((a, b) => String(a.name).localeCompare(String(b.name)));
   const active = rows.filter(r => !r.archived).length;
   const outOf = f.archived ? rows.length : active;                          // B112: “11 of 9” never again
+
+  // B415: only items still shown count as ticked (a filter or an archive hides the others)
+  const tickedIds = shown.filter(r => picked.has(r.id) && !r.archived).map(r => r.id);
+  const pickable = shown.filter(r => !r.archived);
+  const allTicked = pickable.length > 0 && pickable.every(r => picked.has(r.id));
+  const toggle = (id) => setPicked(p => { const n = new Set(p); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const putInCategory = async () => {
+    setBulkWhy("");
+    try {
+      const cat = toCat === "none" ? null : toCat;
+      const r = await store.setCategory(me, tickedIds, cat);
+      const where = cat ? `“${catName(cat)}”` : "no category";
+      const cdWords = r.controlled ? ` ${r.controlled} controlled ${r.controlled === 1 ? "drug was" : "drugs were"} left out: a doctor changes ${r.controlled === 1 ? "it" : "them"} on the item's page.` : "";
+      toast(`${r.changed} ${r.changed === 1 ? "item" : "items"} put in ${where}.${cdWords}`, "success");
+      setPicked(new Set()); setToCat("");
+    } catch (e) { setBulkWhy(String(e.message || e)); }
+  };
 
   const exportCsv = () => {
     const a = document.createElement("a");
@@ -58,13 +78,25 @@ export default function ItemList({ inv, door, me, today, dateStyle, openItem, st
             {work ? <button type="button" className="btn small primary" onClick={() => setAdding(true)}><Icon name="plus" width={14} stroke={2.2} />Add item</button> : null}
           </div>
         </div>
+        {work && tickedIds.length ? (
+          <div className="bulkbar" data-testid="bulk-category">
+            <b>{tickedIds.length} ticked</b>
+            <select aria-label="Put ticked items in category" value={toCat} onChange={e => setToCat(e.target.value)}>
+              <option value="">Pick a category…</option>
+              {inv.categories.map(c => <option key={c.id} value={c.id}>{String(c.name)}</option>)}
+              <option value="none">No category</option>
+            </select>
+            <button type="button" className="btn small primary" disabled={!toCat} onClick={putInCategory}>Put {tickedIds.length} in category</button>
+            <button type="button" className="btn small" onClick={() => { setPicked(new Set()); setBulkWhy(""); }}>Untick all</button>
+            {bulkWhy ? <span className="form-err" role="alert">{bulkWhy}</span> : null}
+          </div>) : null}
         {shown.length === 0 ? <p className="empty">{rows.length ? "No items match." : "No items yet."}</p> : (
           <table className="table stock" data-testid="items">
-            <thead><tr><th>No.</th><th>Item</th><th className="hide-sm">Category</th><th>Total</th><th className="hide-sm">Places</th><th>Next expiry</th><th>Stock</th></tr></thead>
+            <thead><tr><th>{work ? <input type="checkbox" className="tickbox" aria-label="Tick all shown items" checked={allTicked} onChange={() => setPicked(allTicked ? new Set() : new Set(pickable.map(r => r.id)))} /> : null}No.</th><th>Item</th><th className="hide-sm">Category</th><th>Total</th><th className="hide-sm">Places</th><th>Next expiry</th><th>Stock</th></tr></thead>
             <tbody>
               {shown.map(r => (
                 <tr key={r.id} data-item={r.id} className={`click${r.archived ? " archived" : ""}`} onClick={() => openItem(r.id)}>
-                  <td className="muted">{nos.get(r.id) || r.itemNo || "—"}</td>
+                  <td className="muted">{work && !r.archived ? <input type="checkbox" className="tickbox" aria-label={`Tick ${r.name}`} checked={picked.has(r.id)} onClick={e => e.stopPropagation()} onChange={() => toggle(r.id)} /> : null}{nos.get(r.id) || r.itemNo || "—"}</td>
                   <td><button type="button" className="rowlink" onClick={(e) => { e.stopPropagation(); openItem(r.id); }}>{r.name}</button>
                     {r.controlled ? <span className="badge b-danger nodot arch" title="Controlled drug">CD</span> : null}
                     {r.archived ? <span className="badge b-muted nodot arch">Archived</span> : null}</td>

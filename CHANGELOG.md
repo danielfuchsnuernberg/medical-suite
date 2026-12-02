@@ -1,5 +1,20 @@
 # CHANGELOG — REACH Medical Suite
 
+## 2026-12-03 — 0.3.2: edit items, categories, controlled-drug names (Q82 = A, Q83 = A; B415–B419)
+- **Q82 = A (B415, B416):** an **Edit item** button on every item's page (name, category, unit). A name another item has, the same name as a controlled drug, mixed alphabets or an empty name are refused and say why. In the Item list a tick box beside each number; tick several, pick a category, **Put N in category** (one save; controlled drugs are left out and counted). Every change shows in Activity.
+- **Q83 = A (B417):** any doctor (on the doctors' list) changes a controlled drug's name, unit or category, with her PIN; nurses see no Edit on a controlled drug. Archiving, restoring and the other changes to a controlled drug stay with the Head Doctor. The register shows "Earlier name: …" on screen and when printed.
+- **B418 (found while building):** an item that waits for a doctor (a name close to a controlled drug) can't be renamed out of the wait; no Edit on its page until a doctor decides (category still changes in the Item list).
+- **B419 (test only):** B237's one-time-password check no longer depends on the date (one-time passwords work for 72 hours).
+- **Tests:** 968 unit + 305 program pass; 23 on the installed 0.3.2. New: answers-q82-q83 (6 unit, 2 program). Changed: hostile5-rules (the refusal for Management renaming a controlled drug now reads "only a doctor changes a controlled drug"), hostile5-program B237 (B419).
+- **Installer:** 0.3.2. Update both Macs the same day (a 0.3.1 Mac refuses a renamed controlled drug from a doctor who isn't the Head Doctor).
+
+## 2026-12-01 — 0.3.1: Danny's first-install findings (Q80, B413, B414)
+- **Q80 (Danny's words):** any doctor on the doctors' list makes a drug controlled or not controlled alone, with her PIN and no witness. A nurse asks ("Ask a doctor to make it controlled"); any doctor approves or declines in Controlled drugs › Asked by a nurse. Import confirmations and same-name answers: any doctor (import confirmations keep the witness, as every register booking). Head handover, naming doctors and the other Head-only rights are unchanged. Both Macs check the same rule; a mark by a non-doctor from the folder is still refused.
+- **Q81:** not needed for this box any more (no witness); one-time passwords stay the way for a witness on a new Mac.
+- **B413** table lines in People and access; **B414** the Details box on a profile (app.css).
+- **Tests:** 962 unit + 303 program pass; 23 on the installed 0.3.1. Existing tests that assumed Head-only marking were changed to the new rule (list in the build report).
+- **Installer:** 0.3.1. Update both Macs the same day (the new request notes are unknown to 0.3.0).
+
 ## 2026-12-01 — Q77–Q79 answered (all A); Q78 and Q79 built
 - **Q77 = A:** a bag with two lots that each have a required amount carries the larger one (already built in B386).
 - **Q78 = A:** Restock has optional "Lot (if it's a new lot)" and "Expiry". A different lot or expiry goes onto that lot's line in the same place or a new line there, in one save; Activity shows it. Controlled drugs still use Receive.

@@ -211,9 +211,9 @@ test("F13.6 loading (Q26 = A, A, A): only without must-fix rows; newest month; s
   await expect(d.getByLabel("Place for Snake Bite Kit (DEMO)")).toHaveValue("new");                       // no such bag: a new one
   await expect(d.locator('[data-sheet="Sheet1"] tr[data-row="2"] [data-testid="lp-qty"]')).toHaveText("28 pack (SOH FEB)");
   await expect(d.locator('[data-sheet="Sheet1"] tr[data-row="3"] [data-testid="lp-qty"]')).toHaveText("5 pack (SOH MAR)");
-  await expect(d.locator('[data-sheet="Sheet1"] tr[data-row="4"]')).toContainText("controlled drug: waits for the Head Doctor");
+  await expect(d.locator('[data-sheet="Sheet1"] tr[data-row="4"]')).toContainText("controlled drug: waits for a doctor");
   await d.getByLabel("Controlled drug: Ketamine (DEMO) (Sheet1)").check();
-  await expect(d.getByTestId("load-summary")).toContainText("3 lines load now · 2 wait for the Head Doctor · 3 new items · new bag: Snake Bite Kit (DEMO)");
+  await expect(d.getByTestId("load-summary")).toContainText("3 lines load now · 2 wait for a doctor · 3 new items · new bag: Snake Bite Kit (DEMO)");
   await d.getByRole("button", { name: "Load 3 lines" }).click();
   await expect(d).toHaveCount(0);
   expect(await page.evaluate(() => window.__mdTest.door.get("line", "demo-s6").qty)).toBe(28);
@@ -224,7 +224,7 @@ test("F13.6 loading (Q26 = A, A, A): only without must-fix rows; newest month; s
   expect(await page.evaluate(() => window.__mdTest.door.get("line", "demo-s7").qty)).toBe(5);              // Morphine untouched
   // Cara (not a doctor) sees what waits but can't decide
   await page.click('.side [data-view="cd"]');
-  await expect(page.getByTestId("import-waits")).toContainText("Only the Head Doctor decides these.");
+  await expect(page.getByTestId("import-waits")).toContainText("Only a doctor decides these.");
   await expect(page.getByTestId("import-waits").getByRole("button")).toHaveCount(0);
   // the Head Doctor decides
   await page.getByRole("button", { name: "Sign out" }).click();
@@ -254,5 +254,5 @@ test("F13.6 loading (Q26 = A, A, A): only without must-fix rows; newest month; s
   const k = await page.evaluate(() => { const t = window.__mdTest; const i = t.door.records("item").find(x => x.name === "Ketamine (DEMO)"); return [i.controlled, t.register.balance(i.id), t.register.onShelves(i.id)]; });
   expect(k).toEqual([true, 3, 3]);
   await page.click('.side [data-view="log"]');
-  await expect(page.getByTestId("log")).toContainText("imported the stock list Stock Take (DEMO).xlsx: 3 lines loaded, 2 waiting for the Head Doctor");
+  await expect(page.getByTestId("log")).toContainText("imported the stock list Stock Take (DEMO).xlsx: 3 lines loaded, 2 waiting for a doctor");
 });

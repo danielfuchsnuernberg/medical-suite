@@ -148,7 +148,7 @@ describe("B355 a row only close to a controlled drug: the same drug, another str
     expect(await err(A.reg.confirmImport(A.P(A.drL), w.id, "strength", A.anna, PIN_L))).toBe("");
     const it = A.d.records("item").find(i => i.name === "Morphine sulfate (example)")!;
     expect(it.controlled).toBe(true);
-    expect(it.controlledNote).toBe("Another strength of Morphine (example): its own register (Head Doctor)");
+    expect(it.controlledNote).toBe("Another strength of Morphine (example): its own register (a doctor's answer)");   // Q80: was "(Head Doctor)"
     expect(balance(A.d, it.id)).toBe(4);
   }, T);
   it("a different drug: ordinary stock, not asked again", async () => {

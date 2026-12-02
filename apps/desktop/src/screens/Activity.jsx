@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { todayIn, formatCalendarDate, formatTimeIn, isCalendarDate, visibleFields, mayseePinAlerts, PRIVATE_PERSON_FIELDS } from "@md/core";
 import Icon from "../components/Icon.jsx";
+import { markWords } from "../state/words.js";
 
 // F4 — Activity: one log for all REACH apps, newest first, old → new, read-only.
 // The entries come from door.log() (worked out from the change messages). This screen only puts them into words.
@@ -165,7 +166,8 @@ export function words(door, log, dateStyle = "long") {
         const n = Number(e.data.lines);
         return <>{how} the controlled-drug register{drugs ? ` of ${drugs}` : ""}, {day(e.data.from) ?? "from the first line"} to {day(e.data.to) ?? "the last"}{Number.isFinite(n) ? ` (${n} ${n === 1 ? "line" : "lines"})` : ""}</>;
       }
-      if (e.data.what === "imported a stock list") return <>imported the stock list {String(e.data.file)}: {Number(e.data.lines)} {Number(e.data.lines) === 1 ? "line" : "lines"} loaded, {Number(e.data.waiting)} waiting for the Head Doctor</>;
+      { const mw = markWords(door, e.data); if (mw) return <span data-testid="mark-note">{mw}</span>; }   // Q80: who asked, who approved
+      if (e.data.what === "imported a stock list") return <>imported the stock list {String(e.data.file)}: {Number(e.data.lines)} {Number(e.data.lines) === 1 ? "line" : "lines"} loaded, {Number(e.data.waiting)} waiting for a doctor</>;
       return <>{String(e.data.what)}{about ? ` (${about})` : ""}</>;
     }
     // F11.1: a stock take never changes; a message that tried to is kept in the log, and says it was ignored
@@ -173,7 +175,7 @@ export function words(door, log, dateStyle = "long") {
     // F12: the register. Lines and decisions never change; an attempt is kept and says it was ignored.
     if ((e.recordType === "cdline" || e.recordType === "cddecision") && e.op !== "create") return <>tried to change the controlled-drug register: ignored, register lines never change</>;
     if (e.recordType === "importwait") {
-      if (e.op === "create") return <>{String(e.data.item)} from {String(e.data.file)} waits for the Head Doctor ({Number(e.data.qty)})</>;
+      if (e.op === "create") return <>{String(e.data.item)} from {String(e.data.file)} waits for a doctor ({Number(e.data.qty)})</>;
       return <>decided {String(door.get("importwait", e.recordId)?.item ?? "an import row")}: {e.data.decided === "controlled" ? "a controlled drug, into the register" : "not a controlled drug, loaded as ordinary stock"}</>;
     }
     // F15: training records read as sentences about the course and the person

@@ -109,11 +109,11 @@ describe("B312 one item waiting for the Head Doctor doesn't block a whole count"
     expect(r.saved).toBe(1);
     expect(r.changed).toBe(1);
     expect(r.skipped.map(s => s.lineId)).toEqual([nl]);
-    expect(r.skipped[0].why).toMatch(/Head Doctor decides/);
+    expect(r.skipped[0].why).toMatch(/a doctor decides/);
     expect(A.d.get("line", A.gauze)!.qty).toBe(36);
     expect(A.d.get("line", nl)!.qty).toBe(2);
     // only the waiting line typed: nothing to save, refused with the reason (as before)
-    await expect(A.inv.saveCounts(A.P(A.anna), { [nl]: "5" })).rejects.toThrow(/Head Doctor decides/);
+    await expect(A.inv.saveCounts(A.P(A.anna), { [nl]: "5" })).rejects.toThrow(/a doctor decides/);
   }, T);
 });
 

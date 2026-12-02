@@ -10,25 +10,27 @@ const offline = async (...ds: Door[]) => { for (const d of ds) await d.setTransp
 const meet = async (f: ReturnType<typeof folder>, A: Door, B: Door) => { await A.setTransport(f.transport("mac-aaaaaaaaaa")); await B.setTransport(f.transport("mac-bbbbbbbbbb")); await A.sync(); await B.sync(); await A.sync(); };
 
 describe("B117 every save is checked as one: all its parts kept or all refused", () => {
-  it("a Head Doctor replaced meanwhile ticks Controlled offline: the tick and its opening line are refused together, on both Macs", async () => {
+  // Q80 (1 Dec 2026): any doctor marks a drug controlled now, so a Head Doctor replaced meanwhile no longer loses that right; the
+  // save-as-one rule is shown with a doctor whose doctors' right was removed meanwhile instead (the same B117 check)
+  it("a doctor whose right was removed meanwhile ticks Controlled offline: the tick and its opening line are refused together, on both Macs", async () => {
     const { A, B, f, PB, regB } = await twoMacs();
-    await regB.setPin(PB(A.drL), PIN_L, PIN_L);
+    await regB.setPin(PB(A.drM), PIN_M, PIN_M);
     await B.sync(); await offline(A.d, B);
-    await A.reg.setHead(A.P(A.danny), A.drM, true, undefined, PIN_L);
-    await regB.setControlled(PB(A.drL), A.saline, true, { witness: A.anna, myPin: PIN_L });
+    await A.reg.revoke(A.P(A.drL), A.drM, PIN_L);
+    await regB.setControlled(PB(A.drM), A.saline, true, { myPin: PIN_M });
     await meet(f, A.d, B);
     expect(tables(A.d)).toBe(tables(B));
     expect(B.get("item", A.saline)!.controlled).not.toBe(true);
     expect(B.records("cdline").filter(l => l.itemId === A.saline)).toEqual([]);   // before: an opening line for a drug that wasn't controlled
     expect(B.refused().filter(r => r.recordType === "cdline").length).toBe(1);
   });
-  it("an import confirmed by a Head Doctor replaced meanwhile: nothing of it is kept; the new Head confirms once (shelves 7, not 14)", async () => {
+  // Q80: any doctor decides a waiting import row now; shown with a doctor whose right was removed meanwhile (was: a Head Doctor replaced)
+  it("an import confirmed by a doctor whose right was removed meanwhile: nothing of it is kept; a doctor confirms once (shelves 7, not 14)", async () => {
     const { A, B, f, PB, regB } = await twoMacs({ wait: true });
-    await A.reg.setHead(A.P(A.danny), A.drM, true, undefined, PIN_L); await A.d.sync(); await B.sync();
     await regB.setPin(PB(A.drM), PIN_M, PIN_M);
     const w = regB.waitingImports(); expect(w.length).toBe(1);
     await offline(A.d, B);
-    await A.reg.setHead(A.P(A.danny), A.drL, true, undefined, PIN_M);
+    await A.reg.revoke(A.P(A.drL), A.drM, PIN_L);
     await regB.confirmImport(PB(A.drM), w[0].id, true, A.anna, PIN_M);
     await meet(f, A.d, B);
     expect(tables(A.d)).toBe(tables(B));

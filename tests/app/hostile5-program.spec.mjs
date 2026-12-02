@@ -64,7 +64,12 @@ test("B237 data made by the real older program (143d8e6), real side and DEMO sid
     kai: (await t.accounts.signIn(ids.kai, "kai-pass-456")).ok, nia: await t.accounts.signIn(ids.nia, otp),
     pin: await t.register.pinOk(ids.kai, "2468"), pinWrong: await t.register.pinOk(ids.kai, "2469"),
  }; }, [want.ids, want.otp]);
-  expect(r).toMatchObject({ mara: { ok: true }, maraWrong: false, kai: true, nia: { ok: true, mustChange: true }, pin: true, pinWrong: false });
+  expect(r).toMatchObject({ mara: { ok: true }, maraWrong: false, kai: true, pin: true, pinWrong: false });
+  // Nia's one-time password came over too; it works for 72 hours from when it was given (B181), so once the saved fixture is older
+  // than that it must say so instead (3 Dec 2026: the fixture outlived the 72 hours; the check no longer depends on the date)
+  const niaSet = Number((meta["local:cred:" + want.ids.nia] ?? {}).setAt);
+  if (Number.isFinite(niaSet) && Date.now() - niaSet > 72 * 3600 * 1000) expect(r.nia).toMatchObject({ ok: false, why: expect.stringContaining("has run out (they work for 72 hours)") });
+  else expect(r.nia).toMatchObject({ ok: true, mustChange: true });
   await expect(page.getByTestId("data-lost")).toHaveCount(0);
   const mark = carried(d);
   expect(mark).toMatchObject({ via: "chromium", counts: { changes: want.dump.changes.length, meta: want.dump.metaKeys.length } });
@@ -288,7 +293,7 @@ test("B261 an item named like a controlled drug, waiting for the Head Doctor: it
   expect(why).toContain("controlled drug");
   await go("items");
   await page.getByText("Morphine sulfate 5 mg (demo)").first().click();
-  await expect(page.getByTestId("same-drug-wait")).toContainText("Its stock can't change here until the Head Doctor decides");
+  await expect(page.getByTestId("same-drug-wait")).toContainText("Its stock can't change here until a doctor decides");   // Q80: any doctor (was: the Head Doctor)
   for (const b of [/^Restock/, /^Dispense/, "Move", "Edit"]) await expect(page.getByTestId("item-page").getByRole("button", { name: b })).toHaveCount(0);
 });
 

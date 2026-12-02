@@ -20,7 +20,7 @@ describe("B343 'the same drug' makes a controlled drug with its own register, an
     expect(await err(A.reg.decideSameDrug(A.P(A.drL), near, A.morphine, "controlled", PIN_L, A.anna))).toBe("");
     const it = A.d.get("item", near)!;
     expect(it.controlled).toBe(true);
-    expect(it.controlledNote).toBe("The same drug as Morphine (example), kept in its own register (Head Doctor)");
+    expect(it.controlledNote).toBe("The same drug as Morphine (example), kept in its own register (a doctor's answer)");   // Q80: was "(Head Doctor)"
     expect(regBal(A, A.morphine)).toEqual(before);                        // Morphine's balance doesn't include it
     expect(regBal(A, near)).toBe(2);                                      // its own register, opened at its shelf amount
     expect(sameDrugDone("controlled", "Morphine sulfate (example)", "Morphine (example)")).toBe("Morphine sulfate (example): a controlled drug now, with its own register (the same drug as Morphine (example); Morphine (example)'s balance doesn't include it).");
@@ -30,19 +30,18 @@ describe("B343 'the same drug' makes a controlled drug with its own register, an
 });
 
 describe("B344 a third answer: another strength of a controlled drug", () => {
-  it("'strength' makes it a controlled drug with its own register (Head Doctor, witness and PIN); never ordinary stock", async () => {
+  it("'strength' makes it a controlled drug with its own register (Q80: a doctor and her PIN, no witness); never ordinary stock", async () => {
     const A = await trialMac();
     const other = await A.inv.addItem(A.P(A.anna), { name: "Morphine 10mg/ml (example)", locationId: A.store, qty: 3 });
     expect(A.reg.sameDrug(A.morphine).find(x => x.item.id === other)?.how).toBe("near");
-    // only the Head Doctor; a witness and her PIN
-    expect(await err(A.reg.decideSameDrug(A.P(A.drM), other, A.morphine, "strength", PIN_M, A.anna))).not.toBe("");
-    expect(await err(A.reg.decideSameDrug(A.P(A.drL), other, A.morphine, "strength", PIN_L))).not.toBe("");
-    expect(await err(A.reg.decideSameDrug(A.P(A.drL), other, A.morphine, "strength", "", A.anna))).not.toBe("");
+    // Q80 (1 Dec 2026): a doctor (any, was: only the Head Doctor) and her PIN; no witness (was: a witness too)
+    expect(await err(A.reg.decideSameDrug(A.P(A.anna), other, A.morphine, "strength", ""))).not.toBe("");
+    expect(await err(A.reg.decideSameDrug(A.P(A.drM), other, A.morphine, "strength", ""))).not.toBe("");
     expect(A.d.get("item", other)!.controlled).toBe(false);
-    expect(await err(A.reg.decideSameDrug(A.P(A.drL), other, A.morphine, "strength", PIN_L, A.anna))).toBe("");
+    expect(await err(A.reg.decideSameDrug(A.P(A.drM), other, A.morphine, "strength", PIN_M))).toBe("");
     const it = A.d.get("item", other)!;
     expect(it.controlled).toBe(true);
-    expect(it.controlledNote).toBe("Another strength of Morphine (example): its own register (Head Doctor)");
+    expect(it.controlledNote).toBe("Another strength of Morphine (example): its own register (a doctor's answer)");   // Q80: was "(Head Doctor)"
     expect(regBal(A, other)).toBe(3);
     expect(A.reg.sameDrugOpen().some(x => x.item.id === other)).toBe(false);
     expect(sameDrugDone("strength", "Morphine 10mg/ml (example)", "Morphine (example)")).toBe("Morphine 10mg/ml (example): a controlled drug now, another strength of Morphine (example), with its own register.");
@@ -75,7 +74,7 @@ describe("B344 a third answer: another strength of a controlled drug", () => {
     const left = await A.reg.setControlled(A.P(A.drL), ket, true, { witness: A.anna, myPin: PIN_L, sameDrug: { [ket2]: "strength" } });
     expect(left).toEqual([]);
     expect(A.d.get("item", ket2)!.controlled).toBe(true);
-    expect(A.d.get("item", ket2)!.controlledNote).toBe("Another strength of Ketamine 50mg/ml (example): its own register (Head Doctor)");
+    expect(A.d.get("item", ket2)!.controlledNote).toBe("Another strength of Ketamine 50mg/ml (example): its own register (a doctor's answer)");   // Q80: was "(Head Doctor)"
     expect([regBal(A, ket), regBal(A, ket2)]).toEqual([4, 1]);
   }, T);
 });

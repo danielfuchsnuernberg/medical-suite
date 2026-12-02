@@ -38,13 +38,13 @@ test("B358 a bag row of a drug ticked in the Store list (still waiting) shows 鈥
   await page.click('.side [data-view="settings"]');
   let d = await checkList(page, "Stock Take B358 (DEMO).xlsx", { "Stock Take (DEMO)": [H, ["Ketamine 50mg/ml B358", "vial", "K-1", "05/2028", 4], ["Gauze B358 (DEMO)", "pk", "G", "05/2028", 9]] });
   await d.getByLabel("Controlled drug: Ketamine 50mg/ml B358 (Stock Take (DEMO))").check();
-  await expect(d.getByTestId("load-summary")).toContainText("1 line loads now 路 1 waits for the Head Doctor");
+  await expect(d.getByTestId("load-summary")).toContainText("1 line loads now 路 1 waits for a doctor");
   await d.getByTestId("load-go").click(); await expect(d).toHaveCount(0);
   d = await checkList(page, "Bags B358 (DEMO).xlsx", { "Kit 7 (DEMO)": [H, ["Ketamine 50 mg/ml B358", "vial", "K-7", "05/2028", 1], ["Gauze B358 (DEMO)", "pk", "G", "05/2028", 2]] });
   const ket = d.locator('[data-sheet="Kit 7 (DEMO)"] tr[data-row="2"]');
-  await expect(ket).toContainText("controlled drug: waits for the Head Doctor");
+  await expect(ket).toContainText("controlled drug: waits for a doctor");
   await expect(ket.getByRole("checkbox")).toHaveCount(0);                        // not a box to forget: marked by itself
-  await expect(d.getByTestId("load-summary")).toContainText("1 line loads now 路 1 waits for the Head Doctor");
+  await expect(d.getByTestId("load-summary")).toContainText("1 line loads now 路 1 waits for a doctor");
   await d.getByTestId("load-go").click(); await expect(d).toHaveCount(0);
   const out = await page.evaluate(() => { const door = window.__mdTest.door;
     return { waits: door.records("importwait").filter(w => w.state === "Active").map(w => w.item).sort(),

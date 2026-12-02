@@ -62,7 +62,9 @@ export function registerRows(ctx, drugIds, from, to) {
       });
     }
     rows.sort((a, b) => a.at - b.at);
-    out.push({ drug: { id, name: String(drug.name), unit: String(drug.unit ?? "") }, rows, balanceNow: reg.balance(id) });
+    // B417 (Q83): the names the drug had before a doctor renamed it, so the printed register still reads with its older lines
+    const earlier = typeof reg.earlierNames === "function" ? reg.earlierNames(id).map(e => `${e.name} (until ${when(e.at)}${e.by ? `, renamed by ${e.by}` : ""})`) : [];
+    out.push({ drug: { id, name: String(drug.name), unit: String(drug.unit ?? ""), earlier }, rows, balanceNow: reg.balance(id) });
   }
   return out;
 }
@@ -74,7 +76,7 @@ export function registerHtml(groups, meta) {
   const head = PRINT_COLUMNS.map(c => `<th>${esc(c)}</th>`).join("");
   const keys = ["when", "what", "amount", "balance", "place", "lot", "expiry", "who", "witness", "doctor", "notes", "marked"];
   const body = groups.map(g => `<section><h2>${esc(g.drug.name)}${g.drug.unit ? ` <small>(${esc(g.drug.unit)})</small>` : ""}</h2>
-<p class="sub">${esc(meta.period)} · ${g.rows.length} ${g.rows.length === 1 ? "line" : "lines"} · balance now ${esc(g.balanceNow)}</p>
+${g.drug.earlier && g.drug.earlier.length ? `<p class="sub">Earlier name: ${g.drug.earlier.map(esc).join("; ")}</p>` : ""}<p class="sub">${esc(meta.period)} · ${g.rows.length} ${g.rows.length === 1 ? "line" : "lines"} · balance now ${esc(g.balanceNow)}</p>
 ${g.rows.length ? `<table><thead><tr>${head}</tr></thead><tbody>${g.rows.map(r => `<tr class="${r.refused ? "refused" : r.marked ? "marked" : ""}">${keys.map(k => `<td class="c-${k}">${k === "what" && r.refused ? `<s>${esc(r[k])}</s>` : esc(r[k])}</td>`).join("")}</tr>`).join("")}</tbody></table>` : `<p class="none">No register lines in this period.</p>`}</section>`).join("\n");
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'"><title>Controlled-drug register</title>
 <style>body{font:9pt -apple-system,system-ui,"Segoe UI",sans-serif;color:#000;margin:0}h1{font-size:14pt;margin:0 0 2pt}h2{font-size:11pt;margin:14pt 0 2pt}small{font-weight:normal}.sub,.top{color:#333;margin:0 0 6pt}table{border-collapse:collapse;width:100%}th,td{border:0.5pt solid #888;padding:2pt 3pt;text-align:left;vertical-align:top}th{background:#eee}thead{display:table-header-group}tr{page-break-inside:avoid}.c-amount,.c-balance{text-align:right;white-space:nowrap}.c-when{white-space:nowrap}tr.refused td{color:#555}tr.marked td.c-marked,tr.refused td.c-marked{font-weight:bold}.none{color:#555;font-style:italic}</style></head>

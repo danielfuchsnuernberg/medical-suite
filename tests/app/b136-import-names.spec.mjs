@@ -31,7 +31,7 @@ test("B136 Load stays off while two sheets go to one place; B133 a near controll
   await expect(d.getByTestId("same-place")).toContainText("Kit 9 (DEMO) and Kit 9 (DEMO). go to the same place");
   await expect(d.getByTestId("load-go")).toBeDisabled();
   const mor = d.locator('[data-sheet="Stock Take (DEMO)"] tr[data-row="2"]');
-  await expect(mor).toContainText("controlled drug: waits for the Head Doctor");
+  await expect(mor).toContainText("controlled drug: waits for a doctor");
   await expect(mor.getByTestId("lp-near")).toContainText("close to the controlled drug “Morphine 10 mg/ml (demo)”");
   await expect(mor).toContainText("new item");                                        // it joins nothing
   await d.getByLabel("Place for Kit 9 (DEMO).").selectOption("skip");

@@ -94,22 +94,20 @@ test("F12.14 Management names the one Head Doctor; a lone doctor is it automatic
   expect(why).toBe("Only Management names Head Doctors.");
 });
 
-test("F12.15 only a Head Doctor ticks Controlled drug, after a confirm box with a witness that opens the register; unticking asks why; the history stays", async () => {
+// Q80 (Danny, 1 Dec 2026): changed from "only a Head Doctor, with a witness" to "a doctor, alone (her PIN, no witness)"; a nurse asks
+test("F12.15 (Q80) a doctor ticks Controlled drug alone, after a confirm box (PIN, no witness) that opens the register; unticking asks why; the history stays", async () => {
   await launch("Anna Example");
   await openItem("Saline");
   await expect(page.getByTestId("cd-box").getByLabel("Controlled drug")).toBeDisabled();
-  await expect(page.getByTestId("cd-box")).toContainText("only a Head Doctor changes this");
+  await expect(page.getByTestId("cd-box").getByTestId("cd-ask")).toHaveText("Ask a doctor to make it controlled");   // a nurse asks
   await switchTo("Dr Ben Sample");                                                                    // the only doctor: Head Doctor
   await openItem("Saline");
   await page.getByTestId("cd-box").getByLabel("Controlled drug").click();
   const c = page.getByTestId("cd-confirm");
   await expect(c).toContainText("Make Saline 0.9% 500 ml a controlled drug?");
   await expect(c.getByTestId("cd-shelves")).toHaveText("28");                                         // Bag 1 and the Store
-  await c.getByLabel("Your PIN").fill("1234");                                                       // B125 (Q53 = A): the Head Doctor's own PIN (B311, round 7: typed first, the button waits for it)
-  await c.getByRole("button", { name: "Yes, make it controlled" }).click();
-  await expect(c.getByTestId("refusal")).toHaveText("A witness has to sign: someone who was there. Nothing was changed.");
-  await c.getByLabel("Witness").selectOption({ label: "Dina Test" });
-  await c.getByLabel("Witness's password").fill("demo");                                         // Q74 = A: the witness confirms
+  await expect(c.getByLabel("Witness")).toHaveCount(0);                                              // Q80: no witness
+  await c.getByLabel("Your PIN").fill("1234");                                                       // B125 (Q53 = A): the doctor's own PIN (B311, round 7: typed first, the button waits for it)
   await c.getByRole("button", { name: "Yes, make it controlled" }).click();
   await expect(c).toHaveCount(0);
   await expect(page.getByTestId("cd-box").getByLabel("Controlled drug")).toBeChecked();
@@ -138,5 +136,5 @@ test("F12.15 only a Head Doctor ticks Controlled drug, after a confirm box with 
   await expect(page.getByRole("button", { name: "Take out" })).toHaveCount(0);
   // a Manage-level non-doctor can't, even behind the screen
   const why = await page.evaluate(async () => { const t = window.__mdTest; try { await t.register.setControlled(t.door.get("person", "demo-p3"), "demo-i1", true, { witness: "demo-p4" }); return "ticked"; } catch (e) { return e.message; } });
-  expect(why).toBe("Only a Head Doctor marks a drug as controlled.");
+  expect(why).toBe("Only a doctor can do this. Manage level gives no right here.");   // Q80: was "Only a Head Doctor marks a drug as controlled."
 });

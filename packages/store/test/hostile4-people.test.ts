@@ -159,15 +159,16 @@ describe("B215 marking a drug controlled finds the same drug written another way
     const c = await A.inv.addItem(A.P(A.drL), { name: "Ketamine 50mg/1ml", locationId: A.bag, qty: 1 });
     return { A, a, b, c };
   }
-  it("sameDrug lists them; marking returns the open ones, listed until the Head Doctor answers each", async () => {
+  it("sameDrug lists them; marking returns the open ones, listed until a doctor answers each (Q80: any doctor, no witness)", async () => {
     const { A, a, b, c } = await three();
     expect(A.reg.sameDrug(a).map(x => [x.item.id, x.how])).toEqual([[b, "same"], [c, "near"]]);
     const open = await A.reg.setControlled(A.P(A.drL), a, true, { witness: A.anna, myPin: PIN_L });
     expect((open as any[]).map(x => x.item.id)).toEqual([b, c]);
     expect(A.reg.sameDrugOpen().map(x => [x.drug.id, x.item.id])).toEqual([[a, b], [a, c]]);
-    // answers need the Head Doctor and her PIN
-    expect((await tryIt(() => A.reg.decideSameDrug(A.P(A.drM), b, a, "controlled", "482614", A.anna))).ok).toBe(false);
-    await A.reg.decideSameDrug(A.P(A.drL), b, a, "controlled", PIN_L, A.anna);
+    // Q80 (1 Dec 2026): answers need a doctor (any doctor, not only the Head Doctor) and her PIN; no witness
+    expect((await tryIt(() => A.reg.decideSameDrug(A.P(A.anna), b, a, "controlled", ""))).ok).toBe(false);          // a nurse
+    expect((await tryIt(() => A.reg.decideSameDrug(A.P(A.drM), b, a, "controlled", "000000"))).ok).toBe(false);     // a wrong PIN
+    await A.reg.decideSameDrug(A.P(A.drM), b, a, "controlled", "482614");                                          // Dr M, not the Head Doctor
     expect(A.d.get("item", b)!.controlled).toBe(true);
     expect(A.reg.balance(b)).toBe(2);
     await A.reg.decideSameDrug(A.P(A.drL), c, a, "different", PIN_L);
@@ -184,7 +185,7 @@ describe("B215 marking a drug controlled finds the same drug written another way
     expect(A.reg.balance(a) + A.reg.balance(b)).toBe(12);
     expect(A.reg.sameDrugOpen()).toEqual([]);
   }, T);
-  it("an item with the drug's name that turns up after it was marked: the Head Doctor answers it later (decideSameDrug)", async () => {
+  it("an item with the drug's name that turns up after it was marked: a doctor answers it later (decideSameDrug)", async () => {
     const A = await trialMac();
     // B287 (round 6): made as one save, as addItem on a computer that hadn't seen the marking makes it (a later line with stock for a
     // waiting item is refused by the rules)
@@ -192,8 +193,8 @@ describe("B215 marking a drug controlled finds the same drug written another way
     await A.d.applyAll([{ recordType: "item", recordId: shadow, op: "create", data: { itemNo: "I-0901", name: "Morphine  (example)", categoryId: null, unit: "amp", controlled: false }, by: A.drL },
       { recordType: "line", op: "create", data: { itemId: shadow, locationId: A.store, qty: 3, required: null, lot: "", expiry: null }, by: A.drL }]);
     expect(A.reg.sameDrugOpen().map(x => [x.drug.id, x.item.id, x.how])).toEqual([[A.morphine, shadow, "same"]]);
-    expect((await tryIt(() => A.reg.decideSameDrug(A.P(A.drL), shadow, A.morphine, "controlled", PIN_L))).ok).toBe(false);   // a witness is needed
-    await A.reg.decideSameDrug(A.P(A.drL), shadow, A.morphine, "controlled", PIN_L, A.anna);
+    expect((await tryIt(() => A.reg.decideSameDrug(A.P(A.anna), shadow, A.morphine, "controlled", ""))).ok).toBe(false);   // Q80: a nurse can't (was: a witness is needed)
+    await A.reg.decideSameDrug(A.P(A.drL), shadow, A.morphine, "controlled", PIN_L);                                          // Q80: no witness
     expect(A.d.get("item", shadow)!.controlled).toBe(true);
     expect(A.reg.balance(shadow)).toBe(3);
     expect(A.reg.sameDrugOpen()).toEqual([]);

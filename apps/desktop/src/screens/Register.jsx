@@ -30,16 +30,18 @@ export default function Register({ door, me, reg, tick, timeZone, dateStyle, toa
   const done = (t) => { setDlg(null); toast(t, "success"); };
 
   const imports = reg.waitingImports();
-  // B215: ordinary items with the same name as a controlled drug are frozen until the Head Doctor decides
+  // B215: ordinary items with the same name as a controlled drug are frozen until a doctor decides (Q80: any doctor)
   const items = door.records("item");
   const twins = typeof reg.sameDrugOpen === "function" ? reg.sameDrugOpen() : items.filter(i => i.state === "Active" && i.controlled !== true).map(i => ({ item: i, drug: sameDrugOf(i, items), how: "same" })).filter(x => x.drug);
-  const importPanel = imports.length || twins.length ? <>{imports.length ? <ImportWaits door={door} me={me} reg={reg} waits={imports} name={name} when={when} toast={toast} /> : null}{twins.length ? <SameDrugWaits door={door} me={me} reg={reg} twins={twins} toast={toast} /> : null}</> : null;
+  // Q80: a nurse's request to make a drug controlled or not waits for a doctor here
+  const asks = typeof reg.markRequests === "function" ? reg.markRequests() : [];
+  const importPanel = imports.length || twins.length || asks.length ? <>{asks.length ? <MarkRequests me={me} reg={reg} asks={asks} when={when} toast={toast} /> : null}{imports.length ? <ImportWaits door={door} me={me} reg={reg} waits={imports} name={name} when={when} toast={toast} /> : null}{twins.length ? <SameDrugWaits door={door} me={me} reg={reg} twins={twins} toast={toast} /> : null}</> : null;
   // B130: with no controlled drugs yet, the doctors' list still shows: Management names the first doctor here, she is then
-  // Head Doctor (the only one) and can mark the first drug controlled. Without it nobody could ever start (guide step 10).
+  // Head Doctor (the only one) and (Q80: like any doctor) can mark the first drug controlled. Without it nobody could ever start (guide step 10).
   if (!drugs.length) return (
     <div className="register" data-testid="register">
       {importPanel}
-      <div className="placeholder" data-testid="no-drugs"><Icon name="pill" width={42} /><h2>No controlled drugs yet</h2><p>An item marked as a controlled drug gets its register here. The Head Doctor marks it, on the item's page.</p></div>
+      <div className="placeholder" data-testid="no-drugs"><Icon name="pill" width={42} /><h2>No controlled drugs yet</h2><p>An item marked as a controlled drug gets its register here. A doctor marks it, on the item's page (a nurse asks a doctor there).</p></div>
       <Doctors door={door} me={me} reg={reg} name={name} when={when} setDlg={setDlg} toast={toast} />
       {dlg?.kind === "revoke" ? <Revoke me={me} reg={reg} person={dlg.person} close={close} done={done} /> : null}
       {dlg?.kind === "pin" ? <SetPin me={me} reg={reg} close={close} done={done} /> : null}
@@ -121,7 +123,9 @@ export default function Register({ door, me, reg, tick, timeZone, dateStyle, toa
 
       <section className="panel">
         <div className="panel-head">
-          <div><h2>Register: {String(drug.name)}</h2><p className="muted" data-testid="balance">Balance {bal} {String(drug.unit ?? "")}</p></div>
+          <div><h2>Register: {String(drug.name)}</h2><p className="muted" data-testid="balance">Balance {bal} {String(drug.unit ?? "")}</p>
+            {/* B417 (Q83 = A): a renamed drug shows the names it had, so older lines still read right */}
+            {(() => { const e = typeof reg.earlierNames === "function" ? reg.earlierNames(drug.id) : []; return e.length ? <p className="muted" data-testid="earlier-names">Earlier name: {e.map(x => x.name).join("; ")}</p> : null; })()}</div>
           {work ? (
             <div className="acts">
               <button type="button" className="btn small" onClick={() => setDlg({ kind: "in" })}><Icon name="plus" width={13} stroke={2.4} />Receive</button>
@@ -263,38 +267,70 @@ function PrintRegister({ door, me, reg, drugs, first, timeZone, dateStyle, lossI
   );
 }
 
-// ---- import rows waiting for the Head Doctor (F13.6) ----
+// ---- Q80 (1 Dec 2026): a nurse's request to make a drug controlled or not controlled ----
+// Any doctor approves (with her PIN: she marks it herself, alone, no witness) or declines. Nothing changes until then. Others see it.
+function MarkRequests({ me, reg, asks, when, toast }) {
+  const doctor = reg.isDoctor(me.id);
+  const [pin, setPin] = useState("");
+  const [why, setWhy] = useState("");
+  const answer = async (r, approve) => {
+    setWhy("");
+    if (needsMyPin(me) && !pin) return;   // B311: never sent with an empty PIN
+    try {
+      const open = await reg.answerControlled(me, r.id, approve, { myPin: pin }); setPin("");
+      const left = Array.isArray(open) ? open.length : 0;
+      toast(!approve ? `Declined: ${r.itemName} stays ${r.on ? "an ordinary item" : "a controlled drug"}. ${r.byName} sees it in the activity log.`
+        : r.on ? `${r.itemName} is now a controlled drug (asked by ${r.byName}, approved by you). Its register opened at what the Store and bags hold.${left ? ` ${left} ${left === 1 ? "item with a similar name waits" : "items with a similar name wait"} for an answer below.` : ""}`
+        : `${r.itemName} is no longer a controlled drug (asked by ${r.byName}, approved by you). Its register history stays.`, "success");
+    } catch (e) { setWhy(String(e.message || e)); }
+  };
+  return (
+    <section className="panel waitpanel" data-testid="mark-requests">
+      <div className="panel-head"><div><h2>Asked by a nurse: controlled or not ({asks.length})</h2>
+        <p className="muted">{doctor ? "Approve (you mark it yourself, with your PIN; no witness) or decline. Nothing changes until a doctor answers." : "Waiting for a doctor. Nothing changes until a doctor approves."}</p></div>
+        {doctor ? <div style={{ minWidth: 200 }}><MyPin me={me} reg={reg} value={pin} onChange={setPin} /></div> : null}</div>
+      <ul className="reqs">
+        {asks.map(r => (
+          <li key={r.id} data-mark-request={r.id}>
+            <div><b>{r.byName}</b> asks to make <b>{r.itemName}</b> {r.on ? "a controlled drug" : "no longer a controlled drug"}{r.reason ? <> · “{r.reason}”</> : null}</div>
+            <div className="muted small">{when(r.at)}{r.on ? ` · its register would open at what the Store and bags hold now: ${reg.onShelves(r.itemId)}` : ""}</div>
+            {doctor ? <div className="acts">
+              <button type="button" className="btn small primary" disabled={needsMyPin(me) && !pin} onClick={() => answer(r, true)}>{r.on ? "Approve: make it controlled" : "Approve: no longer controlled"}</button>
+              <button type="button" className="btn small" disabled={needsMyPin(me) && !pin} onClick={() => answer(r, false)}>Decline</button>
+            </div> : null}
+          </li>
+        ))}
+      </ul>
+      {why ? <div className="form-err" role="alert" data-testid="refusal">{why} Nothing was changed.</div> : null}
+    </section>
+  );
+}
+
+// ---- import rows waiting for a doctor (F13.6; Q80: any doctor, was the Head Doctor) ----
 // B215: an ordinary item named like a controlled drug (made on a computer that hadn't seen the marking, or loaded before it):
-// its stock is frozen until the Head Doctor says whether it is that drug or another strength of it (controlled too, each with its own
+// its stock is frozen until a doctor says whether it is that drug or another strength of it (controlled too, each with its own
 // register: B343/B344, hostile round 8) or a different drug
 function SameDrugWaits({ door, me, reg, twins, toast }) {
-  const head = reg.isHead(me.id);
+  const head = reg.isDoctor(me.id);   // Q80: any doctor answers, alone (no witness)
   const [pin, setPin] = useState("");
-  const [witness, setWitnessRaw] = useState("");
-  const [wpw, setWpw] = useState("");                 // Q74: the witness's own password (doctor: PIN)
-  const setWitness = (x) => { setWitnessRaw(x); setWpw(""); };
-  const people = door.records("person").filter(p => p.state === "Active" && p.id !== me.id && witnessProblem(p) === null).sort((a, b) => String(a.name).localeCompare(String(b.name)));   // B180
   const [why, setWhy] = useState("");
   const can = typeof reg.decideSameDrug === "function";
   const decide = async (x, answer) => {
     setWhy("");
     if (needsMyPin(me) && !pin) return;   // B311: never sent with an empty PIN (it would count as a wrong one)
-    if (answer !== "different" && witnessGap(witness, wpw)) { setWhy("The witness types her password (a doctor: her PIN) to confirm."); return; }
-    try { await reg.decideSameDrug(me, x.item.id, x.drug.id, answer, pin, answer !== "different" ? witness : undefined, answer !== "different" ? wpw : undefined); setPin(""); setWitness(""); toast(sameDrugDone(answer, String(x.item.name), String(x.drug.name)), "success"); }
+    try { await reg.decideSameDrug(me, x.item.id, x.drug.id, answer, pin); setPin(""); toast(sameDrugDone(answer, String(x.item.name), String(x.drug.name)), "success"); }
     catch (e) { setWhy(String(e.message || e)); }
   };
   return (
     <section className="panel waitpanel" data-testid="same-drug">
-      <div className="panel-head"><div><h2>Same name as a controlled drug: waiting for the Head Doctor ({twins.length})</h2>
-        <p className="muted">{head ? "Decide each one. Until then its stock can't change anywhere." : "Only the Head Doctor decides these. Until then their stock can't change."}</p></div>
+      <div className="panel-head"><div><h2>Same name as a controlled drug: waiting for a doctor ({twins.length})</h2>
+        <p className="muted">{head ? "Decide each one (your PIN; no witness). Until then its stock can't change anywhere." : "Only a doctor decides these. Until then their stock can't change."}</p></div>
         {head && can ? <div style={{ minWidth: 200 }}><MyPin me={me} reg={reg} value={pin} onChange={setPin} /></div> : null}</div>
       <ul className="reqs">
         {twins.map(x => (
           <li key={x.item.id} data-same={x.item.id}>
             <div><b>{String(x.item.name)}</b> has {x.how === "near" ? "a name close to" : "the same name as"} the controlled drug <b>{String(x.drug.name)}</b>.</div>
             {head && can ? <div className="acts">
-              <select aria-label={`Witness for ${String(x.item.name)}`} value={witness} onChange={e => setWitness(e.target.value)}><option value="">Witness (for a controlled drug)…</option>{people.map(p => <option key={p.id} value={p.id}>{String(p.name)}</option>)}</select>
-              <WitnessPw door={door} reg={reg} witness={witness} value={wpw} onChange={setWpw} />
               {/* B343/B344: "another strength" only for a close name (the store refuses it for the same name) */}
               {SAME_DRUG_ANSWERS.filter(a => a.value !== "strength" || x.how === "near").map(a => <button type="button" key={a.value} className={`btn small${a.value === "controlled" ? " primary" : ""}`} disabled={needsMyPin(me) && !pin} onClick={() => decide(x, a.value)}>{a.label}</button>)}
             </div> : null}
@@ -307,12 +343,12 @@ function SameDrugWaits({ door, me, reg, twins, toast }) {
 }
 
 function ImportWaits({ door, me, reg, waits, name, when, toast }) {
-  const head = reg.isHead(me.id);
+  const head = reg.isDoctor(me.id);   // Q80: any doctor decides (the stock comes in through the register with a witness, as every booking)
   const [open, setOpen] = useState(null);
   const [witness, setWitnessRaw] = useState("");
   const [wpw, setWpw] = useState("");                 // Q74: the witness's own password (doctor: PIN)
   const setWitness = (x) => { setWitnessRaw(x); setWpw(""); };
-  const [pin, setPin] = useState("");                // B125: the Head Doctor's own PIN, for either decision
+  const [pin, setPin] = useState("");                // B125: the doctor's own PIN, for either decision
   const [why, setWhy] = useState("");
   const place = (id) => String(door.get("location", String(id))?.name ?? "no place");   // B316
   const people = door.records("person").filter(p => p.state === "Active" && p.id !== me.id && witnessProblem(p) === null).sort((a, b) => String(a.name).localeCompare(String(b.name)));   // B180
@@ -333,8 +369,8 @@ function ImportWaits({ door, me, reg, waits, name, when, toast }) {
   };
   return (
     <section className="panel waitpanel" data-testid="import-waits">
-      <div className="panel-head"><div><h2>From an import: waiting for the Head Doctor ({waits.length})</h2>
-        <p className="muted">{head ? "Decide each one: a controlled drug comes in through the register with a witness; otherwise it loads as ordinary stock." : "Only the Head Doctor decides these. Nothing has been loaded for them yet."}</p></div>
+      <div className="panel-head"><div><h2>From an import: waiting for a doctor ({waits.length})</h2>
+        <p className="muted">{head ? "Decide each one: a controlled drug comes in through the register with a witness; otherwise it loads as ordinary stock." : "Only a doctor decides these. Nothing has been loaded for them yet."}</p></div>
         {head ? <div style={{ minWidth: 200 }}><MyPin me={me} reg={reg} value={pin} onChange={setPin} /></div> : null}</div>
       <ul className="reqs">
         {waits.map(w => { const wd = reg.waitDrug(w.id); return (

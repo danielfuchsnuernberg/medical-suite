@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { can, mayChangeStock, shownNumbers, stockStatus, placeStatus, todayIn, formatCalendarDate, formatTimeIn, isCalendarDate, witnessProblem, SAME_DRUG_ANSWERS } from "@md/core";
+import { can, mayApprove, mayChangeStock, shownNumbers, stockStatus, placeStatus, todayIn, formatCalendarDate, formatTimeIn, isCalendarDate, SAME_DRUG_ANSWERS } from "@md/core";
 import { stockWhy } from "../state/stockWhy.js";
 import Icon from "../components/Icon.jsx";
 import ExpiryBadge from "../components/ExpiryBadge.jsx";
@@ -7,7 +7,6 @@ import Dialog from "../components/Dialog.jsx";
 import MyPin, { needsMyPin } from "../components/MyPin.jsx";
 import AdjustDialog from "../components/AdjustDialog.jsx";
 import { LogList, words } from "./Activity.jsx";
-import { WitnessPw, witnessGap } from "./Register.jsx";
 
 // F8 — Item page (June J6): stock per place with lot, expiry and status; the item's movements; move, edit, add a place,
 // archive / reactivate, delete a mistake. Every rule is checked again in the inventory store, not only here.
@@ -62,7 +61,7 @@ export default function ItemPage({ itemId, me, door, inv, store, tick, today, ti
   };
   const open = (d) => { setWhy(""); setDlg(d); };
   const itemDel = store.deleteProblem(me, "item", itemId) === null;
-  // B261: an item named like a controlled drug waits for the Head Doctor; until then its stock can't change here (the store refuses it)
+  // B261: an item named like a controlled drug waits for a doctor (Q80); until then its stock can't change here (the store refuses it)
   const frozen = typeof store.sameDrugProblem === "function" ? store.sameDrugProblem(itemId) : null;
 
   return (
@@ -85,6 +84,8 @@ export default function ItemPage({ itemId, me, door, inv, store, tick, today, ti
         </div>
         {work ? (
           <div className="acts">
+            {/* B415–B417 (Q82, Q83 = A): name, category and unit; a controlled drug only by a doctor, with her PIN; B418: not while it waits for a doctor */}
+            {item.state === "Active" && !frozen && (item.controlled !== true || (register && mayApprove(me))) ? <button type="button" className="btn" data-testid="edit-item" onClick={() => open({ kind: "item-edit" })}>Edit item</button> : null}
             {item.state === "Active" && item.controlled !== true ? <button type="button" className="btn" onClick={() => open({ kind: "add" })}><Icon name="plus" width={14} stroke={2.2} />Add a place</button> : null}
             {item.state === "Active"
               ? <button type="button" className="btn" onClick={() => run(() => store.archive(me, "item", itemId), "Item archived. It can be restored.")}>Archive item</button>
@@ -93,7 +94,7 @@ export default function ItemPage({ itemId, me, door, inv, store, tick, today, ti
           </div>
         ) : null}
       </div>
-      {register && item.state === "Active" ? <ControlledBox item={item} me={me} register={register} onClick={() => open({ kind: "cd" })} /> : null}
+      {register && item.state === "Active" ? <ControlledBox item={item} me={me} register={register} onClick={() => open({ kind: "cd" })} onAsk={() => open({ kind: "cd-ask" })} /> : null}
       {why && !dlg ? <div className="form-err" role="alert" data-testid="refusal">{why}</div> : null}
 
       <div className="prof-grid">
@@ -158,6 +159,9 @@ export default function ItemPage({ itemId, me, door, inv, store, tick, today, ti
         go={(v) => run(() => store.addLine(me, itemId, v.locationId, v), "Place added.")} /> : null}
       {dlg?.kind === "cd" ? <ControlledConfirm door={door} me={me} item={item} register={register} countAt={countAt} close={() => { setDlg(null); setWhy(""); }}
         done={(t) => { setDlg(null); toast(t, "success"); }} /> : null}
+      {dlg?.kind === "item-edit" ? <EditItemDialog item={item} me={me} inv={inv} store={store} register={register} door={door} close={() => { setDlg(null); setWhy(""); }} done={(m) => { setDlg(null); setWhy(""); toast(m, "success"); }} /> : null}
+      {dlg?.kind === "cd-ask" ? <AskControlled item={item} me={me} register={register} close={() => { setDlg(null); setWhy(""); }}
+        done={(t) => { setDlg(null); toast(t, "success"); }} /> : null}
       {dlg?.kind === "delete" ? (
         <Dialog title="Delete for good?" onClose={() => { setDlg(null); setWhy(""); }} testid="confirm" footer={<>
           <button type="button" className="btn" onClick={() => { setDlg(null); setWhy(""); }}>Cancel</button>
@@ -171,36 +175,58 @@ export default function ItemPage({ itemId, me, door, inv, store, tick, today, ti
   );
 }
 
-// F12.15: only a Head Doctor ticks or unticks "Controlled drug", after a confirm box. Everyone else sees it greyed.
-function ControlledBox({ item, me, register, onClick }) {
-  const head = register.isHead(me.id);
+// F12.15, Q80 (Danny, 1 Dec 2026): any doctor ticks or unticks "Controlled drug", after a confirm box, alone (her PIN, no witness).
+// A nurse (Work level or above) asks a doctor instead: nothing changes until a doctor approves. Everyone else sees it greyed.
+function ControlledBox({ item, me, register, onClick, onAsk }) {
+  const doctor = register.isDoctor(me.id);
+  const asks = !doctor && typeof register.mayAskMark === "function" && register.mayAskMark(me.id);
   const on = item.controlled === true;
+  const waiting = typeof register.markRequestFor === "function" ? register.markRequestFor(item.id) : undefined;
   return (
-    <div className={`cdtick${head ? " head" : ""}`} data-testid="cd-box">
-      <label className="check inline"><input type="checkbox" aria-label="Controlled drug" checked={on} disabled={!head} onChange={(e) => { e.preventDefault(); onClick(); }} /><span>Controlled drug</span></label>
-      {head ? <span className="muted small">You're a Head Doctor: a confirm box asks first.</span>
-        : <span className="badge b-muted nodot">only a Head Doctor changes this{register.heads().length ? "" : " (there is none: Management names one)"}</span>}
+    <div className={`cdtick${doctor ? " head" : ""}`} data-testid="cd-box">
+      <label className="check inline"><input type="checkbox" aria-label="Controlled drug" checked={on} disabled={!doctor} onChange={(e) => { e.preventDefault(); onClick(); }} /><span>Controlled drug</span></label>
+      {doctor ? <span className="muted small">You're a doctor: a confirm box asks first.{waiting ? ` ${waiting.byName} asked for this (Controlled drugs).` : ""}</span>
+        : waiting ? <span className="badge b-muted nodot" data-testid="cd-asked">Sent to the doctors by {waiting.byName}. Nothing changes until a doctor approves it.</span>
+        : asks ? <button type="button" className="btn small" data-testid="cd-ask" onClick={onAsk}>{on ? "Ask a doctor to make it not controlled" : "Ask a doctor to make it controlled"}</button>
+        : <span className="badge b-muted nodot">only a doctor changes this</span>}
     </div>
+  );
+}
+
+// Q80: a nurse's request: a reason (needed to make it not controlled), sent to the doctors; nothing changes until one approves
+function AskControlled({ item, me, register, close, done }) {
+  const on = item.controlled !== true;          // what the request asks for
+  const [reason, setReason] = useState("");
+  const [why, setWhy] = useState("");
+  const go = async () => {
+    setWhy("");
+    try { await register.askControlled(me, item.id, on, reason); done(`Sent to the doctors. Nothing changes until a doctor approves it.`); }
+    catch (e) { setWhy(String(e.message || e)); }
+  };
+  return (
+    <Dialog title={on ? `Ask a doctor to make ${String(item.name)} a controlled drug?` : `Ask a doctor: ${String(item.name)} no longer a controlled drug?`} onClose={close} testid="cd-ask-box" footer={<>
+      <button type="button" className="btn" onClick={close}>Cancel</button>
+      <button type="button" className="btn primary" disabled={!on && !reason.trim()} onClick={go}>Send to the doctors</button></>}>
+      <p>Only a doctor makes a drug controlled or not controlled. Your request goes to the doctors (Home and Controlled drugs); nothing changes until one approves it.</p>
+      <label className="field"><span>{on ? "Why (optional)" : "Why"}</span><input aria-label="Why" placeholder={on ? "e.g. an opioid" : "e.g. ticked by mistake"} value={reason} onChange={e => setReason(e.target.value)} /></label>
+      {why ? <div className="form-err" role="alert" data-testid="refusal">{why} Nothing was sent.</div> : null}
+    </Dialog>
   );
 }
 
 function ControlledConfirm({ door, me, item, register, close, done, countAt }) {
   const on = item.controlled !== true;          // what the tick will do
-  const [witness, setWitnessRaw] = useState("");
-  const [wpw, setWpw] = useState("");                  // Q74: the witness's own password (doctor: PIN)
-  const setWitness = (x) => { setWitnessRaw(x); setWpw(""); };
   const [reason, setReason] = useState("");
-  const [pin, setPin] = useState("");                  // B125: the Head Doctor's own PIN
+  const [pin, setPin] = useState("");                  // B125: the doctor's own PIN (Q80: no witness)
   const [why, setWhy] = useState("");
   const shelves = register.onShelves(item.id);
-  const people = door.records("person").filter(p => p.state === "Active" && p.id !== me.id && witnessProblem(p) === null).sort((a, b) => String(a.name).localeCompare(String(b.name)));
   // B215: items with the same (or a close) name are asked about in the same box: the same drug (controlled too) or a different one
   const twins = on && typeof register.sameDrug === "function" ? register.sameDrug(item.id) : [];
   const [answers, setAnswers] = useState({});
   const go = async () => {
     setWhy("");
     try {
-      const open = await register.setControlled(me, item.id, on, { witness, reason, myPin: pin, sameDrug: answers, ...(on && wpw ? { witnessPw: wpw } : {}) });
+      const open = await register.setControlled(me, item.id, on, { reason, myPin: pin, sameDrug: answers });
       const left = Array.isArray(open) ? open.length : 0;
       done(on ? `${String(item.name)} is now a controlled drug. Its register opened at ${shelves}.${left ? ` ${left} ${left === 1 ? "item with a similar name waits" : "items with a similar name wait"} for an answer under Controlled drugs; until then ${left === 1 ? "its" : "their"} stock can't change.` : ""}` : `${String(item.name)} is no longer a controlled drug. Its register history stays.`);
     }
@@ -209,16 +235,14 @@ function ControlledConfirm({ door, me, item, register, close, done, countAt }) {
   return (
     <Dialog title={on ? `Make ${String(item.name)} a controlled drug?` : `${String(item.name)}: no longer a controlled drug?`} onClose={close} testid="cd-confirm" footer={<>
       <button type="button" className="btn" onClick={close}>Cancel</button>
-      <button type="button" className="btn primary" disabled={(needsMyPin(me) && !pin) || (on && witnessGap(witness, wpw))} onClick={go}>{on ? "Yes, make it controlled" : "Yes, no longer controlled"}</button></>}>
+      <button type="button" className="btn primary" disabled={needsMyPin(me) && !pin} onClick={go}>{on ? "Yes, make it controlled" : "Yes, no longer controlled"}</button></>}>
       {on ? <>
         {/* B401 (final normal-use round 6): a line below zero can't open the register: said first, with the way to its Count */}
         {(() => { const low = door.records("line").filter(l => l.itemId === item.id && l.state === "Active" && Number(l.qty) < 0); if (!low.length) return null;
           const placeOf = (l) => String(door.get("location", String(l.locationId))?.name ?? "a place");
           return <div className="att att-warning" data-testid="cd-below-zero"><span>{String(item.name)} has a line below zero in {low.map(placeOf).join(" and ")}: count it first, then mark it controlled.</span>
             {countAt ? low.map(l => <button type="button" key={l.id} className="btn small" onClick={() => { close(); countAt(String(l.locationId)); }}>Count {placeOf(l)}</button>) : null}</div>; })()}
-        <p>From now on its stock changes only through the controlled-drug register, with a witness. The register opens at what the Store and bags hold now: <b data-testid="cd-shelves">{shelves}</b>{item.unit ? ` ${String(item.unit)}` : ""}.</p>
-        <label className="field"><span>Witness (was there)</span><select aria-label="Witness" value={witness} onChange={e => setWitness(e.target.value)}><option value="">Pick who saw it…</option>{people.map(p => <option key={p.id} value={p.id}>{String(p.name)}</option>)}</select></label>
-        <WitnessPw door={door} reg={register} witness={witness} value={wpw} onChange={setWpw} />
+        <p>From now on its stock changes only through the controlled-drug register (each booking with a witness). You mark it alone, with your PIN: no witness needed. The register opens at what the Store and bags hold now: <b data-testid="cd-shelves">{shelves}</b>{item.unit ? ` ${String(item.unit)}` : ""}.</p>
         {twins.length ? <div className="tocheck" data-testid="cd-same-drug"><b>{twins.length === 1 ? "This item has" : "These items have"} the same or a close name. The same drug?</b>
           <ul className="tocheck-list">{twins.map(t => <li key={t.item.id} data-same={t.item.id}><span>{String(t.item.name)}{t.how === "near" ? " (close name)" : ""}</span>{" "}
             <select aria-label={`Same drug: ${String(t.item.name)}`} value={answers[t.item.id] ?? ""} onChange={e => { const v = e.target.value; setAnswers(a => { const n = { ...a }; if (v) n[t.item.id] = v; else delete n[t.item.id]; return n; }); }}>
@@ -281,6 +305,40 @@ function LineDialog({ title, line, free, placeName, why, close, go, dateStyle })
         </div>
       )}
       {why ? <div className="form-err" role="alert" data-testid="refusal">{why} Nothing was saved.</div> : null}
+    </Dialog>
+  );
+}
+
+// B415–B417 (Q82 = A, Q83 = A, Danny 1 Dec 2026): change an item's name, category and unit. A controlled drug: a doctor, with her
+// PIN (the register keeps its earlier name). The stores check everything again.
+function EditItemDialog({ item, me, inv, store, register, door, close, done }) {
+  const cd = item.controlled === true;
+  const [v, setV] = useState({ name: String(item.name ?? ""), categoryId: item.categoryId ? String(item.categoryId) : "", unit: String(item.unit ?? "") });
+  const [pin, setPin] = useState("");
+  const [why, setWhy] = useState("");
+  const [busy, setBusy] = useState(false);
+  const set = (k) => (e) => setV(x => ({ ...x, [k]: e.target.value }));
+  const cats = [...inv.categories];
+  if (v.categoryId && !cats.some(c => c.id === v.categoryId)) cats.push({ id: v.categoryId, name: `${String(door.get("category", v.categoryId)?.name ?? "a category")} (archived)` });
+  const go = async () => {
+    setWhy(""); setBusy(true);
+    try {
+      const changed = cd ? await register.editControlled(me, item.id, v, pin) : await store.editItem(me, item.id, v);
+      done(changed ? `${v.name.trim().replace(/\s+/g, " ") || String(item.name)} saved.${cd && v.name.trim() !== String(item.name) ? " The register shows its earlier name too." : ""}` : "Nothing was changed.");
+    } catch (e) { setWhy(String(e.message || e)); }
+    finally { setBusy(false); }
+  };
+  return (
+    <Dialog title={cd ? `Edit controlled drug: ${String(item.name)}` : `Edit: ${String(item.name)}`} onClose={close} testid="item-edit" footer={<>
+      <button type="button" className="btn" onClick={close}>Cancel</button>
+      <button type="button" className="btn primary" disabled={busy || !v.name.trim() || (cd && needsMyPin(me) && !pin)} onClick={go}>Save</button></>}>
+      <label className="field"><span>Name</span><input aria-label="Item name" value={v.name} onChange={set("name")} /></label>
+      <label className="field"><span>Category</span><select aria-label="Item category" value={v.categoryId} onChange={set("categoryId")}>
+        <option value="">No category</option>{cats.map(c => <option key={c.id} value={c.id}>{String(c.name)}</option>)}</select></label>
+      <label className="field"><span>Unit</span><input aria-label="Item unit" placeholder="e.g. box, amp, bag" value={v.unit} onChange={set("unit")} /></label>
+      {cd ? <><p className="muted">Lines already in the register stay as they are; the register shows the earlier name under the new one.</p>
+        <MyPin me={me} reg={register} value={pin} onChange={setPin} /></> : null}
+      {why ? <div className="form-err" role="alert" data-testid="refusal">{why}</div> : null}
     </Dialog>
   );
 }

@@ -220,7 +220,7 @@ function LoadPreview({ list, door, me, inventory, close, done, timeZone, dateSty
   const before = list.hash && inventory.loadedBefore ? inventory.loadedBefore(list.hash) : null;   // B221
   return (
     <Dialog title={`Load: ${list.file}`} onClose={close} testid="load-preview" footer={<><button type="button" className="btn" onClick={close}>Cancel</button><button type="button" className="btn primary" onClick={load} disabled={!!(plan.samePlace || plan.nameTaken || before || (!plan.load && !plan.waiting))} data-testid="load-go">Load {plan.load} {plan.load === 1 ? "line" : "lines"}</button></>}>
-      <p data-testid="load-summary"><b>{plan.load}</b> {plan.load === 1 ? "line loads" : "lines load"} now · <b>{plan.waiting}</b> {plan.waiting === 1 ? "waits" : "wait"} for the Head Doctor · {plan.newItems} new {plan.newItems === 1 ? "item" : "items"}{plan.newBags.length ? ` · new ${plan.newBags.length === 1 ? "bag" : "bags"}: ${plan.newBags.join(", ")}` : ""}{plan.skipped ? ` · ${plan.skipped} skipped` : ""}</p>
+      <p data-testid="load-summary"><b>{plan.load}</b> {plan.load === 1 ? "line loads" : "lines load"} now · <b>{plan.waiting}</b> {plan.waiting === 1 ? "waits" : "wait"} for a doctor · {plan.newItems} new {plan.newItems === 1 ? "item" : "items"}{plan.newBags.length ? ` · new ${plan.newBags.length === 1 ? "bag" : "bags"}: ${plan.newBags.join(", ")}` : ""}{plan.skipped ? ` · ${plan.skipped} skipped` : ""}</p>
       <p className="muted small">For each row the newest month with a number is loaded. A line already there (same item, place, lot and expiry) gets this number as a count. Tick a row if it is a controlled drug: it then waits for the Head Doctor, who confirms it with a witness. Controlled drugs never come in as ordinary stock.</p>
       <div className="listcheck">
         {plan.sheets.map(s => (
@@ -241,7 +241,7 @@ function LoadPreview({ list, door, me, inventory, close, done, timeZone, dateSty
                       {r.near ? <div className="lp-check" data-testid="lp-near"><span className="badge b-warning nodot">To check</span> {r.near}</div> : null}</td>
                     <td className="n nowrap" data-testid="lp-qty">{r.qty}{r.unit ? ` ${r.unit}` : ""} <span className="muted">{r.month ? `(${r.month})` : "(no count)"}</span></td>
                     <td className="muted">{[r.lot && `lot ${r.lot}`, r.expiry && `exp ${r.expiry}`, r.required !== null && `required ${r.required}`].filter(Boolean).join(" · ")}</td>
-                    <td>{r.waits === "controlled" || r.like ? <span className="badge b-warning nodot">controlled drug: waits for the Head Doctor</span>
+                    <td>{r.waits === "controlled" || r.like ? <span className="badge b-warning nodot">controlled drug: waits for a doctor</span>
                       : <label className="check inline small"><input type="checkbox" aria-label={`Controlled drug: ${r.item} (${s.name})`} checked={r.waits === "suggested"} onChange={() => toggle(r.key)} /><span>controlled drug?</span></label>}</td>
                   </tr>
                 ))}

@@ -474,6 +474,8 @@ export function isCarryNote(c: Change): boolean {
     && deviceOfId(c.messageId) === c.device && typeof (c as { format?: unknown }).format === "number" && !saveOf(c)
     && typeof d.carriedAt === "number" && Number.isFinite(d.carriedAt) && d.carriedAt >= 0 && d.carriedAt <= c.at;
 }
+/** Q80: a nurse's request to a doctor to mark a drug controlled or not, and a doctor's answer to it. */
+export const MARK_ASKED = "asked a doctor to mark a drug controlled", MARK_ANSWERED = "answered a request to mark a drug controlled";
 /** Notes the program writes itself about sign-in on a computer (gate 3, B167). */
 const SYSTEM_EVENTS = new Set(["sign-in paused", "wrong password", "signed in", "sign-in pause lifted"]);
 /** B293: the notes a person writes, and what each needs (`group`: the parts of the save it is in). */
@@ -512,6 +514,24 @@ function noteProblem(t: Tables, c: Change, d: Record<string, unknown>, by: Store
     }
     case "archived each other: decided":   // Q71 = A
       return manage && typeof d.key === "string" ? null : "only Management decides about two people who archived each other";
+    // Q80 (1 Dec 2026): a nurse asks a doctor to make a drug controlled or not controlled; a doctor approves (her mark of that drug
+    // in the same save) or declines, once
+    case MARK_ASKED: {
+      if (by.profession !== "Nurse" || !mayChangeStock(by)) return "only a nurse at Work level or above asks a doctor to mark a drug controlled";
+      const it = typeof d.itemId === "string" ? t.get("item")?.get(d.itemId) : undefined;
+      if (!it) return "a request about an item that isn't there";
+      if (typeof d.on !== "boolean" || !orNull(d.reason, v => textUpTo(v, 500))) return "a request to make a drug controlled or not, with a short reason";
+      return null;
+    }
+    case MARK_ANSWERED: {
+      if (!mayApprove(by)) return "only a doctor answers a request to mark a drug controlled";
+      const req = typeof d.requestId === "string" ? t.get("event")?.get(d.requestId) : undefined;
+      if (!req || req.what !== MARK_ASKED) return "an answer to a request that isn't there";
+      if (d.answer !== "approved" && d.answer !== "declined") return "a request is approved or declined";
+      if ([...(t.get("event")?.values() ?? [])].some(e => e.what === MARK_ANSWERED && e.requestId === d.requestId)) return "this request has already been answered";
+      if (d.answer === "approved" && !inSave(p => p.recordType === "item" && p.op === "set" && p.recordId === String(req.itemId) && p.data?.controlled === req.on)) return "an approval without the doctor's mark of that drug in the same save";
+      return null;
+    }
     case "witness confirmed": {   // Q74 = A: the witness confirms a register line later, herself
       const l = typeof d.cdlineId === "string" ? t.get("cdline")?.get(d.cdlineId) : undefined;
       return self && l && l.witness === c.by ? null : "only the witness of a register line confirms it, herself";
@@ -543,7 +563,7 @@ export function stockWhy(by: StoredRecord, what = "change stock"): string {
 }
 
 /** F12, B120: what a register line says must fit who wrote it. B239: an old program's line (legacy) is checked as it checked it. */
-function cdlineProblem(t: Tables, c: Change, d: Record<string, unknown>, by: StoredRecord, legacy = false): string | null {
+function cdlineProblem(t: Tables, c: Change, d: Record<string, unknown>, by: StoredRecord, legacy = false, groupOf: () => Change[] = () => [c]): string | null {
   const person = (id: unknown) => typeof id === "string" ? t.get("person")?.get(id) : undefined;
   const kind = String(d.kind);
   if (!CD_KINDS.has(kind)) return "a register line of an unknown kind";
@@ -552,6 +572,16 @@ function cdlineProblem(t: Tables, c: Change, d: Record<string, unknown>, by: Sto
   // take-out given in an emergency while the Head Doctor unticked it elsewhere): the amp really went, so it stays in its register
   if (!item || (item.controlled !== true && ![...(t.get("cdline")?.values() ?? [])].some(l => String(l.itemId) === item.id))) return "a register line for something that isn't a controlled drug";
   const w = person(d.witness);
+  // Q80 (1 Dec 2026): a doctor marking a drug controlled opens (or corrects) its register at what the shelves hold alone: no witness.
+  // Only her own opening or correction line, in the same save as her mark of that drug (never a confirmed import row: that is stock
+  // coming in, witnessed as every booking)
+  const marking = (kind === "opening" || kind === "correction") && (d.witness === undefined || d.witness === null) && d.doctor === c.by && mayApprove(by)
+    && groupOf().some(p => p.recordType === "item" && (p.op === "set" || p.op === "create") && p.by === c.by && p.recordId === String(d.itemId) && p.data?.controlled === true)
+    && !groupOf().some(p => p.recordType === "importwait");
+  if (marking) {
+    if (kind === "correction") return typeof d.qty === "number" && Number.isInteger(d.qty) && d.qty !== 0 && Math.abs(d.qty) <= AMOUNT_LIMIT ? null : "a correction without a whole number";
+    return wholeAtLeast(d.qty, 0) ? null : "a register line without a whole number";
+  }
   if (w && !legacy && !((w.level === "Work" || w.level === "Manage") && (w.profession === "Doctor" || w.profession === "Nurse"))) return "a witness is a doctor or a nurse at Work or Manage level";   // B180 (Q65 = A)
   if (!w || w.state !== "Active" || d.witness === c.by || (d.doctor && d.witness === d.doctor) || (d.askedDoctor && d.witness === d.askedDoctor)) return "a register line without a proper witness";
   if (kind === "correction") { if (!(typeof d.qty === "number" && Number.isInteger(d.qty) && d.qty !== 0 && Math.abs(d.qty) <= AMOUNT_LIMIT)) return "a correction without a whole number"; }
@@ -568,9 +598,9 @@ function cdlineProblem(t: Tables, c: Change, d: Record<string, unknown>, by: Sto
 }
 
 /** B151: a change of a controlled drug's stock by an amount must be the register's own: it names a register line made in the
- *  same save (or a request a doctor approves in this save, or the Head Doctor's confirmed import row), and its amount and stock
+ *  same save (or a request a doctor approves in this save, or a doctor's confirmed import row, Q80), and its amount and stock
  *  line are exactly what that register line says. */
-function registerDeltaProblem(t: Tables, c: Change, d: Record<string, unknown>, cur: StoredRecord, x: RuleCtx, isHead: () => boolean): string | null {
+function registerDeltaProblem(t: Tables, c: Change, d: Record<string, unknown>, cur: StoredRecord, x: RuleCtx, isDoc: () => boolean): string | null {
   const NO = "a controlled drug's stock changes only through the controlled-drug register (the amount and place must be the register line's)";
   const id = d.cdline;
   if (typeof id !== "string") return NO;
@@ -579,12 +609,12 @@ function registerDeltaProblem(t: Tables, c: Change, d: Record<string, unknown>, 
   const line = t.get("cdline")?.get(id);
   // B286 (hostile round 6): one register line moves the shelf exactly once (a move: once off its place, once onto the other)
   const naming = parts.filter(p => p.recordType === "line" && p.op === "delta" && p.data?.cdline === id);
-  // the Head Doctor's confirmed import row (B134): the shelf is set to the counted number, naming the register line
+  // a doctor's confirmed import row (B134, Q80): the shelf is set to the counted number, naming the register line
   const wait = parts.find(p => p.recordType === "importwait" && p.op === "archive" && p.by === c.by);
   if (wait) {
     const w = t.get("importwait")?.get(wait.recordId);
     if (w && w.state !== "Active") return "that waiting row has already been decided (perhaps on another computer)";   // B339: the plain reason
-    if (!w || !isHead()) return NO;
+    if (!w || !isDoc()) return NO;
     // B354/B355 (30 Nov 2026): a row the list named for an ordinary item may go into a controlled drug's register (the same drug)
     if (String(w.locationId) !== String(cur.locationId) || (w.itemId && String(w.itemId) !== String(cur.itemId) && t.get("item")?.get(String(w.itemId))?.controlled === true)) return NO;
     if ((Number(cur.qty) || 0) + by !== Number(w.qty)) return NO;
@@ -616,7 +646,7 @@ function registerDeltaProblem(t: Tables, c: Change, d: Record<string, unknown>, 
 }
 
 /** B123, B120, B151: a controlled drug's stock changes only through the register (a booking that names its register line). */
-function controlledLineProblem(t: Tables, c: Change, d: Record<string, unknown>, cur: StoredRecord | undefined, x: RuleCtx, isHead: () => boolean): string | null {
+function controlledLineProblem(t: Tables, c: Change, d: Record<string, unknown>, cur: StoredRecord | undefined, x: RuleCtx, isDoc: () => boolean): string | null {
   const itemId = c.op === "create" ? d.itemId : cur?.itemId;
   const NO = "a controlled drug's stock changes only through the controlled-drug register";
   if (c.op === "set" && "itemId" in d && t.get("item")?.get(String(d.itemId))?.controlled === true) return NO;   // a line moved onto a controlled drug
@@ -624,7 +654,7 @@ function controlledLineProblem(t: Tables, c: Change, d: Record<string, unknown>,
   if (c.op === "create") return Number(d.qty ?? 0) === 0 ? null : NO;
   if (c.op === "set") return ["qty", "itemId", "locationId", "state"].some(k => k in d) ? NO : null;
   if (c.op === "count") return NO;
-  if (c.op === "delta") return cur ? registerDeltaProblem(t, c, d, cur, x, isHead) : NO;
+  if (c.op === "delta") return cur ? registerDeltaProblem(t, c, d, cur, x, isDoc) : NO;
   return Number(cur?.qty ?? 0) === 0 ? null : NO;   // archive, restore, delete: only an empty line
 }
 
@@ -662,6 +692,7 @@ export function ruleProblem(t: Tables, c: Change, real: boolean, x: RuleCtx): st
   const manage = can(by.level, "changeSettings");
   const stock = mayChangeStock(by) || (manage && x.load(c));
   const isHead = () => headDoctors([...people.values()]).some(h => h.id === c.by);
+  const isDoc = () => mayApprove(by);   // Q80: any doctor marks a drug controlled or not, answers the same-drug question and decides import rows
   const cdLines = () => [...(t.get("cdline")?.values() ?? [])] as unknown as Partial<CdLine>[];
   switch (c.recordType) {
     case "event":   // B192: only someone at Manage level takes or refuses a restore made on another computer
@@ -757,14 +788,21 @@ export function ruleProblem(t: Tables, c: Change, real: boolean, x: RuleCtx): st
       return null;
     }
     case "item": {
-      // B120, B123: only the Head Doctor marks a drug controlled, in a create too; a loading or a restore gives no exception
+      // B120, B123, Q80 (1 Dec 2026): only a doctor (on the doctors' list, medical code typed, Work level or above) marks a drug
+      // controlled or not controlled, in a create too; a loading or a restore gives no exception. A nurse asks a doctor (a request note).
       if ((c.op === "set" || c.op === "create") && "controlled" in d && typeof d.controlled !== "boolean") return "the controlled mark is on or off";
-      // B287 (hostile round 6): "not the same drug" (and the controlled note) only by the Head Doctor, when an item is made too
-      if ((c.op === "set" && ("controlled" in d || "controlledNote" in d || "notSameDrug" in d)) || (c.op === "create" && (d.controlled === true || "controlledNote" in d || "notSameDrug" in d))) return isHead() ? null : "only the Head Doctor marks a controlled drug";
+      // B287 (hostile round 6), Q80: "not the same drug" (and the controlled note) only by a doctor, when an item is made too
+      if ((c.op === "set" && ("controlled" in d || "controlledNote" in d || "notSameDrug" in d)) || (c.op === "create" && (d.controlled === true || "controlledNote" in d || "notSameDrug" in d))) return isDoc() ? null : "only a doctor marks a drug controlled or not controlled";
       if (c.op === "create") for (const k of ["lastCountAt", "lastCountBy"]) if (k in d) return `“${k}” is never set directly`;   // B298 (S9)
       if (c.op === "delete" && cur && registerNamesStock(cdLines() as any, "item", cur.id)) return "a drug with a controlled-drug register is never deleted";   // B178
-      // B199: a controlled drug (its name, unit, state, anything) is changed only by the Head Doctor
-      if (c.op !== "create" && cur?.controlled === true && !isHead()) return "only the Head Doctor changes a controlled drug";
+      // B199: a controlled drug (its name, unit, state, anything) is changed only by the Head Doctor; Q80: its mark alone (no longer
+      // controlled, with the reason) by any doctor
+      // B417 (Q83 = A, 3 Dec 2026): its name, unit and category by any doctor too (the screen asks her PIN)
+      if (c.op !== "create" && cur?.controlled === true && !isHead()) {
+        const details = c.op === "set" && Object.keys(d).every(k => CD_MARK.has(k) || CD_DETAILS.has(k));
+        if (!details) return "only the Head Doctor changes a controlled drug";
+        if (!isDoc()) return "only a doctor changes a controlled drug";
+      }
       if (c.op === "set") for (const k of Object.keys(d)) if (!ITEM_FIELDS.has(k)) return `“${k.slice(0, 40)}” can't be set on an item`;
       return stock ? null : stockWhy(by);
     }
@@ -772,7 +810,7 @@ export function ruleProblem(t: Tables, c: Change, real: boolean, x: RuleCtx): st
       if (c.op === "set" && ("locationId" in d || "itemId" in d)) return "a line's item and place change only by moving its stock";   // B151
       if (c.op === "delete" && cur && registerNamesStock(cdLines() as any, "line", cur.id)) return "a stock line the controlled-drug register names is never deleted";   // B178
       if (c.op === "create") for (const k of ["lastCountAt", "lastCountBy"]) if (k in d) return `“${k}” is never set directly`;   // B298 (S9)
-      const cl = controlledLineProblem(t, c, d, cur, x, isHead); if (cl) return cl;
+      const cl = controlledLineProblem(t, c, d, cur, x, isDoc); if (cl) return cl;
       // B366 (final round 2): Management restoring a bag brings back its lines that still hold stock, in the same save as the bag
       const bagBack = c.op === "restore" && manage && !!cur && (x.group ? x.group(c) : [c]).some(p => p.recordType === "location" && p.op === "restore" && p.recordId === String(cur.locationId) && p.by === c.by);
       if (!stock && !bagBack) return stockWhy(by);
@@ -786,7 +824,7 @@ export function ruleProblem(t: Tables, c: Change, real: boolean, x: RuleCtx): st
           || (c.op === "set" && "qty" in d && Number(d.qty) !== Number(cur?.qty ?? 0))
           || ((c.op === "archive" || c.op === "restore" || c.op === "delete") && Number(cur?.qty ?? 0) !== 0);
         const w = moves ? x.sameDrug(itemId) : null;
-        if (w) return `${String(t.get("item")?.get(itemId)?.name ?? "this item")} has ${w.how === "same" ? "the same name as" : "a name close to"} the controlled drug ${w.name}: its stock changes only after the Head Doctor decides whether it is that drug`;
+        if (w) return `${String(t.get("item")?.get(itemId)?.name ?? "this item")} has ${w.how === "same" ? "the same name as" : "a name close to"} the controlled drug ${w.name}: its stock changes only after a doctor decides whether it is that drug`;
       }
       return null;
     }
@@ -800,7 +838,7 @@ export function ruleProblem(t: Tables, c: Change, real: boolean, x: RuleCtx): st
       }
       return null;
     }
-    case "cdline": return cdlineProblem(t, c, d, by, legacy);
+    case "cdline": return cdlineProblem(t, c, d, by, legacy, () => x.group ? x.group(c) : [c]);
     case "cddecision": {
       if (!mayApprove(by)) return "only a doctor decides on a controlled-drug request";
       const line = t.get("cdline")?.get(String(d.cdlineId));
@@ -824,10 +862,10 @@ export function ruleProblem(t: Tables, c: Change, real: boolean, x: RuleCtx): st
     }
     case "importwait":
       if (c.op === "create") return manage ? null : "only Management loads a stock list";
-      // B200: a waiting row (a drug that may be controlled) is decided only by the Head Doctor, by confirming it; it is never rewritten
-      if (c.op !== "archive") return "a waiting import row is only decided by the Head Doctor, never changed";
+      // B200, Q80: a waiting row (a drug that may be controlled) is decided only by a doctor, by confirming it; it is never rewritten
+      if (c.op !== "archive") return "a waiting import row is only decided by a doctor, never changed";
       if (cur?.state === "Archived") return "that waiting row has already been decided";   // B117, B134: confirming twice changes nothing
-      return isHead() ? null : "only the Head Doctor decides on a waiting import row";
+      return isDoc() ? null : "only a doctor decides on a waiting import row";
     case "training": return can(by.level, "manageTraining") ? null : "only Management records training";
     default: {       // location, category, department, course, country, settings
       if (!manage) return "only Management changes settings";
@@ -836,6 +874,10 @@ export function ruleProblem(t: Tables, c: Change, real: boolean, x: RuleCtx): st
   }
 }
 
+/** Q80: the fields of a drug's controlled mark (a doctor changes these alone, on a controlled drug too). */
+const CD_MARK = new Set(["controlled", "controlledNote", "notSameDrug"]);
+/** B417 (Q83 = A): a controlled drug's details any doctor changes (its name, unit, category). */
+const CD_DETAILS = new Set(["name", "unit", "categoryId"]);
 /** B199: the fields an item "set" may carry (the controlled mark has its own rule above; restores set the others back). */
 const ITEM_FIELDS = new Set(["name", "unit", "categoryId", "category", "itemNo", "controlled", "controlledNote", "notSameDrug", "toCheck", "country", "notes", "note"]);
 /** B206: the fields the base's settings and a country have (what the Settings screen saves; restores set the same back). */

@@ -62,11 +62,11 @@ describe("planning and loading an Excel list (F13.6, Q26 = A, A, A)", () => {
     expect(reg.waitingImports().map(w => [w.item, w.why])).toEqual([["Morphine 10 mg/ml (demo)", "controlled"], ["Ketamine 200 mg", "suggested"]]);
     expect(door.messages().length - n).toBe(9);                                             // 1 bag, 2 items, 1 count, 2 lines, 2 waits, 1 event: one save
   });
-  it("the Head Doctor decides each waiting row: controlled through the register with a witness, or ordinary", async () => {
+  it("a doctor (Q80: any doctor; was: the Head Doctor) decides each waiting row: controlled through the register with a witness, or ordinary", async () => {
     const { door, inv, reg } = await open();
     await inv.loadImport(cara(door), planImport(checked(), "Stock Take 2026.xlsx", places(door), items(door), { suggested: new Set(["Sheet1#5"]) }), "Stock Take 2026.xlsx", 0);
     const [morph, ket] = reg.waitingImports();
-    await expect(reg.confirmImport(cara(door), ket.id, true, "demo-p4", DEMO_PIN)).rejects.toThrow("Only a Head Doctor");
+    await expect(reg.confirmImport(cara(door), ket.id, true, "demo-p4", DEMO_PIN)).rejects.toThrow("Only a doctor");   // Q80: was "Only a Head Doctor"
     await expect(reg.confirmImport(ben(door), ket.id, true, "", DEMO_PIN)).rejects.toThrow("A witness has to sign");
     await expect(reg.confirmImport(ben(door), morph.id, false, undefined, DEMO_PIN)).rejects.toThrow("This row was marked as a controlled drug: it can only be confirmed as one.");   // B135
     const lines = reg.ledger("demo-i5").length;

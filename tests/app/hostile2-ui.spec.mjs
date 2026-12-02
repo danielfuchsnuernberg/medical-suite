@@ -128,10 +128,7 @@ test("B130 guide step 10 on a fresh real computer: Management names Dr L. the fi
   await expect(box).toBeEnabled();
   await box.click();
   const cc = B.p.getByTestId("cd-confirm");
-  await cc.getByLabel("Witness").selectOption({ label: "Nora Nurse (DEMO)" });
-  // Q74 = A: the witness types her own password: Nora gets a one-time password on this computer first
-  const noraPw = await B.p.evaluate(async () => { const t = window.__mdTest; const m = t.door.records("person").find(p => p.level === "Manage" && p.state === "Active"); const n = t.door.records("person").find(p => p.name === "Nora Nurse (DEMO)"); return t.accounts.giveOneTime(m, n.id); });
-  await cc.getByLabel("Witness's password").fill(noraPw);
+  await expect(cc.getByLabel("Witness")).toHaveCount(0);   // Q80 (1 Dec 2026): a doctor marks alone, no witness (was: Nora witnessed with her password, Q74)
   await cc.getByLabel("Your PIN").fill("471139");
   await cc.getByRole("button", { name: "Yes, make it controlled" }).click();
   await expect(cc).toHaveCount(0);

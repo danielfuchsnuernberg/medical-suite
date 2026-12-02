@@ -120,9 +120,9 @@ describe("B287 the same-drug freeze is in the rules", () => {
     const drug = A.d.get("item", A.morphine)!;
     await expect(A.d.applyAll([
       { recordType: "item", recordId: "it-twin", op: "create", data: { name: String(drug.name).replace(" ", "  ").toLowerCase(), unit: "amp", controlled: false, notSameDrug: [A.morphine] }, by: A.anna },
-      { recordType: "line", recordId: "ln-twin", op: "create", data: { itemId: "it-twin", locationId: A.store, qty: 0, required: null, lot: "", expiry: null }, by: A.anna }], { mustKeep: true })).rejects.toThrow(/Head Doctor/);
+      { recordType: "line", recordId: "ln-twin", op: "create", data: { itemId: "it-twin", locationId: A.store, qty: 0, required: null, lot: "", expiry: null }, by: A.anna }], { mustKeep: true })).rejects.toThrow(/only a doctor marks/);   // Q80: was "only the Head Doctor"
   });
-  it("R4b a look-alike item changes no stock by any direct change until the Head Doctor answers", async () => {
+  it("R4b a look-alike item changes no stock by any direct change until a doctor answers (Q80: any doctor)", async () => {
     const A = await trialMac();
     const drug = A.d.get("item", A.morphine)!;
     // made with its first line in one save (as on a Mac that hadn't seen the marking): taken, and frozen from then on
@@ -130,9 +130,9 @@ describe("B287 the same-drug freeze is in the rules", () => {
       { recordType: "item", recordId: "it-twin2", op: "create", data: { name: String(drug.name).toLowerCase(), unit: "amp", controlled: false }, by: A.anna },
       { recordType: "line", recordId: "ln-twin2", op: "create", data: { itemId: "it-twin2", locationId: A.store, qty: 0, required: null, lot: "", expiry: null }, by: A.anna }], { mustKeep: true });
     expect(A.inv.sameDrugWait("it-twin2")).not.toBeNull();
-    await expect(A.d.apply({ recordType: "line", recordId: "ln-twin3", op: "create", data: { itemId: "it-twin2", locationId: A.bag, qty: 4, required: null, lot: "", expiry: null }, by: A.anna }, { mustKeep: true })).rejects.toThrow(/Head Doctor decides/);
+    await expect(A.d.apply({ recordType: "line", recordId: "ln-twin3", op: "create", data: { itemId: "it-twin2", locationId: A.bag, qty: 4, required: null, lot: "", expiry: null }, by: A.anna }, { mustKeep: true })).rejects.toThrow(/a doctor decides/);
     for (const p of [{ op: "delta", data: { field: "qty", by: 5 } }, { op: "count", data: { qty: 5, basedOn: null } }, { op: "set", data: { qty: 5 } }] as const)
-      await expect(A.d.apply({ recordType: "line", recordId: "ln-twin2", ...p, by: A.anna } as any, { mustKeep: true })).rejects.toThrow(/Head Doctor decides/);
+      await expect(A.d.apply({ recordType: "line", recordId: "ln-twin2", ...p, by: A.anna } as any, { mustKeep: true })).rejects.toThrow(/a doctor decides/);
     expect(A.d.get("line", "ln-twin2")!.qty).toBe(0);
   });
 });

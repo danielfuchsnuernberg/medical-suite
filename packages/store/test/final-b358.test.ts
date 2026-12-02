@@ -85,7 +85,7 @@ describe("B358 bag rows of a drug the Store list marked as controlled", () => {
     const { checked, p } = plan(A, "Medevac Bags (DEMO).xlsx", BAG_LIST, new Set(), false);
     expect(p.waiting).toBe(0);
     const before = A.d.messages().length;
-    expect(await err(A.inv.loadImport(A.P(A.danny), p, "Medevac Bags (DEMO).xlsx", checked.blocking))).toMatch(/waits for the Head Doctor as a controlled drug .*Nothing was loaded\./);
+    expect(await err(A.inv.loadImport(A.P(A.danny), p, "Medevac Bags (DEMO).xlsx", checked.blocking))).toMatch(/waits for a doctor as a controlled drug .*Nothing was loaded\./);
     expect(A.d.messages().length).toBe(before);
   }, T);
 

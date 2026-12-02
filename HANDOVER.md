@@ -13,7 +13,7 @@ It runs with DEMO data (invented people and stock, marked DEMO). The June protot
 
 ## How to run it
 - **From source (this Mac):** in Terminal, in this folder: `npm start` (builds, then opens the program). First time: `npm_config_cache=<a scratch folder> npm install` (this Mac's `~/.npm` has root-owned files); if Electron doesn't start, `node node_modules/electron/install.js`.
-- **Installers:** `npm run dist:mac -w apps/desktop` → `apps/desktop/release/REACH Medical Suite-0.3.0-arm64.dmg` (Apple chip) and `…-0.3.0.dmg` (Intel), built 1 Dec 2026; `npm run dist:win -w apps/desktop` → `REACH Medical Suite Setup 0.1.0.exe`. Unsigned and with Electron's default icon (see Known limits).
+- **Installers:** `npm run dist:mac -w apps/desktop` → `apps/desktop/release/REACH Medical Suite-0.3.2-arm64.dmg` (Apple chip) and `…-0.3.2.dmg` (Intel), built 3 Dec 2026; `npm run dist:win -w apps/desktop` → `REACH Medical Suite Setup 0.1.0.exe`. Unsigned and with Electron's default icon (see Known limits).
 - **Signing in:** any DEMO person with the password **demo**. Cara Demo and Dr Ben Sample are Manage level (Settings › People and access); Anna Example and Dina Test are Work level; Finn Former is archived. Dr Ben is the DEMO doctor and Head Doctor: PIN **1234** until he sets his own, medical code DEMO-MD-0001.
 - **A new, empty computer:** the first Management person sets it up (name, office, own password); everyone else gets a one-time password from Settings › People and access.
 
@@ -22,13 +22,13 @@ It runs with DEMO data (invented people and stock, marked DEMO). The June protot
 - **The trial on two Macs (A10, version 0.2.0):** install `apps/desktop/release/REACH Medical Suite-0.2.0-arm64.dmg` (Apple chip) or `-0.2.0.dmg` (Intel), “Open Anyway” once, then “Use real data…” on the sign-in screen. Settings › Sharing with other computers: pick the shared folder (one per Mac, the same folder). Guide: https://claude.ai/artifact/KmxewCatv5nryVCoFRzmdp. The DEMO side of the built app keeps its data in ~/Library/Application Support/@md/desktop (the same as `npm start`).
 
 ## How to test it
-- **Unit tests:** `npx vitest run` → 957 tests in 117 files (rules, stores, the three permanent random testers hostile5-chaos, chaos2, chaos3), 1 Dec 2026.
-- **Program tests, in the real program:** `npm run test:app` → 301 tests (1 Dec 2026) (every Master Checklist line, the Stage 7 and 8 bugs, Danny's requests A1–A10, the hostile pass B81–B115, and the installed Mac app when one is built). They run in test mode (MD_TEST=1: a stand-in server and a second "computer") with their own data folder (MD_USER_DATA), so they run even while the program is open. Never set test mode by hand.
+- **Unit tests:** `npx vitest run` → 968 tests in 119 files (rules, stores, the three permanent random testers hostile5-chaos, chaos2, chaos3), 3 Dec 2026.
+- **Program tests, in the real program:** `npm run test:app` → 305 tests (3 Dec 2026) (every Master Checklist line, the Stage 7 and 8 bugs, Danny's requests A1–A10, the hostile pass B81–B115, and the installed Mac app when one is built). They run in test mode (MD_TEST=1: a stand-in server and a second "computer") with their own data folder (MD_USER_DATA), so they run even while the program is open. Never set test mode by hand.
 - **Real Excel files:** Settings › Backup and import › Check a stock list. The check lists every problem; loading is refused while a row must be fixed.
 - How the tests were proven able to fail (each rule broken on purpose): `CHECKLIST.md` › Stage 6–8 and `AUDIT.md`.
 
 ## Current state
-**1 Dec 2026: version 0.3.0 ready for the trial.** Seven final normal-use rounds (Q76 = B) after nine hostile rounds; every normal-use bug found is fixed except the known limits below. Last full run: 957 unit + 301 program tests pass; the 23 tests against the installed program pass. Q77–Q79 answered (all A) and built. Final report: see CHANGELOG 2026-12-01.
+**3 Dec 2026: version 0.3.2 built (Q82, Q83: edit items, put items in categories, doctors rename controlled drugs). 1 Dec: 0.3.1 installed for the trial (0.3.0 first, then 0.3.1 with Q80).** Updating: quit, drag the new version into Applications (Replace), Open Anyway if asked; data stays; update both Macs the same day. Seven final normal-use rounds (Q76 = B) after nine hostile rounds; every normal-use bug found is fixed except the known limits below. Last full run: 962 unit + 303 program tests pass; the 23 tests against the installed program pass. Q77–Q79 answered (all A) and built. Final report: see CHANGELOG 2026-12-01.
 
 **Stages 1–9 signed off, 28 Nov 2026** (Danny: nothing missing from the brief). Latest commits: Stage 7 fixes db312d3, Stage 8 audit and fixes 72a9c13. Every decision is in `DECISIONS.md`, every answer of Danny's in `PLAN.md` › Q&A (Q1–Q32), every bug in `BUGS.md` (none open from the new app), every change in `CHANGELOG.md`. Question pages and demos are linked from `PLAN.md` and `CHECKLIST.md`. What touches the REACH ecosystem is written up for the REACH chat in `docs/reach-notes.md`.
 

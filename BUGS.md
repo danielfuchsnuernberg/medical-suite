@@ -627,3 +627,22 @@ Screens helper: scratchpad/final7-guide.md (evidence r7/). Round-6 fixes B393–
 | ID | Symptom | Cause (suspected) | Kind | Status |
 |---|---|---|---|---|
 | B410 | In the B392 shape (3 Macs, same second, a restore waiting): after C's Yes, A's move is refused but Kai's register move built on it is kept; its register line "moved 1" stays while its stock change points to a bag line that no longer exists (Store stays 10, no bag line), the same on all three Macs. Also B's take-over box can't foresee what C's Yes will refuse | the B246 re-ordering refuses the move but not what was built on it | rare, controlled drug (register vs shelves) | known limit with B392, for the rules review with the server |
+
+## Danny's findings on the first install (1 Dec 2026, Workflow B)
+
+| ID | Symptom | Cause (suspected) | Kind | Status |
+|---|---|---|---|---|
+| B411 | Making a drug controlled asks the Head Doctor for a witness. Danny: a doctor should not need a witness to make a drug controlled; a nurse should | the make-controlled box always asks for a witness (B120/B123: only the Head Doctor may mark) | change request | fixed 1 Dec 2026 (Q80, Danny's words; 0.3.1) |
+| B412 | On Dr L.'s Mac the make-controlled box says "Nurse G. has no password on this computer yet. Nothing was changed.": a witness without a password on that Mac can't confirm, and the box offers no way on | passwords are per computer; this box has no "witness confirms later" path (the register has it, Q74) | gap in normal use | closed by Q80 (no witness in this box); one-time password for other witnessed actions |
+| B413 | Settings › People and access: the row lines are broken beside the buttons (Danny's screenshot) | the buttons' cell was a flex box, so it stopped being a table cell and its line sat at its own height | screen | fixed 1 Dec 2026 (app.css; checked by screenshot) |
+| B414 | Staff › a profile's Details: values squeezed into a narrow column, words broken mid-word ("Manag ement") | a later .kv rule fixed the label column at 170 px and let text break anywhere | screen | fixed 1 Dec 2026 (app.css; checked by screenshot) |
+
+## Danny's findings on the first install, part 2 (1 Dec 2026, Workflow B)
+
+| ID | Symptom | Cause (suspected) | Kind | Status |
+|---|---|---|---|---|
+| B415 | An item can't be put in a category. Every item loaded from the stock list has none, and nothing lets you set one | a category is picked only in "New item"; loading a stock list makes items with no category (inventoryStore load: `categoryId: null`); the item page has no edit | missing feature | fixed 3 Dec 2026 (Q82 = A, 0.3.2) |
+| B416 | An item can't be edited, for example to correct a mistyped name | there is no edit on the item page (the store's rules already allow name, unit and category changes at Work level) | missing feature | fixed 3 Dec 2026 (Q82 = A, 0.3.2) |
+| B417 | Danny: only a doctor may change a controlled drug's name | today only the Head Doctor changes a controlled drug (B199, incoming.ts › item); Q80 made "any doctor" the rule for the controlled mark | change request | fixed 3 Dec 2026 (Q83 = A, 0.3.2) |
+| B418 | (found while building B416) The new Edit item would let a nurse rename an item that waits for a doctor (a name close to a controlled drug) and so end the wait without a doctor | the edit changed the name like any other field | rule gap | fixed 3 Dec 2026: no Edit on the page while it waits; the store refuses a rename then (category and unit still change) |
+| B419 | (test only) B237's check of a one-time password from saved older data failed on 3 Dec: the password was older than its 72 hours | the test fixed the date the fixture was made, not the rule | test | fixed 3 Dec 2026: the test expects "has run out" once the fixture is older than 72 hours |

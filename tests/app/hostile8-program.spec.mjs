@@ -302,8 +302,7 @@ test("B343 B344 the same-drug answers: 'its own register' (never 'into its regis
   }
   const pin = box.getByLabel("Your PIN"); if (await pin.count()) await pin.fill("1234");
   const row = box.locator('[data-same="h8-mor"]');
-  await row.getByLabel("Witness for Morphine 10mg/ml (demo)").selectOption({ label: "Anna Example" });
-  await row.getByLabel("Witness's password").fill("demo");                                               // Q74 = A
+  await expect(row.getByLabel("Witness for Morphine 10mg/ml (demo)")).toHaveCount(0);                     // Q80 (1 Dec 2026): a doctor answers alone, no witness (was: Anna witnessed, Q74)
   await row.getByRole("button", { name: "The same drug: a controlled drug too, its own register" }).click();
   await expect(page.getByText("Morphine 10mg/ml (demo): a controlled drug now, with its own register")).toBeVisible({ timeout: 10000 });
   await expect(page.locator('.cdcard[data-drug="h8-mor"] [data-testid="cd-note"]')).toHaveCount(1);

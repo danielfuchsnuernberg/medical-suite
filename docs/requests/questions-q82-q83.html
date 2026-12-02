@@ -1,0 +1,183 @@
+<title>Medical Suite Questions Q82–Q83</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Layout: one question at a time: explanation (what, why, what changes) on the left, a working mock of the program on the right; answers below change the mock live. */
+:root{
+  --bg:#F3F6F7; --surface:#FFFFFF; --line:#DCE4E7; --text:#14232A; --muted:#5C6F77; --accent:#0E7490; --accent-soft:#E0F0F4;
+  --ok:#1E9E62; --ok-soft:#E5F4EC; --warn:#B86E0C; --warn-soft:#F8EEDC; --bad:#C43C3C; --bad-soft:#F8E6E6; --hl:#E89B1C;
+  --sans:"IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0F181C;--surface:#172328;--line:#26363D;--text:#E6EEF0;--muted:#94A8B0;--accent:#4FB6CC;--accent-soft:#163139;--ok:#4CC48A;--ok-soft:#163026;--warn:#E3A54A;--warn-soft:#33270F;--bad:#EE7A7A;--bad-soft:#391C1C;--hl:#F0B048;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0F181C;--surface:#172328;--line:#26363D;--text:#E6EEF0;--muted:#94A8B0;--accent:#4FB6CC;--accent-soft:#163139;--ok:#4CC48A;--ok-soft:#163026;--warn:#E3A54A;--warn-soft:#33270F;--bad:#EE7A7A;--bad-soft:#391C1C;--hl:#F0B048;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:15px;line-height:1.55;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 64px}
+.wrap{max-width:1080px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+header{padding-top:30px;display:flex;flex-direction:column;gap:8px}
+.eyebrow{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+h1{font-size:26px;margin:0;text-wrap:balance} h2{font-size:21px;margin:0;text-wrap:balance} h3{font-size:14px;margin:0;letter-spacing:.03em;text-transform:uppercase;color:var(--muted)}
+p{margin:0;max-width:66ch}
+.muted{color:var(--muted)}
+.nav{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.nav button{font:inherit;font-size:14px;font-weight:600;padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--text);cursor:pointer}
+.nav button[aria-current="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.nav .done::after{content:" ✓"}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:16px;align-items:start}
+@media (max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.col{display:flex;flex-direction:column;gap:14px;min-width:0}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.pic{display:flex;gap:8px;flex-wrap:wrap;align-items:stretch}
+.pic .st{flex:1 1 140px;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:13.5px;display:flex;flex-direction:column;gap:4px;background:var(--bg)}
+.pic .st b{font-size:12px;color:var(--accent);letter-spacing:.03em;text-transform:uppercase}
+.pic .arrow{align-self:center;color:var(--muted);font-weight:700}
+.bad-note{background:var(--bad-soft);border-radius:10px;padding:10px 12px;font-size:14px}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{font:inherit;text-align:left;display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;padding:12px;border-radius:12px;border:2px solid var(--line);background:var(--surface);color:var(--text);cursor:pointer}
+.opt:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.opt .l{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:var(--accent-soft);color:var(--accent)}
+.opt[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.opt[aria-pressed="true"] .l{background:var(--accent);color:#fff}
+.opt .t{display:flex;flex-direction:column;gap:2px}
+.opt .t span{font-size:13.5px;color:var(--muted)}
+.prop{display:inline-block;font-size:11.5px;font-weight:700;padding:1px 8px;border-radius:999px;background:var(--ok-soft);color:var(--ok);margin-left:6px;vertical-align:1px}
+textarea{font:inherit;width:100%;min-height:64px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);padding:8px 10px}
+.saved{font-size:13px;color:var(--muted)}
+.saved.ok{color:var(--ok)}
+/* the mock of the program: always the app's light look */
+.app{color-scheme:light;background:#F4F6F7;color:#1B2A30;border:1px solid #CFD8DC;border-radius:12px;overflow:hidden;font-size:13px}
+.app .bar{background:#0E7490;color:#fff;padding:7px 12px;font-weight:600;display:flex;justify-content:space-between;gap:8px}
+.app .bar small{font-weight:500;opacity:.85}
+.app .body{padding:12px;display:flex;flex-direction:column;gap:8px}
+.app .card{background:#fff;border:1px solid #DCE3E6;border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.app .row{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.app .tag{font-size:11px;font-weight:700;border-radius:4px;padding:1px 7px;white-space:nowrap}
+.app .ok{background:#E3F4EA;color:#17683F} .app .warn{background:#F8EDD8;color:#8A5207} .app .bad{background:#F8E3E3;color:#A22F2F} .app .grey{background:#ECEFF1;color:#5A6A70}
+.app .btn{align-self:flex-start;font-weight:600;font-size:12px;padding:5px 10px;border-radius:6px;background:#0E7490;color:#fff}
+.app .btn.off{background:#B8C4C9}
+.app .gh{align-self:flex-start;font-weight:600;font-size:12px;padding:4px 9px;border-radius:6px;border:1px solid #C7D1D5;background:#fff}
+.app .field{border:1px solid #C7D1D5;border-radius:6px;padding:4px 8px;background:#fff;font-family:var(--mono);font-size:12px}
+.app .lbl{font-size:11px;color:#5A6A70}
+.app table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+.app td,.app th{padding:4px 6px;border-bottom:1px solid #E6EBED;text-align:left;font-size:12.5px}
+.app th{font-size:10.5px;color:#5A6A70;text-transform:uppercase;letter-spacing:.04em}
+.hl{outline:3px solid var(--hl);outline-offset:2px;border-radius:8px}
+.mockcap{font-size:12.5px;color:var(--muted)}
+footer{font-size:12.5px;color:var(--muted)}
+</style>
+
+<div class="wrap">
+<header>
+  <div class="eyebrow">REACH Medical Suite · questions from the first install · 1 Dec 2026</div>
+  <h1>Two questions about editing items</h1>
+  <p class="muted">One question at a time. Each starts with a picture of what it's about and why it came up. Pick an answer and the program on the right changes to show what it would do. The green “Proposed” is my recommendation. Your answer is saved as soon as you click.</p>
+  <div class="nav" id="nav"></div>
+</header>
+<div id="q"></div>
+<footer>Sources: BUGS.md B415–B417; your message of 1 Dec. Names in the pictures are examples.</footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+// All texts below are fixed strings written here, never viewer input; the viewer's note is set with .value/.textContent only.
+const Q = [
+ { id:"Q82", short:"Q82 · Edit an item, set categories",
+   title:"How do you correct an item and put items into categories?",
+   what:`Every item has a <b>name</b>, a <b>category</b> (Dressings, Fluids, Medication…) and a <b>unit</b> (box, amp, bag). Today you can set these only when you make a new item by hand. The items that came in from your stock list all arrived with <b>no category</b>, and nothing lets you change the name, category or unit afterwards.`,
+   pic:`<div class="st"><b>Stock list loaded</b>Every item comes in as “No category”</div><div class="arrow">→</div><div class="st"><b>Today</b>No Edit button. A typo in a name stays for good.</div><div class="arrow">→</div><div class="st"><b>Fix</b>An “Edit item” button on every item, and a quick way to sort many at once</div>`,
+   why:`Your findings 1 and 2 (B415, B416). The rules behind the screen already allow it: anyone who may change stock (Work level and up) may change an ordinary item's name, category and unit. Only the screen was missing. If a new name comes close to a controlled drug (for example “Morphine”), the item waits for a doctor, as an imported one does today. If an item already has that name, the program says so and changes nothing.`,
+   risk:`<b>What changes with the answer:</b> one item at a time works but is slow for a whole stock list. Ticking many in the Items list is faster, but one wrong tick moves items to the wrong category (each can be moved back).`,
+   opts:[
+    {k:"A", t:"Edit button on each item, plus tick many in the Items list", s:"On the item page: Edit item → name, category, unit. In the Items list: tick boxes, then “Put in category…”. Each change is in Activity.", prop:true},
+    {k:"B", t:"Edit button on each item only", s:"One item at a time. Simpler, slower for the loaded stock list."},
+    {k:"?", t:"Not sure", s:"I'll explain it differently."}],
+   mock(a){
+     const many = a==="A";
+     const edit = `<div class="card hl"><b>Edit item</b>
+        <div class="row"><span class="lbl">Name</span><span class="field">Gauze 10×10 cm</span></div>
+        <div class="row"><span class="lbl">Category</span><span class="field">Dressings ▾</span></div>
+        <div class="row"><span class="lbl">Unit</span><span class="field">pack</span></div>
+        <span class="btn">Save</span></div>`;
+     const list = many ? `<div class="card hl"><div class="row"><b>All items</b><span class="btn">Put 3 in category… ▾</span></div>
+        <table><tr><th></th><th>Item</th><th>Category</th></tr>
+        <tr><td>☑</td><td>Bandage 8 cm</td><td>—</td></tr><tr><td>☑</td><td>Gauze 10×10 cm</td><td>—</td></tr>
+        <tr><td>☑</td><td>Crepe bandage 10 cm</td><td>—</td></tr><tr><td>☐</td><td>Saline 0.9% 500 ml</td><td>—</td></tr></table></div>`
+       : `<div class="card"><span class="tag grey">Items list: no tick boxes. Open each item and use Edit.</span></div>`;
+     return `<div class="app"><div class="bar">Inventory › Gauze 10×10 cm<small>DEMO</small></div><div class="body">
+       <div class="card"><div class="row"><b>Gauze 10×10 cm</b><span class="gh">✎ Edit item</span></div><span class="lbl">No category · counted in pack</span></div>
+       ${edit}${list}</div></div>`; } },
+ { id:"Q83", short:"Q83 · Who changes a controlled drug",
+   title:"Who may change a controlled drug's name, unit or category?",
+   what:`A controlled drug's name and unit are what the register shows. Today <b>only the Head Doctor</b> may change anything about a controlled drug. You said: “If the name of a controlled drug needs to be changed, only the doctor can do that.”`,
+   pic:`<div class="st"><b>Today</b>Head Doctor only</div><div class="arrow">→</div><div class="st"><b>Q80 (built)</b>Any doctor marks a drug controlled alone, with her PIN</div><div class="arrow">→</div><div class="st"><b>Open point</b>The same for name, unit and category?</div>`,
+   why:`Your finding 3 (B417). The Head-Doctor-only rule came from hostile round 4 (B199), before Q80 made “any doctor” the rule for the controlled mark. Lines already in the register keep the name they were written with, so a rename never changes history; new lines use the new name.`,
+   risk:`<b>Why it matters:</b> if a nurse could rename a controlled drug, the register could show a different drug name than what is in the box. If only the Head Doctor can, a typo waits until she is at a computer.`,
+   opts:[
+    {k:"A", t:"Any doctor, with her PIN; nurses can't", s:"Same as Q80: any doctor on the doctors' list changes name, unit or category of a controlled drug, confirmed with her PIN. A nurse sees the values but no Edit button.", prop:true},
+    {k:"B", t:"Head Doctor only (as today)", s:"Other doctors see no Edit button on a controlled drug."},
+    {k:"C", t:"Any doctor with PIN; a nurse asks a doctor", s:"Like the controlled mark: a nurse's change waits in “Asked by a nurse” until a doctor approves it."},
+    {k:"?", t:"Not sure", s:"I'll explain it differently."}],
+   mock(a){
+     const who = a==="B" ? "Dr A. Example (Head Doctor)" : "Dr B. Example (Doctor)";
+     const nurse = a==="C" ? `<span class="tag warn">Nurse: “Ask a doctor to change it” → waits in Controlled drugs › Asked by a nurse</span>`
+       : a==="B" ? `<span class="tag grey">Other doctors and nurses: no Edit button on a controlled drug</span>` : `<span class="tag grey">Nurses: no Edit button on a controlled drug</span>`;
+     return `<div class="app"><div class="bar">Inventory › Morphine 10 mg/ml (demo)<small>DEMO</small></div><div class="body">
+       <div class="card hl"><b>Edit controlled drug</b><span class="lbl">Signed in: ${who}</span>
+        <div class="row"><span class="lbl">Name</span><span class="field">Morphine 10 mg/ml</span></div>
+        <div class="row"><span class="lbl">Unit</span><span class="field">amp</span></div>
+        <div class="row"><span class="lbl">Your PIN</span><span class="field">••••••</span></div>
+        <span class="btn">Save</span>
+        <span class="lbl">Register lines already written keep the old name.</span></div>
+       <div class="card">${nurse}</div></div></div>`; } },
+];
+let cur = 0, answers = {}, notes = {}, db = null;
+try { cur = Math.min(Q.length-1, Math.max(0, +(localStorage.getItem("q83.cur")||0))); } catch(e) {}
+const $ = id => document.getElementById(id);
+function nav(){
+  $("nav").replaceChildren(...Q.map((q,i)=>{ const b=document.createElement("button"); b.type="button"; b.textContent=q.short; b.setAttribute("aria-current",String(i===cur)); if(answers[q.id]) b.className="done"; b.onclick=()=>{cur=i; try{localStorage.setItem("q83.cur",String(i));}catch(e){} render();}; return b; }));
+}
+function render(){
+  nav();
+  const q = Q[cur], a = answers[q.id] || q.opts.find(o=>o.prop).k;
+  $("q").innerHTML = `<div class="grid"><div class="col">
+     <div class="box"><h2>${q.title}</h2></div>
+     <div class="box"><h3>What it's about</h3><p>${q.what}</p><div class="pic">${q.pic}</div></div>
+     <div class="box"><h3>Why it came up</h3><p>${q.why}</p><div class="bad-note">${q.risk}</div></div>
+     <div class="box"><h3>Your answer</h3><div class="opts" id="opts"></div>
+       <label for="note-${q.id}" class="muted" style="font-size:13.5px">Anything to add (optional)</label><textarea id="note-${q.id}"></textarea>
+       <div class="saved" id="saved"></div></div>
+   </div><div class="col"><div class="mockcap">What the program would show${answers[q.id]?"":" (with the proposed answer, until you pick one)"}:</div><div id="mock">${q.mock(a==="?"?q.opts.find(o=>o.prop).k:a)}</div></div></div>`;
+  const opts=$("opts");
+  q.opts.forEach(o=>{ const b=document.createElement("button"); b.type="button"; b.className="opt"; b.setAttribute("aria-pressed",String(answers[q.id]===o.k));
+    b.innerHTML=`<span class="l">${o.k}</span><span class="t"><b>${o.t}${o.prop?'<span class="prop">Proposed</span>':""}</b><span>${o.s}</span></span>`;
+    b.onmouseenter=()=>{ if(o.k!=="?") $("mock").innerHTML=q.mock(o.k); };
+    b.onmouseleave=()=>{ const s=answers[q.id]||q.opts.find(x=>x.prop).k; $("mock").innerHTML=q.mock(s==="?"?q.opts.find(x=>x.prop).k:s); };
+    b.onclick=()=>{ answers[q.id]=o.k; save(q); render(); };
+    opts.appendChild(b); });
+  const ta=$("note-"+q.id); ta.value = notes[q.id]||"";
+  let t=null; ta.oninput=()=>{ notes[q.id]=ta.value; clearTimeout(t); t=setTimeout(()=>save(q),800); };
+  status(q);
+}
+function status(q, msg){
+  const s=$("saved"); if(!s) return;
+  if (msg) { s.textContent=msg; s.className="saved"; return; }
+  if (answers[q.id]) { s.textContent = db ? `Saved: ${answers[q.id]}. Claude can read it.` : `Picked ${answers[q.id]}. Saving isn't available in this view: tell Claude in chat.`; s.className = db ? "saved ok" : "saved"; }
+  else s.textContent = "Not answered yet.";
+}
+async function save(q){
+  if (!db) { status(q); return; }
+  try { await db.collection("answers").doc(q.id).set({ question:q.id, answer:answers[q.id]||null, note:(notes[q.id]||"").slice(0,2000), at:new Date().toISOString() }); status(q); }
+  catch(e){ status(q, "Couldn't save just now. Try clicking your answer again."); }
+}
+render();
+(async()=>{
+  try { db = await window.claude?.use?.("db"); } catch(e) { db = null; }
+  if (!db) { status(Q[cur]); return; }
+  try {
+    for (const q of Q) { const d = await db.collection("answers").doc(q.id).get(); const v = d && (typeof d.data==="function" ? d.data() : d.data); if (v && v.answer) { answers[q.id]=String(v.answer).slice(0,2); notes[q.id]=typeof v.note==="string"?v.note:""; } }
+  } catch(e) {}
+  render();
+})();
+})();
+</script>

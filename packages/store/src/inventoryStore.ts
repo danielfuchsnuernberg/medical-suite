@@ -8,6 +8,40 @@ import { Refused, keeping, createArrival } from "./accounts";
 
 export interface LineValues { qty: unknown; required: unknown; lot?: unknown; expiry?: unknown }
 
+/** B415/B416/B417 (Q82, Q83 = A, Danny 1 Dec 2026): the values an item edit may change (name, category, unit). */
+export interface ItemEdit { name?: unknown; categoryId?: unknown; unit?: unknown }
+/** Q82/Q83: works out the change an edit makes to one item, checked like a new item's name (B161, B92, B215); null when nothing
+ *  changes. Used for ordinary items here and for controlled drugs by a doctor (registerStore.editControlled). */
+export function itemEditData(door: Door, itemId: string, v: ItemEdit): Record<string, unknown> | null {
+  const it = door.get("item", itemId); if (!it) throw new Refused("That item isn't there any more.");
+  if (it.state !== "Active") throw new Refused("Restore the item first.");
+  const out: Record<string, unknown> = {};
+  if (v.name !== undefined) {
+    const name = cleanItemName(String(v.name ?? "")).trim().replace(/\s+/g, " ");
+    if (name !== String(it.name ?? "")) {
+      if (mixedScript(name)) throw new Refused(InventoryStore.MIXED);
+      const why = itemNameProblem(door.records("item"), name, itemId);
+      if (why) throw new Refused(/already there/.test(why) ? `Another item is already called “${name}”. Nothing was changed.` : why);
+      const k = sameDrugKey(name), cd = door.records("item").find(i => i.id !== itemId && i.controlled === true && sameDrugKey(String(i.name)) === k);
+      if (k && cd) throw new Refused(`“${name}” is the controlled drug “${String(cd.name)}”. Nothing was changed.`);
+      out.name = name;
+    }
+  }
+  if (v.unit !== undefined) {
+    const unit = String(v.unit ?? "").trim().replace(/\s+/g, " ");
+    if (unit.length > 40) throw new Refused("A unit of at most 40 characters, please.");
+    if (unit !== String(it.unit ?? "")) out.unit = unit;
+  }
+  if (v.categoryId !== undefined) {
+    const cat = v.categoryId === null || v.categoryId === "" ? null : String(v.categoryId);
+    if (cat !== (it.categoryId ? String(it.categoryId) : null)) {
+      if (cat !== null && door.get("category", cat)?.state !== "Active") throw new Refused("Pick a category that is in use (Settings › Inventory categories).");
+      out.categoryId = cat;
+    }
+  }
+  return Object.keys(out).length ? out : null;
+}
+
 export class InventoryStore {
   /** B270: saves checked against the rules first (see `keeping`). */
   private get kept() { return keeping(this.door); }
@@ -58,6 +92,38 @@ export class InventoryStore {
     });
   }
 
+  /** B416 (Q82 = A): change an ordinary item's name, category or unit (Work level, a doctor or nurse: A9). A controlled drug is
+   *  changed only by a doctor with her PIN (Q83 = A: registerStore.editControlled). Returns false when nothing changed. */
+  editItem(actor: StoredRecord, itemId: string, v: ItemEdit) {
+    return this.one(async () => {
+      const me = this.allowed(actor, "changeStock");
+      if (this.item(itemId).controlled === true) throw new Refused(InventoryStore.CD_EDIT);
+      const data = itemEditData(this.door, itemId, v); if (!data) return false;
+      // B418: an item that waits for a doctor (named like a controlled drug) keeps its name until she decides: a rename would end the wait
+      if ("name" in data) { const w = this.sameDrugWait(itemId); if (w) throw new Refused(`“${String(this.item(itemId).name)}” waits for a doctor (its name is close to the controlled drug “${String(w.drug.name)}”): its name can't change until she decides. Nothing was changed.`); }
+      await this.kept.apply({ recordType: "item", recordId: itemId, op: "set", data, by: me.id });
+      return true;
+    });
+  }
+  /** B415 (Q82 = A): put several items in one category (or none) in one save. Controlled drugs are left out (Q83: a doctor changes
+   *  them on the item's page, with her PIN), and so are items already there. */
+  setCategory(actor: StoredRecord, itemIds: string[], categoryId: string | null) {
+    return this.one(async () => {
+      const me = this.allowed(actor, "changeStock");
+      if (categoryId !== null && this.door.get("category", categoryId)?.state !== "Active") throw new Refused("Pick a category that is in use (Settings › Inventory categories).");
+      let controlled = 0; const msgs: { recordType: string; recordId: string; op: "set"; data: Record<string, unknown>; by: string }[] = [];
+      for (const id of [...new Set(itemIds)]) {
+        const it = this.door.get("item", id); if (!it) continue;
+        if (it.controlled === true) { controlled++; continue; }
+        if ((it.categoryId ? String(it.categoryId) : null) === categoryId) continue;
+        msgs.push({ recordType: "item", recordId: id, op: "set", data: { categoryId }, by: me.id });
+      }
+      if (msgs.length) await this.kept.applyAll(msgs);
+      return { changed: msgs.length, controlled };
+    });
+  }
+  static CD_EDIT = "This is a controlled drug: only a doctor changes its name, unit or category, on its page with her PIN.";
+
   /** F8.4: the item in one more place. */
   addLine(actor: StoredRecord, itemId: string, locationId: string, v: LineValues) {
     return this.one(async () => {
@@ -85,7 +151,7 @@ export class InventoryStore {
     return InventoryStore.sameDrugText(String(this.door.get("item", itemId)?.name ?? ""), String(w.drug.name), w.how);
   }
   private notSameDrug(itemId: string) { const why = this.sameDrugProblem(itemId); if (why) throw new Refused(why); }
-  static sameDrugText = (name: string, drug: string, how: "same" | "near" = "same") => `“${name}” has ${how === "same" ? "the same name as" : "a name close to"} the controlled drug “${drug}”. Its stock can't change here until the Head Doctor decides whether it is that drug: ask the Head Doctor to answer it on Controlled drugs (in the menu). If it is a different drug, its stock changes here as usual again; if it is the same drug, it becomes a controlled drug and its stock moves only through the register.`;
+  static sameDrugText = (name: string, drug: string, how: "same" | "near" = "same") => `“${name}” has ${how === "same" ? "the same name as" : "a name close to"} the controlled drug “${drug}”. Its stock can't change here until a doctor decides whether it is that drug: ask a doctor to answer it on Controlled drugs (in the menu). If it is a different drug, its stock changes here as usual again; if it is the same drug, it becomes a controlled drug and its stock moves only through the register.`;
   static MIXED = "This name mixes alphabets: some letters only look like ordinary ones (for example a Cyrillic “М” or a dotless “ı”). Type it again using one keyboard.";
   static CD_REGISTER = "This is a controlled drug. Its stock changes only through the controlled-drug register (Controlled drugs in the menu), with a witness and the running balance.";
 
@@ -276,11 +342,11 @@ export class InventoryStore {
             msgs.push({ recordType: "importwait", op: "create", data: { item: nm, itemId: r.itemId, unit: r.unit, locationId: placeId, qty: amount.get(r), lot: r.lot, expiry: r.expiry, required: reqd.get(r) ?? null, month: r.month, file: fileName, sheet: r.sheet, row: r.row, why: r.waits, ...(note ? { toCheck: note } : {}), ...(r.near ? { near: r.near } : {}) }, by });
             continue;
           }
-          if (isControlledName(nm)) throw new Refused(`${nm} is a controlled drug: it can only wait for the Head Doctor. Nothing was loaded.`);
-          if (waitKeys.has(sameDrugKey(nm))) throw new Refused(`${nm} waits for the Head Doctor as a controlled drug (marked in a stock list): its rows can only wait too. Nothing was loaded.`);
+          if (isControlledName(nm)) throw new Refused(`${nm} is a controlled drug: it can only wait for a doctor. Nothing was loaded.`);
+          if (waitKeys.has(sameDrugKey(nm))) throw new Refused(`${nm} waits for a doctor as a controlled drug (marked in a stock list): its rows can only wait too. Nothing was loaded.`);
           let itemId = r.itemId ?? itemIds.get(norm(nm)) ?? null;
           if (!itemId) { itemId = newRecordId(); itemIds.set(norm(nm), itemId); const itemNo = nextNumber("I", [...this.door.records("item"), ...msgs.filter(m => m.recordType === "item").map(m => ({ id: m.recordId, ...m.data }))], "itemNo", 4); msgs.push({ recordType: "item", recordId: itemId, op: "create", data: { itemNo, name: nm, categoryId: null, unit: r.unit, controlled: false }, by }); }
-          else if (this.door.get("item", itemId)?.controlled === true) throw new Refused(`${nm} is a controlled drug: it can only wait for the Head Doctor. Nothing was loaded.`);
+          else if (this.door.get("item", itemId)?.controlled === true) throw new Refused(`${nm} is a controlled drug: it can only wait for a doctor. Nothing was loaded.`);
           const same = lines.find(l => l.itemId === itemId && l.locationId === placeId && String(l.lot ?? "").trim().toLowerCase() === r.lot.trim().toLowerCase() && String(l.expiry ?? "") === String(r.expiry ?? ""));
           if (same) { msgs.push({ recordType: "line", recordId: same.id, op: "count", data: { qty: amount.get(r), basedOn: same.lastCountAt ?? null, from: fileName }, by }); if (r.check || same.toCheck) msgs.push({ recordType: "line", recordId: same.id, op: "set", data: { toCheck: r.check ?? null }, by }); }   // B106: a clean row clears the old mark
           else msgs.push({ recordType: "line", op: "create", data: { itemId, locationId: placeId, qty: amount.get(r), required: reqd.get(r) ?? null, lot: r.lot, expiry: r.expiry, ...(r.check ? { toCheck: r.check } : {}) }, by });

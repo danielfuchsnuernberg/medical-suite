@@ -237,7 +237,7 @@ export default function App() {
       const held = typedIds.filter(waitsHead);
       const ids = typedIds.filter(id => !held.includes(id));
       const itemsOf = (lineIds) => [...new Set(lineIds.map(id => String(door.get("item", String(door.get("line", id)?.itemId))?.name ?? "an item")))];
-      const heldWords = (lineIds) => { const n = itemsOf(lineIds); return `${n.map(x => `“${x}”`).join(", ")} ${n.length === 1 ? "waits" : "wait"} for the Head Doctor (Controlled drugs)`; };
+      const heldWords = (lineIds) => { const n = itemsOf(lineIds); return `${n.map(x => `“${x}”`).join(", ")} ${n.length === 1 ? "waits" : "wait"} for a doctor (Controlled drugs)`; };
       if (!ids.length && held.length) { toast(`Nothing was saved: ${heldWords(held)}. The count stays typed.`, "danger"); return false; }
       const places = new Set(ids.map(id => door.get("line", id)?.locationId));
       const notCounted = data.inv.lines.filter(l => places.has(l.locationId) && !ids.includes(l.id) && door.get("item", l.itemId)?.controlled !== true).length;
@@ -283,7 +283,9 @@ export default function App() {
   const waitingCd = register.waitingAll();
   const cdBadge = register.isDoctor(me.id) ? waitingCd.length : 0;
   const emergencies = waitingCd.filter(r => r.status === "emergency");
-  // F12.14: Management is told when there is no Head Doctor (nobody can mark a controlled drug until it names one)
+  // Q80: nurses' requests to make a drug controlled or not wait for a doctor (doctors see them on Home and under Controlled drugs)
+  const markAsks = register.isDoctor(me.id) && typeof register.markRequests === "function" ? register.markRequests() : [];
+  // F12.14: Management is told when there is no Head Doctor (Q80: doctors still mark drugs controlled; the Head Doctor's own work waits)
   const noHead = can(me.level, "changeLevels") && register.heads().length === 0 ? (register.doctors().length ? "choose" : "no-doctor") : false;
   // B280: every notice shown "for a week" is aged the same way: from the later of when it reached this computer and its own date
   // (a Mac with its clock set back can't hide them); state/alertAge.js
@@ -442,7 +444,7 @@ export default function App() {
           {prev && !ownBack ? <div className="backbar"><button type="button" className="btn small backlink" data-testid="back" onClick={back}><Icon name="back" width={14} stroke={2} />{backLabel}</button></div> : null}
           <ErrorBoundary resetKey={`${view}|${nav}|${itemId}|${personId}`} onHome={() => go("home", null, false)}>
           {window.__mdTest && window.__mdTest.breakScreen === view ? <Broken /> : null}
-          {view === "home" ? <Home go={go} today={today} baseName={settings.baseName} emergencies={emergencies.length} noHead={noHead} lockout={lockout} newComputers={newComputers} toCheck={toCheck} onChecked={checkOne} pinReset={pinReset} signAlert={signAlert} refusedHere={refusedHere} versionWarn={versionWarn} wrongTries={wrongTries} pinShort={pinShort} headNote={headNote} onConfirmPin={confirmPin} restores={restores} mayManage={mayManage} onRestore={answerRestore} apart={apart} apartHeld={apart && apart.here === "refused" ? heldWhileApart(door).length : 0} mutual={mutual} onSettleMutual={settleMutual} toConfirm={toConfirm} onConfirmWitness={confirmWitness} witnessPin={witnessPin} duplicates={duplicates} capWarnings={capWarnings} sameName={sameName} archivedHeld={archivedHeld} below={belowLines.length} belowLines={belowLines} onBelow={countAt} />
+          {view === "home" ? <Home go={go} today={today} baseName={settings.baseName} emergencies={emergencies.length} markAsks={markAsks} noHead={noHead} lockout={lockout} newComputers={newComputers} toCheck={toCheck} onChecked={checkOne} pinReset={pinReset} signAlert={signAlert} refusedHere={refusedHere} versionWarn={versionWarn} wrongTries={wrongTries} pinShort={pinShort} headNote={headNote} onConfirmPin={confirmPin} restores={restores} mayManage={mayManage} onRestore={answerRestore} apart={apart} apartHeld={apart && apart.here === "refused" ? heldWhileApart(door).length : 0} mutual={mutual} onSettleMutual={settleMutual} toConfirm={toConfirm} onConfirmWitness={confirmWitness} witnessPin={witnessPin} duplicates={duplicates} capWarnings={capWarnings} sameName={sameName} archivedHeld={archivedHeld} below={belowLines.length} belowLines={belowLines} onBelow={countAt} />
             : view === "overview" ? <Overview inv={data.inv} today={today} dateStyle={settings.dateStyle} open={(f) => go("where", f)} openItem={openItem} openItems={() => go("items")} />
             : view === "where" ? <StockList inv={data.inv} today={today} dateStyle={settings.dateStyle} filter={filter} setFilter={setFilter} openItem={openItem} me={me} store={inventory} toast={toast} openRegister={() => go("cd")} lossIds={loss.ids} />
             : view === "item" ? <ItemPage itemId={itemId} me={me} door={door} inv={data.inv} store={inventory} tick={tick} today={today} timeZone={settings.timeZone} dateStyle={settings.dateStyle} back={back} backLabel={backLabel} toast={toast} openRegister={() => go("cd")} register={register} countAt={countAt} />

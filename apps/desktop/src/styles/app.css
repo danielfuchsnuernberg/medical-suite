@@ -145,7 +145,8 @@ button{font-family:inherit}
 .table th{text-align:left;font-size:var(--fs-label);font-weight:600;color:var(--text-muted);padding:6px 8px;border-bottom:1px solid var(--border)}
 .table td{padding:8px;border-bottom:1px solid var(--border);vertical-align:middle}
 .table tr.archived td{opacity:.55}
-.table .actions{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
+.table .actions{text-align:right}   /* B413: stays a table cell, so its line meets the row's line */
+.table .actions > *{margin:3px 0 3px 6px}
 .you{margin-left:6px;font-size:var(--fs-label);font-weight:600;color:var(--accent);background:var(--accent-soft);padding:1px 6px;border-radius:var(--r-pill)}
 .code-box{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-radius:var(--r-md);background:var(--accent-soft);border:1px solid var(--accent-border);font-size:var(--fs-sm)}
 .code-box .btn{align-self:flex-start}
@@ -158,7 +159,8 @@ button{font-family:inherit}
   .table tr{display:grid;grid-template-columns:1fr auto;gap:4px 10px;padding:10px 0;border-bottom:1px solid var(--border)}
   .table td{border:0;padding:0}
   .table td:nth-child(2),.table td:nth-child(4){grid-column:1;font-size:var(--fs-xs);color:var(--text-muted)}
-  .table .actions{grid-column:1 / -1;justify-content:flex-start}
+  .table .actions{grid-column:1 / -1;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-start;text-align:left}
+  .table .actions > *{margin:0}
   /* B146: a long name is cut, the level always shows */
   .who-name{display:inline-block;max-width:90px;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}
 }
@@ -498,6 +500,8 @@ body:has(.trial-stripe) .signin{padding-bottom:42px}
 .modesw .ask{flex-basis:100%;color:var(--text-muted)}
 .kv{display:grid;grid-template-columns:170px 1fr;gap:8px;font-size:var(--fs-sm);align-items:baseline}
 .kv > span:first-child{color:var(--text-muted)}
+dl.kv{grid-template-columns:max-content minmax(0,1fr)}   /* B414: the label takes its own width, the text the rest */
+dl.kv dd{overflow-wrap:break-word}
 @media (max-width:720px){.kv{grid-template-columns:1fr}}
 .mono{font-family:var(--font-mono);font-size:var(--fs-xs)}
 .joinbox{display:flex;flex-direction:column;gap:6px;align-items:flex-start;padding:10px 12px;margin-bottom:12px;border-radius:var(--r-md);background:var(--accent-soft);font-size:var(--fs-sm)}
@@ -516,3 +520,8 @@ body:has(.overlay) .toasts{bottom:auto;top:16px}
 .fv-actions{display:flex;gap:8px;flex-wrap:wrap}
 /* Q56 = A: the idle sign-out notice (real side) */
 .idle-notice{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:950;background:var(--text);color:#fff;padding:10px 16px;border-radius:var(--r-sm);font-size:13px;box-shadow:var(--shadow-md);max-width:calc(100vw - 32px)}
+
+/* B415 (Q82 = A): tick several items, put them in one category */
+.tickbox{margin:0 8px 0 0;vertical-align:-2px}
+.bulkbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 10px;margin:0 0 8px;border:1px solid var(--border-strong);border-radius:var(--r-sm);background:var(--surface-2, var(--surface))}
+.bulkbar select{font:inherit;font-size:var(--fs-sm)}

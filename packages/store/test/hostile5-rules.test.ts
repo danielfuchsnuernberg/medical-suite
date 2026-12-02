@@ -108,7 +108,7 @@ describe("B245 a restore never writes what the rules would refuse; a refused res
     const A = await trialMac();
     const n = A.d.messages().length;
     await expect(A.d.applyAll([{ recordType: "item", recordId: A.morphine, op: "set", data: { name: "Renamed" }, by: A.danny }, { recordType: "event", op: "create", data: { what: "x" }, by: A.danny }], { mustKeep: true }))
-      .rejects.toThrow(/Refused: only the Head Doctor changes a controlled drug/);
+      .rejects.toThrow(/Refused: only a doctor changes a controlled drug/);
     expect(A.d.messages().length).toBe(n);
   }, T);
 });

@@ -506,7 +506,7 @@ function foldPass(sorted: Change[], country: string, rules: boolean, infl: Set<C
         if (passOver) { quiet.add(c); befores.push(undefined); continue; }
         if (goneAlike.size && (c.recordType === "item" || c.recordType === "cdline") && goneAlike.has(c.recordType === "item" ? c.recordId : String(c.data?.itemId))) {   // B407
           const nm = String(records.get("item")?.get(c.recordType === "item" ? c.recordId : String(c.data?.itemId))?.name ?? "an item");
-          left.push({ change: c, why: `the Head Doctor's answer “the same drug” for ${nm}: left out, because ${nm} was archived on another computer meanwhile (the controlled mark itself counts)` }); befores.push(undefined); continue;
+          left.push({ change: c, why: `the doctor's answer “the same drug” for ${nm}: left out, because ${nm} was archived on another computer meanwhile (the controlled mark itself counts)` }); befores.push(undefined); continue;
         }
         let why: string | null;
         if (restoring && c.op === "create" && !isRestoreEv(c) && c.recordType !== "event" && records.get(c.recordType)?.has(c.recordId)) { quiet.add(c); befores.push(undefined); continue; }
