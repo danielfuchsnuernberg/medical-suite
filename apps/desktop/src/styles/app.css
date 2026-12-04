@@ -313,7 +313,8 @@ button.att:hover{filter:brightness(.97)}
 .count{display:flex;flex-direction:column;gap:16px}
 .findbox{display:flex;align-items:center;gap:6px;flex:1 1 180px;max-width:320px;padding:0 10px;border:1px solid var(--border-strong);border-radius:var(--r-sm);background:var(--surface);color:var(--text-faint)}
 .findbox input{border:0;outline:0;background:none;font:inherit;font-size:var(--fs-sm);color:var(--text);padding:7px 0;flex:1;min-width:0}
-.findbox:focus-within{border-color:var(--accent)}
+.findbox:focus-within{border-color:var(--accent);box-shadow:var(--focus-ring)}
+.findbox input:focus-visible{box-shadow:none}   /* B420: one ring, round the whole box, not a second one round the text */
 .cnt-in{width:84px;font:inherit;font-size:var(--fs-body);padding:6px 8px;border:1px solid var(--border-strong);border-radius:var(--r-sm);background:var(--surface);color:var(--text);text-align:right}
 .cnt-in.typed{border-color:var(--accent);background:var(--accent-soft)}
 .cnt-in.bad{border-color:var(--danger);background:var(--danger-soft);color:var(--danger-text)}
@@ -355,6 +356,10 @@ button.att:hover{filter:brightness(.97)}
 .cdcard .bal small{font-size:12px;color:var(--text-muted);font-weight:500}
 .cdcard .badge{align-self:flex-start}
 .tscroll{overflow-x:auto}
+/* B423: when a list is wider than the window, the sideways scroll bar stays visible so nothing looks cut off */
+.tscroll::-webkit-scrollbar{height:10px}
+.tscroll::-webkit-scrollbar-thumb{background:var(--border-strong);border-radius:5px}
+.tscroll::-webkit-scrollbar-track{background:transparent}
 .ledger td,.ledger th{white-space:normal}
 .ledger .n{text-align:right;font-variant-numeric:tabular-nums}
 .ledger .nowrap{white-space:nowrap}
@@ -525,3 +530,38 @@ body:has(.overlay) .toasts{bottom:auto;top:16px}
 .tickbox{margin:0 8px 0 0;vertical-align:-2px}
 .bulkbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 10px;margin:0 0 8px;border:1px solid var(--border-strong);border-radius:var(--r-sm);background:var(--surface-2, var(--surface))}
 .bulkbar select{font:inherit;font-size:var(--fs-sm)}
+
+/* B421, B422 (Danny, 3 Dec 2026): columns keep their width when a search, a filter or a profession note changes what is in them.
+   B423 (5 Dec): every width is a share of the table (fixed pixels only for the No. and the + − buttons, which never change), badges wrap inside their cell, and the name column keeps the rest, so a narrower window
+   shrinks every column a little instead of squeezing the names to nothing. */
+@media (min-width:721px){
+  .table.fixed{table-layout:fixed}
+  @media (max-width:1000px){ .table.fixed th, .table.fixed td{padding-left:6px;padding-right:6px} }
+  .table.fixed td{overflow-wrap:break-word;hyphens:auto}   /* a word too long for its column breaks as “Dress-ings”, not “Dressin gs” */
+  /* a badge in a narrow column wraps onto two lines instead of reaching into the next column */
+  .table.fixed td .badge{white-space:normal;max-width:100%;line-height:1.25;hyphens:manual}
+  .table.fixed td .badge::before{flex:none}   /* the dot stays round when the badge wraps */
+  [data-testid="items"] td:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  /* Item list: No. · Item (rest) · Category · Total · Places · Next expiry · Stock */
+  .table.fixed .c-no{width:76px} .table.fixed .c-no-tick{width:100px}   /* “I-0217” always fits */
+  [data-testid="items"] .c-cat{width:14%} [data-testid="items"] .c-num{width:9%} [data-testid="items"] .c-places{width:7%}
+  [data-testid="items"] .c-date{width:13%} [data-testid="items"] .c-stock{width:17%}
+  /* Store and bags: Item (rest) · Category · Place · On hand · Required · Stock · Expiry · + − */
+  [data-testid="lines"] .c-cat{width:14%} [data-testid="lines"] .c-place{width:13%} [data-testid="lines"] .c-num{width:10%}
+  [data-testid="lines"] .c-req{width:9%} [data-testid="lines"] .c-stock{width:15%} [data-testid="lines"] .c-date{width:13%}
+  [data-testid="lines"], [data-testid="items"]{min-width:600px}   /* below this the list scrolls sideways (B423) */
+  [data-testid="lines"] .c-acts{width:88px}   /* the + and − buttons always fit */
+  /* with the + − column (Work level and up) the other columns give up a little room, so the Item column keeps its share */
+  [data-testid="lines"]:has(th.c-acts) .c-cat{width:13%} [data-testid="lines"]:has(th.c-acts) .c-place{width:11%}
+  [data-testid="lines"]:has(th.c-acts) .c-num{width:9%} [data-testid="lines"]:has(th.c-acts) .c-req{width:7%}
+  [data-testid="lines"]:has(th.c-acts) .c-stock{width:13%} [data-testid="lines"]:has(th.c-acts) .c-date{width:12%}
+  /* People and access: Name · Job · Profession (rest) · Level · Password · buttons */
+  .people-table{min-width:820px}   /* six columns with boxes and buttons: below this the table scrolls sideways (B423) */
+  .table.fixed .c-name{width:17%} .table.fixed .c-job{width:12%} .table.fixed .c-level{width:15%}
+  .table.fixed .c-pw{width:13%} .table.fixed .c-acts2{width:19%}
+  .people-table select{max-width:100%}
+  .people-table td.actions .btn{white-space:normal;max-width:100%}
+  /* Staff: Person (rest) · Department · Office · Level · Training */
+  .table.fixed .c-dept{width:18%} .table.fixed .c-office{width:14%} .staff-table .c-level{width:11%} .table.fixed .c-train{width:24%}
+}
+

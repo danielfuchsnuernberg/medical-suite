@@ -1,5 +1,18 @@
 # CHECKLIST — REACH Medical Suite
-**Now:** Workflow B · 0.3.2 built (Q82, Q83, B415–B419) · waiting for Danny: install 0.3.2 on both Macs the same day; yes to commit and push; make GitHub private (Q58)
+**Now:** Workflow B · 0.3.3 built (B420–B423, Q84 = B) · waiting for Danny: install 0.3.3 on both Macs the same day; make GitHub private (Q58)
+
+### STEP 10 — 0.3.3: Danny's findings on 0.3.2 (B420–B423) (Workflow B, 3–5 Dec 2026)
+**Goal:** the search box and the list columns look right at every window width.
+**Checklist:**
+- [x] B420–B423 written in BUGS.md
+- [x] Q84 answered (B, 4 Dec): nothing changes
+- [x] Built: one ring on the search box; columns keep their place; nothing squeezed, overlapping or cut off at 800–1400 px
+- [x] Full run: 968 unit, 306 program, 23 installed (0.3.3)
+- [ ] Danny installs 0.3.3 on both Macs and looks at a narrow window
+**Tests for this stage:**
+- [x] b420-layout (3 tests); B423 fails on the 3 Dec layout
+**Status:** 🟡 IN PROGRESS (built 5 Dec; install waits for Danny)
+**Open questions:** none
 
 ### STEP 6 — Items: edit and categories (B415–B417): wait for approval (Workflow B, 1 Dec 2026)
 **Goal:** Danny answers Q82–Q83 and says GO before B415–B417 are built.

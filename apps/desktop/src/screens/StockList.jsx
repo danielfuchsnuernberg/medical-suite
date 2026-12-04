@@ -107,8 +107,9 @@ export default function StockList({ inv, today, dateStyle, filter, setFilter, op
           </div>
         </div>
         {shown.length === 0 ? <p className="empty">No lines match these filters.</p> : (
-          <table className="table stock" data-testid="lines">
-            <thead><tr><th>Item</th><th className="hide-sm">Category</th>{loc ? null : <th>Place</th>}<th>On hand</th><th>{loc ? (loc.kind === "store" ? "Reorder at" : "Required") : "Required / reorder at"}</th><th>Stock</th><th>Expiry</th>{work ? <th><span className="sr">Restock or dispense</span></th> : null}</tr></thead>
+          <div className="tscroll">   {/* B423: in a very narrow window the list scrolls sideways instead of chopping words */}
+          <table className="table stock fixed" data-testid="lines">
+            <thead><tr><th>Item</th><th className="hide-sm c-cat">Category</th>{loc ? null : <th className="c-place">Place</th>}<th className="c-num">On hand</th><th className="c-req">{loc ? (loc.kind === "store" ? "Reorder at" : "Required") : "Required / reorder at"}</th><th className="c-stock">Stock</th><th className="c-date">Expiry</th>{work ? <th className="c-acts"><span className="sr">Restock or dispense</span></th> : null}</tr></thead>
             <tbody>
               {shown.map(l => {
                 const store = isStore(l.locationId);
@@ -136,6 +137,7 @@ export default function StockList({ inv, today, dateStyle, filter, setFilter, op
               })}
             </tbody>
           </table>
+          </div>
         )}
       </section>
       {adj ? <AdjustDialog line={inv.lines.find(x => x.id === adj.lineId)} item={items.get(inv.lines.find(x => x.id === adj.lineId)?.itemId)} placeName={placeName} kind={adj.kind} store={store} me={me}

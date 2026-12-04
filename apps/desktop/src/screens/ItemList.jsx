@@ -91,8 +91,9 @@ export default function ItemList({ inv, door, me, today, dateStyle, openItem, st
             {bulkWhy ? <span className="form-err" role="alert">{bulkWhy}</span> : null}
           </div>) : null}
         {shown.length === 0 ? <p className="empty">{rows.length ? "No items match." : "No items yet."}</p> : (
-          <table className="table stock" data-testid="items">
-            <thead><tr><th>{work ? <input type="checkbox" className="tickbox" aria-label="Tick all shown items" checked={allTicked} onChange={() => setPicked(allTicked ? new Set() : new Set(pickable.map(r => r.id)))} /> : null}No.</th><th>Item</th><th className="hide-sm">Category</th><th>Total</th><th className="hide-sm">Places</th><th>Next expiry</th><th>Stock</th></tr></thead>
+          <div className="tscroll">   {/* B423: in a very narrow window the list scrolls sideways instead of chopping words */}
+          <table className="table stock fixed" data-testid="items">
+            <thead><tr><th className={work ? "c-no c-no-tick" : "c-no"}>{work ? <input type="checkbox" className="tickbox" aria-label="Tick all shown items" checked={allTicked} onChange={() => setPicked(allTicked ? new Set() : new Set(pickable.map(r => r.id)))} /> : null}No.</th><th>Item</th><th className="hide-sm c-cat">Category</th><th className="c-num">Total</th><th className="hide-sm c-places">Places</th><th className="c-date">Next expiry</th><th className="c-stock">Stock</th></tr></thead>
             <tbody>
               {shown.map(r => (
                 <tr key={r.id} data-item={r.id} className={`click${r.archived ? " archived" : ""}`} onClick={() => openItem(r.id)}>
@@ -109,6 +110,7 @@ export default function ItemList({ inv, door, me, today, dateStyle, openItem, st
               ))}
             </tbody>
           </table>
+          </div>
         )}
       </section>
       {adding ? <AddItem inv={inv} close={() => setAdding(false)} go={async (p) => { const id = await store.addItem(me, p); setAdding(false); toast("Item added. Set its required amount with Edit.", "success"); openItem(id); }} /> : null}

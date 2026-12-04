@@ -60,8 +60,8 @@ export default function Staff({ door, me, accounts, training, register, tick, to
           <div><h2>Staff</h2><p className="muted">This app's own people list, kept in the REACH shape so it can join the one REACH list later (Ops Management).</p></div>
           {manage ? <button type="button" className="btn primary" onClick={() => setAdding(true)}>Add person</button> : null}
         </div>
-        <table className="table staff-table">
-          <thead><tr><th>Person</th><th>Department</th><th>Office</th><th>Level</th><th>Training</th></tr></thead>
+        <table className="table fixed staff-table">
+          <thead><tr><th>Person</th><th className="c-dept">Department</th><th className="c-office">Office</th><th className="c-level">Level</th><th className="c-train">Training</th></tr></thead>
           <tbody>
             {list.map(p => {
               const archived = p.state !== "Active";

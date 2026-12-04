@@ -105,3 +105,9 @@
 - The rule was checked both ways: a nurse's rename and a non-Head doctor's archive of a controlled drug sent straight to the rules are refused; a doctor's rename passes (unit test).
 - Screens checked by screenshot: Item list wide and narrow with ticks, the Edit box, Activity.
 - Full run: 968 of 968 unit, 305 of 305 program; 23 of 23 on the installed 0.3.2.
+
+## 2026-12-05 — 0.3.3: B420–B423 (Danny's findings on 0.3.2)
+- Files changed for this work: apps/desktop/src/styles/app.css (search box ring; table widths, badges, sideways scroll), screens/ItemList.jsx, StockList.jsx, Settings.jsx, Staff.jsx (column classes; a scroll wrapper round three tables); apps/desktop/package.json (0.3.3); tests/app/b420-layout.spec.mjs (new); docs (BUGS, CHANGELOG, HANDOVER, CHECKLIST, PLAN Q84, trial guide).
+- B423 test proven: it failed on the 3 Dec layout (badges spilling out of their cells; the Item column 65 px wide for a nurse at 800 px) and passes now.
+- Screens checked by screenshot as a nurse and a manager at 800, 915 and 1100 px: Store and bags, Item list, People and access, Staff.
+- Full run: 968 of 968 unit, 306 of 306 program; 23 of 23 on the installed 0.3.3 (built 5 Dec 08:48; its CSS checked to hold the new rules).

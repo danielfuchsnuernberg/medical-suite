@@ -1,6 +1,6 @@
 {
   "name": "@md/desktop",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "private": true,
   "description": "REACH Medical Suite — the installed program (Electron) and its screens (React).",
   "type": "module",

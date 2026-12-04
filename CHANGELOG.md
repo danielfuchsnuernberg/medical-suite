@@ -1,5 +1,13 @@
 # CHANGELOG — REACH Medical Suite
 
+## 2026-12-05 — 0.3.3: Danny's findings on 0.3.2 (B420–B423; Q84 = B)
+- **B420:** the Item list search box shows one ring round the box, no second rectangle round the text.
+- **B421, B422:** columns no longer move while typing in a search (Item list, Staff) or when a nurse becomes a doctor (People and access).
+- **B423 (Danny's screenshot, 5 Dec):** in a narrower window (about 915 px) the columns no longer squeeze together. Widths are shares of the table; the No. column and the + − buttons keep fixed room; badges wrap inside their cell; when the + − column shows, the other columns give up a little room so the Item column keeps its share; a word too long for its column breaks with a hyphen. In a very narrow window (about 850 px or less with the menu open) Store and bags, the Item list and People and access scroll sideways, with a visible scroll bar, instead of chopping words.
+- **Q84 = B:** Management who aren't doctors or nurses don't edit items (nothing changes).
+- **Tests:** 968 unit + 306 program pass; installed 0.3.3: see AUDIT. New: b420-layout (3 tests; B423 checks 800/920/1100/1400 px as a manager and as a nurse, and failed on the 3 Dec layout).
+- **Installer:** 0.3.3. A 0.3.3 built earlier on 5 Dec (08:28) still had the pixel widths; it was never handed over.
+
 ## 2026-12-03 — 0.3.2: edit items, categories, controlled-drug names (Q82 = A, Q83 = A; B415–B419)
 - **Q82 = A (B415, B416):** an **Edit item** button on every item's page (name, category, unit). A name another item has, the same name as a controlled drug, mixed alphabets or an empty name are refused and say why. In the Item list a tick box beside each number; tick several, pick a category, **Put N in category** (one save; controlled drugs are left out and counted). Every change shows in Activity.
 - **Q83 = A (B417):** any doctor (on the doctors' list) changes a controlled drug's name, unit or category, with her PIN; nurses see no Edit on a controlled drug. Archiving, restoring and the other changes to a controlled drug stay with the Head Doctor. The register shows "Earlier name: …" on screen and when printed.

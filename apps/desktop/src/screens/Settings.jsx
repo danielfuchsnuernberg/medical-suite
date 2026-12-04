@@ -241,8 +241,9 @@ function PeopleAccess({ me, accounts, tick, toast, register }) {
             <button type="button" className="btn" onClick={() => setCode(null)}>Done</button>
           </div>
         ) : null}
-        <table className="table">
-          <thead><tr><th>Name</th><th>Job</th><th>Profession</th><th>Level</th><th>Password on this computer</th><th /></tr></thead>
+        <div className="tscroll">   {/* B423: in a narrow window this table scrolls sideways instead of squeezing */}
+        <table className="table fixed people-table">
+          <thead><tr><th className="c-name">Name</th><th className="c-job">Job</th><th>Profession</th><th className="c-level">Level</th><th className="c-pw">Password on this computer</th><th className="c-acts2" /></tr></thead>
           <tbody>
             {people.map(p => {
               const archived = p.state !== "Active";
@@ -268,6 +269,7 @@ function PeopleAccess({ me, accounts, tick, toast, register }) {
             })}
           </tbody>
         </table>
+        </div>
         <label className="check inline"><input type="checkbox" checked={showArchived} onChange={e => setShowArchived(e.target.checked)} aria-label="Show archived people" /><span>Show archived people</span></label>
       </section>
       {headAsk ? (
