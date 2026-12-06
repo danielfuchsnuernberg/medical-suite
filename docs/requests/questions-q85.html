@@ -1,0 +1,218 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Medical Suite Slow 0.3.3</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Layout: one question at a time: explanation (what, why, what changes) on the left, a working mock of the program on the right; answers below change the mock live. */
+:root{
+  --bg:#F3F6F7; --surface:#FFFFFF; --line:#DCE4E7; --text:#14232A; --muted:#5C6F77; --accent:#0E7490; --accent-soft:#E0F0F4;
+  --ok:#1E9E62; --ok-soft:#E5F4EC; --warn:#B86E0C; --warn-soft:#F8EEDC; --bad:#C43C3C; --bad-soft:#F8E6E6; --hl:#E89B1C;
+  --sans:"IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0F181C;--surface:#172328;--line:#26363D;--text:#E6EEF0;--muted:#94A8B0;--accent:#4FB6CC;--accent-soft:#163139;--ok:#4CC48A;--ok-soft:#163026;--warn:#E3A54A;--warn-soft:#33270F;--bad:#EE7A7A;--bad-soft:#391C1C;--hl:#F0B048;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0F181C;--surface:#172328;--line:#26363D;--text:#E6EEF0;--muted:#94A8B0;--accent:#4FB6CC;--accent-soft:#163139;--ok:#4CC48A;--ok-soft:#163026;--warn:#E3A54A;--warn-soft:#33270F;--bad:#EE7A7A;--bad-soft:#391C1C;--hl:#F0B048;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:15px;line-height:1.55;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 64px}
+.wrap{max-width:1080px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+header{padding-top:30px;display:flex;flex-direction:column;gap:8px}
+.eyebrow{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+h1{font-size:26px;margin:0;text-wrap:balance} h2{font-size:21px;margin:0;text-wrap:balance} h3{font-size:14px;margin:0;letter-spacing:.03em;text-transform:uppercase;color:var(--muted)}
+p{margin:0;max-width:66ch}
+.muted{color:var(--muted)}
+.nav{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.nav button{font:inherit;font-size:14px;font-weight:600;padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--text);cursor:pointer}
+.nav button[aria-current="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.nav .done::after{content:" ✓"}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:16px;align-items:start}
+@media (max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.col{display:flex;flex-direction:column;gap:14px;min-width:0}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.pic{display:flex;gap:8px;flex-wrap:wrap;align-items:stretch}
+.pic .st{flex:1 1 140px;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:13.5px;display:flex;flex-direction:column;gap:4px;background:var(--bg)}
+.pic .st b{font-size:12px;color:var(--accent);letter-spacing:.03em;text-transform:uppercase}
+.pic .arrow{align-self:center;color:var(--muted);font-weight:700}
+.bad-note{background:var(--bad-soft);border-radius:10px;padding:10px 12px;font-size:14px}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{font:inherit;text-align:left;display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;padding:12px;border-radius:12px;border:2px solid var(--line);background:var(--surface);color:var(--text);cursor:pointer}
+.opt:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.opt .l{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:var(--accent-soft);color:var(--accent)}
+.opt[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.opt[aria-pressed="true"] .l{background:var(--accent);color:#fff}
+.opt .t{display:flex;flex-direction:column;gap:2px}
+.opt .t span{font-size:13.5px;color:var(--muted)}
+.prop{display:inline-block;font-size:11.5px;font-weight:700;padding:1px 8px;border-radius:999px;background:var(--ok-soft);color:var(--ok);margin-left:6px;vertical-align:1px}
+textarea{font:inherit;width:100%;min-height:64px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);padding:8px 10px}
+.saved{font-size:13px;color:var(--muted)}
+.saved.ok{color:var(--ok)}
+/* the mock of the program: always the app's light look */
+.app{color-scheme:light;background:#F4F6F7;color:#1B2A30;border:1px solid #CFD8DC;border-radius:12px;overflow:hidden;font-size:13px}
+.app .bar{background:#0E7490;color:#fff;padding:7px 12px;font-weight:600;display:flex;justify-content:space-between;gap:8px}
+.app .bar small{font-weight:500;opacity:.85}
+.app .body{padding:12px;display:flex;flex-direction:column;gap:8px}
+.app .card{background:#fff;border:1px solid #DCE3E6;border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.app .row{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.app .tag{font-size:11px;font-weight:700;border-radius:4px;padding:1px 7px;white-space:nowrap}
+.app .ok{background:#E3F4EA;color:#17683F} .app .warn{background:#F8EDD8;color:#8A5207} .app .bad{background:#F8E3E3;color:#A22F2F} .app .grey{background:#ECEFF1;color:#5A6A70}
+.app .btn{align-self:flex-start;font-weight:600;font-size:12px;padding:5px 10px;border-radius:6px;background:#0E7490;color:#fff}
+.app .btn.off{background:#B8C4C9}
+.app .gh{align-self:flex-start;font-weight:600;font-size:12px;padding:4px 9px;border-radius:6px;border:1px solid #C7D1D5;background:#fff}
+.app .field{border:1px solid #C7D1D5;border-radius:6px;padding:4px 8px;background:#fff;font-family:var(--mono);font-size:12px}
+.app .lbl{font-size:11px;color:#5A6A70}
+.app table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+.app td,.app th{padding:4px 6px;border-bottom:1px solid #E6EBED;text-align:left;font-size:12.5px}
+.app th{font-size:10.5px;color:#5A6A70;text-transform:uppercase;letter-spacing:.04em}
+.hl{outline:3px solid var(--hl);outline-offset:2px;border-radius:8px}
+.mockcap{font-size:12.5px;color:var(--muted)}
+footer{font-size:12.5px;color:var(--muted)}
+</style>
+<style>
+.bars{display:flex;flex-direction:column;gap:9px}
+.bars .r{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr);gap:10px;align-items:center;font-size:13.5px}
+.bars .track{display:flex;flex-direction:column;gap:3px}
+.bars .b{height:14px;border-radius:4px;display:flex;align-items:center;justify-content:flex-end;padding-right:6px;font-size:11px;font-weight:700;color:#fff;min-width:44px;white-space:nowrap}
+.bars .i{background:var(--bad)} .bars .a{background:var(--ok)}
+.key{display:flex;gap:14px;flex-wrap:wrap;font-size:13px}.key span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--c)}
+.wins{display:flex;gap:10px;flex-wrap:wrap}
+.win{flex:1 1 150px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg);font-size:13px}
+.win .tb{background:var(--line);padding:5px 9px;font-weight:600;font-size:12px;display:flex;gap:6px;align-items:center}
+.win .tb i{width:8px;height:8px;border-radius:50%;background:var(--muted);opacity:.5;display:inline-block}
+.win .in{padding:9px;display:flex;flex-direction:column;gap:3px}
+.win.used{outline:3px solid var(--bad);outline-offset:2px}
+.chip{font-size:11.5px;font-weight:700;border-radius:999px;padding:1px 8px;align-self:flex-start}
+.chip.a{background:var(--ok-soft);color:var(--ok)} .chip.i{background:var(--bad-soft);color:var(--bad)}
+ol.steps{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;max-width:66ch}
+.flow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:13.5px}
+.flow .st{flex:1 1 120px;border:1px solid var(--line);border-radius:10px;padding:9px;background:var(--bg);text-align:center}
+.flow .arrow{color:var(--muted);font-weight:700}
+.app .redbar{background:#F8E3E3;color:#A22F2F;font-weight:600;padding:7px 10px;border-radius:6px;font-size:12px}
+.app .dmg{border:1px solid #DCE3E6;border-radius:8px;background:#fff;overflow:hidden}
+.app .dmg .tt{background:#ECEFF1;padding:4px 8px;font-size:11.5px;font-weight:600}
+.app .dmg .ic{padding:10px;display:flex;justify-content:space-around;font-size:11.5px;text-align:center}
+</style>
+
+<div class="wrap">
+<header>
+  <div class="eyebrow">REACH Medical Suite · B424, B425 · 7 Dec 2026</div>
+  <h1>0.3.3 is slow because the Intel version went into Applications</h1>
+  <p class="muted">The program itself is fine. Your Mac has an Apple chip (M4 Pro), but the copy in Applications is the build made for Intel Macs, so macOS translates every instruction while it runs. The Apple-chip build of the same 0.3.3, on the same amount of data, is as fast as it should be. Below: what happened, what to do now (no new version needed), and one question about stopping it happening again.</p>
+</header>
+
+<div class="grid"><div class="col">
+  <div class="box"><h3>What happened</h3>
+    <p>Three installer windows are still open on your Mac. Once open, each one is called just “REACH Medical Suite”, with no version and no chip. The 0.3.3 you dragged in came from the <b>Intel</b> installer (<code>REACH Medical Suite-0.3.3.dmg</code>); the Apple-chip one has <code>-arm64</code> at the end of its name.</p>
+    <div class="wins">
+      <div class="win"><div class="tb"><i></i>REACH Medical Suite</div><div class="in"><span>0.3.0</span><span class="chip a">Apple chip</span></div></div>
+      <div class="win"><div class="tb"><i></i>REACH Medical Suite</div><div class="in"><span>0.3.2</span><span class="chip a">Apple chip</span></div></div>
+      <div class="win used"><div class="tb"><i></i>REACH Medical Suite</div><div class="in"><span>0.3.3 · dragged in 07:38</span><span class="chip i">Intel</span></div></div>
+    </div>
+    <div class="flow"><div class="st">Program built for <b>Intel</b></div><div class="arrow">→</div><div class="st">macOS translates it, all the time (Rosetta)</div><div class="arrow">→</div><div class="st">Your <b>Apple chip</b> runs the translation</div></div>
+  </div>
+  <div class="box"><h3>Why it matters</h3>
+    <p>Measured on a copy of each build, with invented stock the size of your trial (783 items, 900 lines) and sharing switched on. Seconds; shorter is better.</p>
+    <div class="key"><span style="--c:var(--bad)">Intel build (what you have now)</span><span style="--c:var(--ok)">Apple-chip build</span></div>
+    <div class="bars" id="bars"></div>
+    <p class="muted" style="font-size:13.5px">Plain calculations run 9× slower in the Intel build. Nothing else needs fixing: from source, every screen opens in under 0.15 s.</p>
+  </div>
+  <div class="box"><h3>Do this now (no new version needed)</h3>
+    <ol class="steps">
+      <li>Quit REACH Medical Suite.</li>
+      <li>In Finder's sidebar, under Locations, click ⏏ next to each “REACH Medical Suite” disk (three of them).</li>
+      <li>Open the folder <b>medical-suite › apps › desktop › release</b> and double-click <b>REACH Medical Suite-0.3.3-arm64.dmg</b> (the one ending in <b>-arm64</b>).</li>
+      <li>Drag REACH Medical Suite onto Applications and click <b>Replace</b>. Click <b>Open Anyway</b> if macOS asks. Your data stays.</li>
+      <li>Tell me in chat: I'll check it is the Apple-chip build.</li>
+    </ol>
+    <p class="muted" style="font-size:13.5px">Dr L.'s Mac: Apple menu › About This Mac. “Chip: Apple M…” needs the <b>-arm64</b> installer; “Processor: Intel” needs the other one.</p>
+  </div>
+</div>
+<div class="col">
+  <div class="box"><h3>Measured on 7 Dec</h3>
+  <table style="border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums" id="tbl"></table></div>
+</div></div>
+
+<header style="padding-top:8px">
+  <div class="eyebrow">One question</div>
+  <h2>How should the next installers stop this happening again?</h2>
+  <div class="nav" id="nav"></div>
+</header>
+<div id="q"></div>
+<footer>Measured 7 Dec 2026 on this Mac (M4 Pro) with copies of the installed 0.3.3 and of the Apple-chip 0.3.3 build; invented data, nothing from the real trial. Bugs B424, B425 in BUGS.md.</footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+// All texts below are fixed strings written here, never viewer input; the viewer's note is set with .value only.
+const M = [["Start to sign-in screen",9.4,0.5],["Sign in to Home",7.4,0.18],["Store and bags",2.2,0.15],["Items list",1.7,0.12],["Each key in search",0.7,0.03]];
+const max = 9.4;
+document.getElementById("bars").innerHTML = M.map(([n,i,a])=>`<div class="r"><span>${n}</span><div class="track"><div class="b i" style="width:${Math.max(4,i/max*100)}%">${i} s</div><div class="b a" style="width:${Math.max(4,a/max*100)}%">${a} s</div></div></div>`).join("");
+document.getElementById("tbl").innerHTML = `<tr><th style="text-align:left;padding:4px 6px">Step</th><th style="text-align:right;padding:4px 6px">Intel</th><th style="text-align:right;padding:4px 6px">Apple chip</th><th style="text-align:right;padding:4px 6px">Slower</th></tr>` + M.map(([n,i,a])=>`<tr><td style="padding:4px 6px;border-top:1px solid var(--line)">${n}</td><td style="text-align:right;padding:4px 6px;border-top:1px solid var(--line)">${i} s</td><td style="text-align:right;padding:4px 6px;border-top:1px solid var(--line)">${a} s</td><td style="text-align:right;padding:4px 6px;border-top:1px solid var(--line)">${Math.round(i/a)}×</td></tr>`).join("");
+const guard = `<div class="redbar">This is the Intel version of REACH Medical Suite on an Apple-chip Mac. It runs about 10 times slower. Install the Apple-chip version (ends in -arm64).</div>`;
+const Q = [
+ { id:"Q85", short:"Q85 · One installer or two",
+   title:"From 0.3.4 on: one installer for every Mac, or two clearly named ones?",
+   what:`Today each version comes as <b>two</b> installers: one for Apple-chip Macs, one for Intel Macs. Their names differ only by “-arm64”, and once opened both look the same. A third way exists: <b>one “Universal” installer</b> that holds both builds; the Mac picks the right one by itself.`,
+   pic:`<div class="st"><b>Today</b>…-0.3.3-arm64.dmg<br>…-0.3.3.dmg<br>both open as “REACH Medical Suite”</div><div class="arrow">→</div><div class="st"><b>A</b>one file for every Mac</div><div class="arrow">or</div><div class="st"><b>B</b>two files, chip in the name and in the window</div>`,
+   why:`B424: 0.3.3 went in as the Intel build and ran 10–60 times slower. B425: nothing said so: not the installer, not the program, not the tests (they check the build folder, not Applications).`,
+   risk:`<b>Either way</b> (built with both answers): the program says so in red on the sign-in screen and on Home if it ever runs as the Intel build on an Apple-chip Mac, and a new test fails if the copy in Applications isn't the right build. <b>A costs</b> a bigger download (about 240 MB instead of about 120 MB). <b>B keeps</b> a choice that can still go wrong; the red warning would then catch it.`,
+   opts:[
+    {k:"A", t:"One installer for every Mac (Universal)", s:"One file per version, e.g. REACH Medical Suite-0.3.4.dmg. It can't be the wrong one, on your Mac or Dr L.'s. About 240 MB.", prop:true},
+    {k:"B", t:"Two installers, clearly named", s:"…-0.3.4-Apple-chip.dmg and …-0.3.4-Intel.dmg; each window shows the version and the chip. About 120 MB each."},
+    {k:"?", t:"Not sure", s:"I'll explain it differently."}],
+   mock(a){
+     const files = a==="A" ? `<tr><td>📦 REACH Medical Suite-0.3.4.dmg</td><td>every Mac</td></tr>` : `<tr><td>📦 REACH Medical Suite-0.3.4-Apple-chip.dmg</td><td>Apple chip</td></tr><tr><td>📦 REACH Medical Suite-0.3.4-Intel.dmg</td><td>Intel</td></tr>`;
+     const win = a==="A" ? "REACH Medical Suite 0.3.4" : "REACH Medical Suite 0.3.4 · Apple chip";
+     return `<div class="app"><div class="bar">Finder · release<small>the installers</small></div><div class="body">
+       <div class="card hl"><table><tr><th>File</th><th>For</th></tr>${files}</table></div>
+       <div class="dmg hl"><div class="tt">${win}</div><div class="ic"><span>🩺<br>REACH Medical Suite</span><span>→</span><span>📁<br>Applications</span></div></div>
+       <div class="card"><span class="lbl">Only if the wrong build ever runs (both answers):</span>${guard}</div></div></div>`; } },
+];
+let cur = 0, answers = {}, notes = {}, db = null;
+const $ = id => document.getElementById(id);
+function nav(){
+  $("nav").replaceChildren(...Q.map((q,i)=>{ const b=document.createElement("button"); b.type="button"; b.textContent=q.short; b.setAttribute("aria-current",String(i===cur)); if(answers[q.id]) b.className="done"; b.onclick=()=>{cur=i; render();}; return b; }));
+}
+function render(){
+  nav();
+  const q = Q[cur], a = answers[q.id] || q.opts.find(o=>o.prop).k;
+  $("q").innerHTML = `<div class="grid"><div class="col">
+     <div class="box"><h2>${q.title}</h2></div>
+     <div class="box"><h3>What it's about</h3><p>${q.what}</p><div class="pic">${q.pic}</div></div>
+     <div class="box"><h3>Why it came up</h3><p>${q.why}</p><div class="bad-note">${q.risk}</div></div>
+     <div class="box"><h3>Your answer</h3><div class="opts" id="opts"></div>
+       <label for="note-${q.id}" class="muted" style="font-size:13.5px">Anything to add (optional)</label><textarea id="note-${q.id}"></textarea>
+       <div class="saved" id="saved"></div></div>
+   </div><div class="col"><div class="mockcap">What it would look like${answers[q.id]?"":" (with the proposed answer, until you pick one)"}:</div><div id="mock">${q.mock(a==="?"?q.opts.find(o=>o.prop).k:a)}</div></div></div>`;
+  const opts=$("opts");
+  q.opts.forEach(o=>{ const b=document.createElement("button"); b.type="button"; b.className="opt"; b.setAttribute("aria-pressed",String(answers[q.id]===o.k));
+    b.innerHTML=`<span class="l">${o.k}</span><span class="t"><b>${o.t}${o.prop?'<span class="prop">Proposed</span>':""}</b><span>${o.s}</span></span>`;
+    b.onmouseenter=()=>{ if(o.k!=="?") $("mock").innerHTML=q.mock(o.k); };
+    b.onmouseleave=()=>{ const s=answers[q.id]||q.opts.find(x=>x.prop).k; $("mock").innerHTML=q.mock(s==="?"?q.opts.find(x=>x.prop).k:s); };
+    b.onclick=()=>{ answers[q.id]=o.k; save(q); render(); };
+    opts.appendChild(b); });
+  const ta=$("note-"+q.id); ta.value = notes[q.id]||"";
+  let t=null; ta.oninput=()=>{ notes[q.id]=ta.value; clearTimeout(t); t=setTimeout(()=>save(q),800); };
+  status(q);
+}
+function status(q, msg){
+  const s=$("saved"); if(!s) return;
+  if (msg) { s.textContent=msg; s.className="saved"; return; }
+  if (answers[q.id]) { s.textContent = db ? `Saved: ${answers[q.id]}. Claude can read it.` : `Picked ${answers[q.id]}. Saving isn't available in this view: tell Claude in chat.`; s.className = db ? "saved ok" : "saved"; }
+  else s.textContent = "Not answered yet.";
+}
+async function save(q){
+  if (!db) { status(q); return; }
+  try { await db.collection("answers").doc(q.id).set({ question:q.id, answer:answers[q.id]||null, note:(notes[q.id]||"").slice(0,2000), at:new Date().toISOString() }); status(q); }
+  catch(e){ status(q, "Couldn't save just now. Try clicking your answer again."); }
+}
+render();
+(async()=>{
+  try { db = await window.claude?.use?.("db"); } catch(e) { db = null; }
+  if (!db) { status(Q[cur]); return; }
+  try {
+    for (const q of Q) { const d = await db.collection("answers").doc(q.id).get(); const v = d && (typeof d.data==="function" ? d.data() : d.data); if (v && v.answer) { answers[q.id]=String(v.answer).slice(0,2); notes[q.id]=typeof v.note==="string"?v.note:""; } }
+  } catch(e) {}
+  render();
+})();
+})();
+</script>

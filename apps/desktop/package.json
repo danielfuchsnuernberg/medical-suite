@@ -1,6 +1,6 @@
 {
   "name": "@md/desktop",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "private": true,
   "description": "REACH Medical Suite — the installed program (Electron) and its screens (React).",
   "type": "module",
@@ -9,7 +9,7 @@
     "dev": "vite",
     "build": "vite build",
     "electron": "electron .",
-    "dist:mac": "vite build && electron-builder --mac",
+    "dist:mac": "vite build && electron-builder --mac && node scripts/latest.cjs",
     "dist:win": "vite build && electron-builder --win"
   },
   "devDependencies": {
@@ -47,11 +47,11 @@
         {
           "target": "dmg",
           "arch": [
-            "arm64",
-            "x64"
+            "universal"
           ]
         }
       ],
+      "artifactName": "${productName} ${version}.${ext}",
       "category": "public.app-category.medical",
       "identity": null,
       "hardenedRuntime": true,
@@ -60,7 +60,7 @@
       "entitlementsInherit": "electron/entitlements.mac.plist"
     },
     "dmg": {
-      "title": "REACH Medical Suite"
+      "title": "REACH Medical Suite ${version}"
     },
     "win": {
       "target": [

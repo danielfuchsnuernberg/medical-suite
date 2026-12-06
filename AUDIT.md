@@ -111,3 +111,10 @@
 - B423 test proven: it failed on the 3 Dec layout (badges spilling out of their cells; the Item column 65 px wide for a nurse at 800 px) and passes now.
 - Screens checked by screenshot as a nurse and a manager at 800, 915 and 1100 px: Store and bags, Item list, People and access, Staff.
 - Full run: 968 of 968 unit, 306 of 306 program; 23 of 23 on the installed 0.3.3 (built 5 Dec 08:48; its CSS checked to hold the new rules).
+
+## 2026-12-07 — 0.3.4: one installer for every Mac (B424, B425, Q85 = A)
+- **Diff:** only planned files: apps/desktop/electron/main.cjs (translated flag), electron/preload.cjs (passes it on), src/main.jsx (red band), src/styles/app.css (band layout), apps/desktop/package.json (0.3.4, Universal, artifact name, window title, dist:mac runs scripts/latest.cjs), new apps/desktop/scripts/latest.cjs, new tests/app/b424-one-installer.spec.mjs, four tests pointed from release/mac-arm64 to release/mac-universal (b60-packaged, b122-fuses, answers-packaged, hostile3-program), docs/requests/questions-q85.html, and the project files.
+- **Tests can fail:** before the fix the band test failed (no band); the chip tests failed on the old arm64-only build (["arm64"]) and on the old Intel build in place of Applications (["x86_64"]).
+- **Full run:** 968 of 968 unit; 311 program tests passed, 2 skipped (they need the 143d8e6 fixture), run twice; both runs end with a worker teardown timeout after the last test, which the 5 Dec 0.3.3 run had too (B426, open).
+- **The real thing:** the Universal 0.3.4 runs natively on this Mac (arm64, not translated, no band; a plain loop 16 ms, as from source); its Intel half forced through Rosetta reports translated and shows the band (loop 103 ms). Installer: 224 MB, both chips in the program and its helper, window “REACH Medical Suite 0.3.4”; the Latest Version copy is identical.
+

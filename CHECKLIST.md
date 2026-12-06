@@ -1,5 +1,23 @@
 # CHECKLIST — REACH Medical Suite
-**Now:** Workflow B · 0.3.3 built (B420–B423, Q84 = B) · waiting for Danny: install 0.3.3 on both Macs the same day; make GitHub private (Q58)
+**Now:** Workflow B · 0.3.4 built (B424, B425, Q85 = A) · waiting for Danny: install 0.3.4 on both Macs the same day; make GitHub private (Q58)
+
+### STEP 6 — 0.3.3 slow: the Intel build went in (B424, B425) (Workflow B, 7 Dec 2026)
+**Goal:** the program runs at full speed on every Mac, and a wrong installer can't go unnoticed again.
+**Checklist:**
+- [x] Steps 1–2: measured. Installed 0.3.3 (Intel build, under Rosetta) vs the Apple-chip build, same invented data at the trial's size (783 items, 900 lines, sharing on): start 9.4 s vs 0.5 s, sign-in 7.4 s vs 0.18 s, Store and bags 2.2 s vs 0.15 s, Items 1.7 s vs 0.12 s, 0.7 s vs 0.03 s per key; data layer alone 20 ms per save on the real trial's 1,747 changes (in memory, nothing copied)
+- [x] Step 3: B424, B425 written in BUGS.md
+- [x] Step 4: order: Danny reinstalls the -arm64 build now (no code); then B425's guard (red warning when translated + test of the copy in Applications), then the installer shape (Q85)
+- [x] Step 5: shown: https://claude.ai/artifact/3J5dF7Yp4vy9N24AsBL2Wp (checked: 0 console errors, each answer redraws the picture, no sideways scroll)
+- [x] Danny reinstalled (7 Dec 08:13, from Latest Version); checked: the copy in Applications is arm64, 0.3.3; a copy of it at the trial's size: start 0.49 s, sign-in 0.17 s, every screen 0.07–0.13 s, 0.03 s per search key
+- [x] Step 6: Q85 = A and GO (Danny, in chat, 7 Dec 2026)
+- [x] Step 7: built 0.3.4: red band when translated (B425), one Universal installer (B424), the build fills Latest Version; also copied to the shared folder's Latest Version
+- [x] Step 8: new tests fail without the fix; full run twice: 968 unit, 311 program passed, 2 skipped (B426: teardown timeout at the end, also on 5 Dec)
+- [x] Step 9–10: AUDIT.md, BUGS, CHANGELOG, DECISIONS, HANDOVER
+- [ ] Danny installs 0.3.4 on his Mac and Dr L.'s, the same day
+**Tests for this stage:**
+- [x] speed measurement (scratchpad, Playwright): the Intel build 10–60× slower, the Apple-chip build as fast as source
+**Status:** 🟢 built and tested (7 Dec 2026); install waits for Danny
+**Open questions:** none (Q85 = A)
 
 ### STEP 10 — 0.3.3: Danny's findings on 0.3.2 (B420–B423) (Workflow B, 3–5 Dec 2026)
 **Goal:** the search box and the list columns look right at every window width.

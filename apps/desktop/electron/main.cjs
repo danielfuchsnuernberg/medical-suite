@@ -131,6 +131,9 @@ const recheckVault = async () => {
 // the program's own files next to the real data (backups, the shared folder, the set-up mark) wait for the same answer
 const realOnly = (fn) => (...a) => { if (!realMayOpen()) throw new Error(REAL_REFUSED ? "Real data opens only in the installed REACH Medical Suite (Applications)." : "The real data stays closed until FileVault is on."); return fn(...a); };
 // Q56 = A (gate 3): program tests only: the idle sign-out in seconds instead of 15 minutes (MD_TEST_IDLE=<total ms>:<notice ms>)
+// B424, B425 (Q85 = A): the program is translated (an Intel build on an Apple-chip Mac, under Rosetta): about 10 times slower. The
+// screens say so in red on every screen. Program tests only: MD_TEST_TRANSLATED=1 shows it without a translated build.
+const TRANSLATED = app.runningUnderARM64Translation === true || (TEST && process.env.MD_TEST_TRANSLATED === "1");
 const TEST_IDLE = TEST && /^\d{3,7}:\d{3,7}$/.test(process.env.MD_TEST_IDLE || "") ? process.env.MD_TEST_IDLE : null;
 
 // B122: the installed program refuses to start with a debugging switch. Electron's fuses (set when packaging, package.json
@@ -364,7 +367,7 @@ function createWindow() {
       sandbox: true,
       spellcheck: false,
       devTools: !HARDENED,                             // B91, B182: no Developer Tools in the installed program, nor on real data
-      additionalArguments: [...(TRIAL ? ["--md-trial"] : []), ...(!app.isPackaged && !TEST ? ["--md-source"] : []), ...(TEST ? ["--md-test", ...(process.env.MD_TEST_OFFLINE === "1" ? ["--md-test-offline"] : []), ...(process.env.MD_TEST_EMPTY === "1" ? ["--md-test-empty"] : []), ...(TEST_IDLE ? [`--md-test-idle=${TEST_IDLE}`] : [])] : [])],
+      additionalArguments: [...(TRIAL ? ["--md-trial"] : []), ...(TRANSLATED ? ["--md-translated"] : []), ...(!app.isPackaged && !TEST ? ["--md-source"] : []), ...(TEST ? ["--md-test", ...(process.env.MD_TEST_OFFLINE === "1" ? ["--md-test-offline"] : []), ...(process.env.MD_TEST_EMPTY === "1" ? ["--md-test-empty"] : []), ...(TEST_IDLE ? [`--md-test-idle=${TEST_IDLE}`] : [])] : [])],
     },
   });
   win.once("ready-to-show", () => win.show());

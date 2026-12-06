@@ -1,6 +1,8 @@
 // What the screens get: which platform, whether this is a program test, and the backups folder (F13.1; main.cjs checks every name).
 const { contextBridge, ipcRenderer } = require("electron");
 contextBridge.exposeInMainWorld("md", { platform: process.platform, test: process.argv.includes("--md-test"), testOffline: process.argv.includes("--md-test-offline"), testEmpty: process.argv.includes("--md-test-empty"), trial: process.argv.includes("--md-trial"),
+  // B425: this program runs translated (the Intel build on an Apple-chip Mac): the screens show a red band
+  translated: process.argv.includes("--md-translated"),
   // Q70 = A: the unpacked program (started from the source folder, not in test mode): real data never opens in it
   source: process.argv.includes("--md-source"),
   // Q56 = A: program tests only: the idle sign-out in milliseconds ({ total, notice }); null = 15 minutes, notice at 14

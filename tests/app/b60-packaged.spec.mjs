@@ -4,7 +4,7 @@ import { createRequire } from "node:module";
 import { signIn } from "./sign-in.mjs";
 // B60: the installed program itself (after `npm run dist:mac -w apps/desktop`). Skipped when no app has been built.
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const APP = path.join(ROOT, "apps/desktop/release/mac-arm64/REACH Medical Suite.app");
+const APP = path.join(ROOT, "apps/desktop/release/mac-universal/REACH Medical Suite.app");
 // B122: the built app's fuses switch off the Node debugger, and the app refuses Playwright's debugging switches. The test
 // drives its own copy in the temporary folder with only that one fuse switched back on (the shipped app stays as built;
 // tests/app/b122-fuses.spec.mjs checks the shipped one).

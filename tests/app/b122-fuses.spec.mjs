@@ -6,7 +6,7 @@ import path from "node:path"; import fs from "node:fs"; import os from "node:os"
 import { spawn, execFileSync } from "node:child_process"; import { fileURLToPath } from "node:url"; import { createRequire } from "node:module";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const APP = process.env.MD_B122_APP || path.join(ROOT, "apps/desktop/release/mac-arm64/REACH Medical Suite.app");   // MD_B122_APP: only to prove the test fails on an app without the fix
+const APP = process.env.MD_B122_APP || path.join(ROOT, "apps/desktop/release/mac-universal/REACH Medical Suite.app");   // MD_B122_APP: only to prove the test fails on an app without the fix
 const EXE = (app = APP) => path.join(app, "Contents/MacOS/REACH Medical Suite");
 const tmp = (p) => fs.mkdtempSync(path.join(os.tmpdir(), p));
 test.skip(!fs.existsSync(APP), "no packaged app built");

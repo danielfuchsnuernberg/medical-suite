@@ -7,7 +7,7 @@ import path from "node:path"; import fs from "node:fs"; import os from "node:os"
 import { createRequire } from "node:module";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const APP = path.join(ROOT, "apps/desktop/release/mac-arm64/REACH Medical Suite.app");
+const APP = path.join(ROOT, "apps/desktop/release/mac-universal/REACH Medical Suite.app");
 let exe = null, copyDir = null;
 test.setTimeout(180000);
 // as in b60-packaged: a copy in the temporary folder with only the Node-debugger fuse switched back on, so Playwright can drive it

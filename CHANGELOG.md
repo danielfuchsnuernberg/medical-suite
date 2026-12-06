@@ -1,5 +1,18 @@
 # CHANGELOG — REACH Medical Suite
 
+## 2026-12-07 — 0.3.4: one installer for every Mac (B424, B425, Q85 = A)
+- Why: 0.3.3 ran 10–60 times slower on Danny's Mac because the Intel installer had been used on an Apple-chip Mac; the two installers looked the same once opened.
+- One installer, `REACH Medical Suite 0.3.4.dmg`, for Apple-chip and Intel Macs; its window says the version. The build puts it alone into release/Latest Version (and refuses if it doesn't hold both chips).
+- If the program ever runs translated, a red band above every screen says so and how to fix it.
+- A test checks the copy in Applications is made for this Mac's chip.
+- The 0.3.4 installer also replaces 0.3.3 in the shared iCloud trial folder › Latest Version.
+- Tests: 968 unit; 311 program passed, 2 skipped. B426 (a slow close at the end of every full run, older than this change) written down, open.
+
+## 2026-12-07 — Latest Version folder (Danny's request)
+- `apps/desktop/release/Latest Version/`: the Apple-chip 0.3.3 installer, and the Intel one in a subfolder `Only for Intel Macs/`. Byte-for-byte copies (checked with cmp), each opened and checked for its chip. Then, on Danny's word, the 24 old Mac installer files (0.1.0–0.3.3 and their .blockmap files) deleted from release/; kept: Latest Version, the Windows 0.1.0 installer, and the mac, mac-arm64 and win-unpacked build folders the tests use. Not in Git (release/ is ignored).
+- Shared iCloud trial folder › `Latest Version`: the Apple-chip 0.3.3 installer for Dr L. (checked identical). Her Mac noted in HANDOVER: MacBook Neo, Apple A18 Pro, 8 GB, macOS 26.6.2.
+- Found the same day: 0.3.3 slow because the Intel build was installed (B424, B425, Q85 open).
+
 ## 2026-12-05 — 0.3.3: Danny's findings on 0.3.2 (B420–B423; Q84 = B)
 - **B420:** the Item list search box shows one ring round the box, no second rectangle round the text.
 - **B421, B422:** columns no longer move while typing in a search (Item list, Staff) or when a nurse becomes a doctor (People and access).

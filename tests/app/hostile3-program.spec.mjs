@@ -9,7 +9,7 @@ import { writeOldStore } from "./hostile5-oldstore.mjs";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const DESKTOP = path.join(ROOT, "apps/desktop");
 const ELECTRON = createRequire(import.meta.url)("electron");   // the path of the dev Electron program
-const PKG = path.join(DESKTOP, "release/mac-arm64/REACH Medical Suite.app/Contents/MacOS/REACH Medical Suite");
+const PKG = path.join(DESKTOP, "release/mac-universal/REACH Medical Suite.app/Contents/MacOS/REACH Medical Suite");
 const tmp = (p) => fs.mkdtempSync(path.join(os.tmpdir(), p));
 let app = null, page = null;
 test.setTimeout(120000);

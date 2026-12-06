@@ -564,4 +564,7 @@ body:has(.overlay) .toasts{bottom:auto;top:16px}
   /* Staff: Person (rest) · Department · Office · Level · Training */
   .table.fixed .c-dept{width:18%} .table.fixed .c-office{width:14%} .staff-table .c-level{width:11%} .table.fixed .c-train{width:24%}
 }
-
+/* B425: the wrong build for this computer: a red band above every screen; the program takes the rest of the window */
+.wrong-build{background:var(--danger);color:#fff;font-weight:600;font-size:13px;line-height:1.4;padding:9px 16px;flex:none}
+body:has(.wrong-build){display:flex;flex-direction:column}
+body:has(.wrong-build) #root{flex:1 1 auto;min-height:0;height:auto}
