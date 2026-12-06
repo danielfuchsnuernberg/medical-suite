@@ -1,5 +1,9 @@
 # CHANGELOG — REACH Medical Suite
 
+## 2026-12-07 — Both Latest Version folders kept up to date by the build (Danny's request)
+- Each Mac build (`npm run dist:mac -w apps/desktop`) now also puts the newest installer into the shared iCloud trial folder › Latest Version, so Dr L.'s Mac always finds it there. The folder is found from this Mac's own sharing setting, not written into the code. It copies first, checks the copy, then removes older installers, naming each.
+- Tested: a dummy older installer in each folder was removed, the sharing files left alone; a new program test (b424) fails if the shared Latest Version holds anything but this version's installer.
+
 ## 2026-12-07 — 0.3.4: one installer for every Mac (B424, B425, Q85 = A)
 - Why: 0.3.3 ran 10–60 times slower on Danny's Mac because the Intel installer had been used on an Apple-chip Mac; the two installers looked the same once opened.
 - One installer, `REACH Medical Suite 0.3.4.dmg`, for Apple-chip and Intel Macs; its window says the version. The build puts it alone into release/Latest Version (and refuses if it doesn't hold both chips).

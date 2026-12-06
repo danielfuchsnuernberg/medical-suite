@@ -74,3 +74,13 @@ test("B424 the copy in Applications runs natively on this Mac (not the other chi
   const v = execFileSync("/usr/bin/defaults", ["read", path.join(INSTALLED, "Contents/Info.plist"), "CFBundleShortVersionString"]).toString().trim();
   test.info().annotations.push({ type: "installed version", description: `${v} (built: ${PKG.version})` });
 });
+
+test("B424 (Danny, 7 Dec) the shared trial folder's Latest Version holds this version's installer alone", async () => {
+  const share = path.join(os.homedir(), "Library/Application Support/REACH Medical Suite – real trial/share.json");
+  let folder = null; try { folder = JSON.parse(fs.readFileSync(share, "utf8")).folder; } catch { /* none */ }
+  test.skip(!folder || !fs.existsSync(folder), "no shared trial folder set up on this Mac");
+  test.skip(!fs.existsSync(DMG), `no ${PKG.version} installer built yet`);
+  const dir = path.join(folder, "Latest Version");
+  expect(fs.readdirSync(dir).filter(n => n !== ".DS_Store")).toEqual([path.basename(DMG)]);
+  expect(fs.statSync(path.join(dir, path.basename(DMG))).size).toBe(fs.statSync(DMG).size);
+});
