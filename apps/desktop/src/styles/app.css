@@ -568,3 +568,9 @@ body:has(.overlay) .toasts{bottom:auto;top:16px}
 .wrong-build{background:var(--danger);color:#fff;font-weight:600;font-size:13px;line-height:1.4;padding:9px 16px;flex:none}
 body:has(.wrong-build){display:flex;flex-direction:column}
 body:has(.wrong-build) #root{flex:1 1 auto;min-height:0;height:auto}
+/* B428 (Q86 = A): a ✕ at the end of an information notice on Home; it sits beside the notice's own button, never inside it */
+.closable{position:relative}
+.closable > .home-alert{padding-right:44px}
+.notice-x{position:absolute;top:5px;right:6px;width:28px;height:28px;display:flex;align-items:center;justify-content:center;background:none;border:0;border-radius:var(--r-md);cursor:pointer;color:var(--warning-text);font-size:14px;font-weight:700;line-height:1}
+.notice-x:hover{background:rgba(0,0,0,.08)}
+.notice-x:focus-visible{outline:2px solid var(--accent);outline-offset:1px}

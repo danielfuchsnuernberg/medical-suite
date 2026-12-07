@@ -188,9 +188,18 @@ function ControlledBox({ item, me, register, onClick, onAsk }) {
       {doctor ? <span className="muted small">You're a doctor: a confirm box asks first.{waiting ? ` ${waiting.byName} asked for this (Controlled drugs).` : ""}</span>
         : waiting ? <span className="badge b-muted nodot" data-testid="cd-asked">Sent to the doctors by {waiting.byName}. Nothing changes until a doctor approves it.</span>
         : asks ? <button type="button" className="btn small" data-testid="cd-ask" onClick={onAsk}>{on ? "Ask a doctor to make it not controlled" : "Ask a doctor to make it controlled"}</button>
-        : <span className="badge b-muted nodot">only a doctor changes this</span>}
+        : (() => { const why = whyNotDoctor(register.person(me.id) || me); return why ? <span className="muted small" data-testid="cd-why">{why}</span> : <span className="badge b-muted nodot">only a doctor changes this</span>; })()}
     </div>
   );
+}
+
+// B427 (Danny, 7 Dec 2026): a doctor by profession who may not tick it is told what is missing and who fixes it (the rule itself,
+// F12.6/F12.13, is unchanged: on the doctors' list, with a medical code, at Work or Manage level)
+function whyNotDoctor(p) {
+  if (!p || p.profession !== "Doctor") return "";
+  if (typeof p.medicalCode !== "string" || !p.medicalCode.trim()) return "You're a doctor, but your medical code isn't typed yet. The program asks for it when you sign in.";
+  if (p.level !== "Work" && p.level !== "Manage") return "You're a doctor, but at View level you only look. Management raises your level: Settings › People and access.";
+  return "You're a doctor, but not on the doctors' list yet. A doctor on the list adds you: Controlled drugs › Who may approve controlled drugs.";
 }
 
 // Q80: a nurse's request: a reason (needed to make it not controlled), sent to the doctors; nothing changes until one approves

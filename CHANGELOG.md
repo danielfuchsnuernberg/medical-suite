@@ -1,5 +1,12 @@
 # CHANGELOG — REACH Medical Suite
 
+## 2026-12-07 — Doctor wording and a ✕ on Home notices (B427, B428; Q86 = A, Q87 = A)
+- Why: Danny's test doctor read "only a doctor changes this" although she is a doctor; she was refused because she isn't on the doctors' list yet, which the words didn't say. And three information notices stayed on Home for a week with no way to put them away.
+- B427: the controlled-drug box on an item page now tells a doctor what is missing and who fixes it. Not on the list: a doctor on the list adds you (Controlled drugs › Who may approve controlled drugs). View level: Management raises it. No code yet: it is typed at sign-in. Everyone else still reads "only a doctor changes this". The rule itself is unchanged.
+- B428: a ✕ at the end of "… set up a new computer", "Wrong passwords/PINs typed for you" and "… named Head Doctor without a handover". Closed on this computer, for that person only, and kept after a restart. A new event (another computer set up, another wrong password) shows the notice again. Jobs and red warnings have no ✕.
+- Files: apps/desktop/src/screens/ItemPage.jsx, screens/Home.jsx, App.jsx, styles/app.css, package.json (0.3.5); new test tests/app/b427-b428.spec.mjs (2 tests).
+- Tests: 968 unit passed; program 313 passed, 2 skipped, 1 failed: the run's first test timed out signing in (passes 3 of 3 alone; B429, open). B426 teardown timeout again. Screens looked at: the ✕ sits at the end of the strip without covering text; the doctor sentence wraps inside the box.
+
 ## 2026-12-07 — Both Latest Version folders kept up to date by the build (Danny's request)
 - Each Mac build (`npm run dist:mac -w apps/desktop`) now also puts the newest installer into the shared iCloud trial folder › Latest Version, so Dr L.'s Mac always finds it there. The folder is found from this Mac's own sharing setting, not written into the code. It copies first, checks the copy, then removes older installers, naming each.
 - Tested: a dummy older installer in each folder was removed, the sharing files left alone; a new program test (b424) fails if the shared Latest Version holds anything but this version's installer.

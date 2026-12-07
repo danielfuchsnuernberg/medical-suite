@@ -118,3 +118,9 @@
 - **Full run:** 968 of 968 unit; 311 program tests passed, 2 skipped (they need the 143d8e6 fixture), run twice; both runs end with a worker teardown timeout after the last test, which the 5 Dec 0.3.3 run had too (B426, open).
 - **The real thing:** the Universal 0.3.4 runs natively on this Mac (arm64, not translated, no band; a plain loop 16 ms, as from source); its Intel half forced through Rosetta reports translated and shows the band (loop 103 ms). Installer: 224 MB, both chips in the program and its helper, window “REACH Medical Suite 0.3.4”; the Latest Version copy is identical.
 
+## 2026-12-07 — B427, B428 (Workflow B step 9)
+- Diff checked (git status): only the planned files changed: apps/desktop/src/screens/ItemPage.jsx, screens/Home.jsx, App.jsx, styles/app.css, apps/desktop/package.json (version 0.3.5); new tests/app/b427-b428.spec.mjs and docs/requests/questions-q86-q87.html; project files PLAN, CHECKLIST, BUGS, CHANGELOG, DECISIONS, AUDIT, HANDOVER.
+- The controlled-drug rule (packages/core doctors.ts, registerStore) is not touched: only the words on the item page. The test proves the not-listed doctor is still refused behind the screen.
+- The ✕ choice is stored only in this computer's own storage (localStorage, one list per person, at most 200 keys); the test proves it never reaches the shared records. Red notices and jobs have no ✕ (Q86 = A).
+- No real names in the changed files (grep for the test doctor's name and password: 0 matches).
+- Tests: 968 unit; program 313 passed, 2 skipped, 1 failed (B429, cold start; passes alone 3/3).

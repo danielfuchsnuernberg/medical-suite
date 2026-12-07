@@ -1,5 +1,20 @@
 # CHECKLIST — REACH Medical Suite
-**Now:** Workflow B · 0.3.4 built (B424, B425, Q85 = A) · waiting for Danny: install 0.3.4 on both Macs the same day; make GitHub private (Q58)
+**Now:** Workflow B · 0.3.5 built (B427 doctor wording, B428 ✕ on Home notices) · waiting for Danny: install 0.3.5 on both Macs the same day; make GitHub private (Q58)
+
+### STEP 6 — "only a doctor changes this" and a ✕ on Home notices (B427, B428) (Workflow B, 7 Dec 2026)
+**Goal:** a doctor who is not on the doctors' list is told exactly why and who can add them; information notices on Home can be closed.
+**Checklist:**
+- [x] 0.3.4 install checked (universal, 0.3.4, native)
+- [x] Cause found: the test doctor is not on the doctors' list (B427 = misleading words only)
+- [x] B427, B428 written in BUGS.md
+- [x] Page with the before/after and Q86, Q87: https://claude.ai/artifact/UqtyN3LL5pHJKuy3UFYSM8
+- [x] Danny answers Q86, Q87 (A, A) and says GO (7 Dec)
+- [x] Build B427, B428; tests; full test pass (968 unit; 313 program passed, 1 cold-start failure B429, passes alone)
+**Tests for this stage:**
+- [x] Doctor not on the list / View level / on the list / not a doctor: each sees the right sentence (b427-b428 test 1)
+- [x] ✕ hides the notice per Q86/Q87, kept after restart, back on a new event; jobs have no ✕ (b427-b428 test 2)
+**Status:** 🟢 built 7 Dec 2026 (0.3.5)
+**Open questions:** none
 
 ### STEP 6 — 0.3.3 slow: the Intel build went in (B424, B425) (Workflow B, 7 Dec 2026)
 **Goal:** the program runs at full speed on every Mac, and a wrong installer can't go unnoticed again.

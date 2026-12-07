@@ -1,0 +1,194 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Medical Suite Q86 Q87</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Layout: one question at a time: explanation (what, why, what changes) on the left, a working mock of the program on the right; answers below change the mock live. */
+:root{
+  --bg:#F3F6F7; --surface:#FFFFFF; --line:#DCE4E7; --text:#14232A; --muted:#5C6F77; --accent:#0E7490; --accent-soft:#E0F0F4;
+  --ok:#1E9E62; --ok-soft:#E5F4EC; --warn:#B86E0C; --warn-soft:#F8EEDC; --bad:#C43C3C; --bad-soft:#F8E6E6; --hl:#E89B1C;
+  --sans:"IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0F181C;--surface:#172328;--line:#26363D;--text:#E6EEF0;--muted:#94A8B0;--accent:#4FB6CC;--accent-soft:#163139;--ok:#4CC48A;--ok-soft:#163026;--warn:#E3A54A;--warn-soft:#33270F;--bad:#EE7A7A;--bad-soft:#391C1C;--hl:#F0B048;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0F181C;--surface:#172328;--line:#26363D;--text:#E6EEF0;--muted:#94A8B0;--accent:#4FB6CC;--accent-soft:#163139;--ok:#4CC48A;--ok-soft:#163026;--warn:#E3A54A;--warn-soft:#33270F;--bad:#EE7A7A;--bad-soft:#391C1C;--hl:#F0B048;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:15px;line-height:1.55;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 64px}
+.wrap{max-width:1080px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+header{padding-top:30px;display:flex;flex-direction:column;gap:8px}
+.eyebrow{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+h1{font-size:26px;margin:0;text-wrap:balance} h2{font-size:21px;margin:0;text-wrap:balance} h3{font-size:14px;margin:0;letter-spacing:.03em;text-transform:uppercase;color:var(--muted)}
+p{margin:0;max-width:66ch}
+.muted{color:var(--muted)}
+.nav{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.nav button{font:inherit;font-size:14px;font-weight:600;padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--text);cursor:pointer}
+.nav button[aria-current="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.nav .done::after{content:" ✓"}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:16px;align-items:start}
+@media (max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.col{display:flex;flex-direction:column;gap:14px;min-width:0}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.pic{display:flex;gap:8px;flex-wrap:wrap;align-items:stretch}
+.pic .st{flex:1 1 140px;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:13.5px;display:flex;flex-direction:column;gap:4px;background:var(--bg)}
+.pic .st b{font-size:12px;color:var(--accent);letter-spacing:.03em;text-transform:uppercase}
+.pic .arrow{align-self:center;color:var(--muted);font-weight:700}
+.bad-note{background:var(--bad-soft);border-radius:10px;padding:10px 12px;font-size:14px}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{font:inherit;text-align:left;display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;padding:12px;border-radius:12px;border:2px solid var(--line);background:var(--surface);color:var(--text);cursor:pointer}
+.opt:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.opt .l{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:var(--accent-soft);color:var(--accent)}
+.opt[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.opt[aria-pressed="true"] .l{background:var(--accent);color:#fff}
+.opt .t{display:flex;flex-direction:column;gap:2px}
+.opt .t span{font-size:13.5px;color:var(--muted)}
+.prop{display:inline-block;font-size:11.5px;font-weight:700;padding:1px 8px;border-radius:999px;background:var(--ok-soft);color:var(--ok);margin-left:6px;vertical-align:1px}
+textarea{font:inherit;width:100%;min-height:64px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);padding:8px 10px}
+.saved{font-size:13px;color:var(--muted)}
+.saved.ok{color:var(--ok)}
+/* the mock of the program: always the app's light look */
+.app{color-scheme:light;background:#F4F6F7;color:#1B2A30;border:1px solid #CFD8DC;border-radius:12px;overflow:hidden;font-size:13px}
+.app .bar{background:#0E7490;color:#fff;padding:7px 12px;font-weight:600;display:flex;justify-content:space-between;gap:8px}
+.app .bar small{font-weight:500;opacity:.85}
+.app .body{padding:12px;display:flex;flex-direction:column;gap:8px}
+.app .card{background:#fff;border:1px solid #DCE3E6;border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.app .row{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.app .tag{font-size:11px;font-weight:700;border-radius:4px;padding:1px 7px;white-space:nowrap}
+.app .ok{background:#E3F4EA;color:#17683F} .app .warn{background:#F8EDD8;color:#8A5207} .app .bad{background:#F8E3E3;color:#A22F2F} .app .grey{background:#ECEFF1;color:#5A6A70}
+.app .btn{align-self:flex-start;font-weight:600;font-size:12px;padding:5px 10px;border-radius:6px;background:#0E7490;color:#fff}
+.app .btn.off{background:#B8C4C9}
+.app .gh{align-self:flex-start;font-weight:600;font-size:12px;padding:4px 9px;border-radius:6px;border:1px solid #C7D1D5;background:#fff}
+.app .field{border:1px solid #C7D1D5;border-radius:6px;padding:4px 8px;background:#fff;font-family:var(--mono);font-size:12px}
+.app .lbl{font-size:11px;color:#5A6A70}
+.app table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+.app td,.app th{padding:4px 6px;border-bottom:1px solid #E6EBED;text-align:left;font-size:12.5px}
+.app th{font-size:10.5px;color:#5A6A70;text-transform:uppercase;letter-spacing:.04em}
+.hl{outline:3px solid var(--hl);outline-offset:2px;border-radius:8px}
+.mockcap{font-size:12.5px;color:var(--muted)}
+footer{font-size:12.5px;color:var(--muted)}
+</style>
+<style>
+.ba{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+@media (max-width:640px){.ba{grid-template-columns:minmax(0,1fr)}}
+.ba .cap{font-size:12px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;margin-bottom:6px}
+.ba .cap.b{color:var(--bad)} .ba .cap.a{color:var(--ok)}
+.app .note{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;background:#F8EDD8;color:#6B4005;border-radius:8px;padding:9px 10px;font-size:12.5px}
+.app .note.red{background:#F8E3E3;color:#8A2525}
+.app .note .x{flex:none;width:22px;height:22px;border-radius:6px;display:grid;place-items:center;font-weight:700;background:rgba(0,0,0,.07)}
+.app .note.gone{opacity:.25;text-decoration:line-through}
+.app .chk{display:flex;gap:8px;align-items:center;font-size:12.5px}
+.app .chk i{width:14px;height:14px;border:1.5px solid #9AA8AD;border-radius:3px;background:#ECEFF1;display:inline-block}
+ol.steps{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;max-width:66ch}
+</style>
+
+<div class="wrap">
+<header>
+  <div class="eyebrow">REACH Medical Suite · after installing 0.3.4 · 7 Dec 2026</div>
+  <h1>Your test doctor, and closing notices on Home</h1>
+  <p class="muted">0.3.4 is installed correctly (both chips, checked). Two things from your screenshot: why your test doctor can't mark a drug controlled (B427: a fix to the words, nothing to choose), and a ✕ for notices on Home (B428: two questions). Nothing gets built before your GO.</p>
+</header>
+
+<div class="box"><h3>B427 · Why your test doctor can't mark a drug controlled</h3>
+  <p>For controlled drugs the program needs more than “Profession: Doctor”. A doctor must also be <b>on the doctors' list</b> (the right to approve controlled drugs). Only a doctor already on the list adds someone; nobody adds herself. Your test doctor is a doctor by profession but <b>not on the list</b>, so the box is greyed. The rule is right; the words are not: they don't say what's missing or who can fix it.</p>
+  <div class="pic"><div class="st"><b>1 · Profession</b>Doctor ✓</div><div class="arrow">+</div><div class="st"><b>2 · Medical code</b>typed at her sign-in</div><div class="arrow">+</div><div class="st"><b>3 · Doctors' list</b>✗ missing</div><div class="arrow">=</div><div class="st"><b>Marks controlled drugs</b>only with all three</div></div>
+  <div class="ba">
+    <div><div class="cap b">Now</div><div class="app"><div class="bar">Item · Morphine (example)<small>Dr Test (example) · Work</small></div><div class="body"><div class="card"><div class="chk"><i></i>Controlled drug <span class="tag grey">only a doctor changes this</span></div></div></div></div></div>
+    <div><div class="cap a">After the fix</div><div class="app"><div class="bar">Item · Morphine (example)<small>Dr Test (example) · Work</small></div><div class="body"><div class="card hl"><div class="chk"><i></i>Controlled drug</div><span class="tag warn" style="white-space:normal">You're a doctor, but not on the doctors' list yet. A doctor on the list adds you: Controlled drugs › Who may approve controlled drugs.</span></div></div></div></div>
+  </div>
+  <p><b>To test today, without waiting:</b></p>
+  <ol class="steps">
+    <li>Sign in as the doctor who is on the list (in your data that's the Manage-level doctor whose name starts with D).</li>
+    <li>Controlled drugs › <b>Who may approve controlled drugs</b> › “Give the right to…” › pick your test doctor › <b>Give the right</b>.</li>
+    <li>Sign in as the test doctor: the Controlled drug box now works (a confirm box asks first). She may be asked to set her PIN.</li>
+  </ol>
+</div>
+
+<header style="padding-top:8px">
+  <div class="eyebrow">Two questions about B428</div>
+  <h2>A ✕ for notices on Home</h2>
+  <div class="nav" id="nav"></div>
+</header>
+<div id="q"></div>
+<footer>Names in the pictures are examples. Bugs B427, B428 in BUGS.md. Your answers are saved as soon as you click.</footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+// All texts below are fixed strings written here, never viewer input; the viewer's note is set with .value only.
+const N = {
+  pc:`<b>Dr Example set up a new computer</b>, 1 Dec, 17:40. If that wasn't them, tell Management at once.`,
+  pw:`<b>Wrong passwords typed for you in the last week: 2</b> (latest 7 Dec, 09:12). If that wasn't you, change your password.`,
+  hd:`<b>Dr A named Dr B Head Doctor without a handover</b> (6 Dec). If that isn't right, tell Management.`,
+  em:`<b>1 emergency take-out waits for a doctor</b>: Controlled drugs.`,
+  bz:`<b>2 lines are below zero</b>: count them.`};
+const note = (k, red, x, gone) => `<div class="note${red?" red":""}${gone?" gone":""}"><span>${N[k]}</span>${x?'<span class="x" aria-hidden="true">✕</span>':""}</div>`;
+const Q = [
+ { id:"Q86", short:"Q86 · Which get a ✕",
+   title:"Which notices on Home get a ✕?",
+   what:`Home has two kinds of notices. <b>Information</b>: something happened that you should know about (a new computer was set up in someone's name, wrong passwords were typed for you, someone was named Head Doctor). <b>A job to do</b>: something waits for someone (an emergency take-out, stock below zero, a restore, a witness). Information notices stay a week; jobs stay until they're done.`,
+   pic:`<div class="st"><b>Information</b>new computer · wrong passwords · Head Doctor named</div><div class="arrow">≠</div><div class="st"><b>A job to do</b>emergency · below zero · restore · witness</div>`,
+   why:`Your screenshot: the two yellow notices stay all week and can't be put away. They were made to stay on purpose (B85, B167: someone could be using a name that isn't theirs), but once you've read them they only take room.`,
+   risk:`<b>Too much ✕:</b> a job could be closed and forgotten (an emergency take-out nobody approves). <b>Too little:</b> people stop reading Home. Either way a <b>new</b> event (another computer, more wrong passwords) brings the notice back.`,
+   opts:[
+    {k:"A", t:"Information notices only", s:"✕ on: new computer, wrong passwords or PINs, Head Doctor named. Jobs to do stay until done.", prop:true},
+    {k:"B", t:"Every yellow notice", s:"Also requests from nurses, restores waiting, duplicate names and other yellow ones. Red ones keep no ✕."},
+    {k:"?", t:"Not sure", s:"I'll explain it differently."}],
+   mock(a){ const b=a==="B"; return `<div class="app"><div class="bar">Home<small>You · Work</small></div><div class="body">${note("em",true,false)}${note("bz",true,false)}<div class="hl" style="display:flex;flex-direction:column;gap:8px">${note("pc",false,true)}${note("pw",false,true)}${note("hd",false,true)}</div>${b?`<div class="hl">${`<div class="note"><span><b>A nurse asks to make Diazepam controlled</b>: Controlled drugs.</span><span class="x">✕</span></div>`}</div>`:`<div class="note"><span><b>A nurse asks to make Diazepam controlled</b>: Controlled drugs.</span></div>`}<span class="lbl">Red notices (a job that can't wait) never get a ✕.</span></div></div>`; } },
+ { id:"Q87", short:"Q87 · Where it's remembered",
+   title:"When you press ✕, where does it stay closed?",
+   what:`Pressing ✕ closes that notice <b>for you</b>, never for anyone else. The question is whether it stays closed only on the Mac where you pressed it, or also on the other Mac where you sign in.`,
+   pic:`<div class="st"><b>Your Mac</b>you press ✕</div><div class="arrow">→</div><div class="st"><b>A</b>closed here only</div><div class="arrow">or</div><div class="st"><b>B</b>closed on every Mac you use</div>`,
+   why:`Each of you mostly uses one Mac. Remembering it on every Mac means sending it through the shared folder, like a stock change: more to build and test, and one more kind of change the rules must check.`,
+   risk:`<b>A:</b> if you sign in on the other Mac, you press ✕ there once more. <b>B:</b> closed everywhere, but a bigger change.`,
+   opts:[
+    {k:"A", t:"On this Mac only", s:"Simple and kept apart from the shared data. On the other Mac you close it once more.", prop:true},
+    {k:"B", t:"On every Mac you use", s:"Sent through the shared folder like other changes."},
+    {k:"?", t:"Not sure", s:"I'll explain it differently."}],
+   mock(a){ const b=a==="B"; return `<div class="app"><div class="bar">Home · your Mac<small>You pressed ✕</small></div><div class="body">${note("pc",false,true,true)}</div></div><div style="height:10px"></div><div class="app"><div class="bar">Home · the other Mac<small>You sign in there</small></div><div class="body"><div class="hl">${b?`<span class="lbl">Closed here too: nothing shows.</span>`:note("pc",false,true)}</div></div></div>`; } },
+];
+let cur = 0, answers = {}, notes = {}, db = null;
+const $ = id => document.getElementById(id);
+function nav(){ $("nav").replaceChildren(...Q.map((q,i)=>{ const b=document.createElement("button"); b.type="button"; b.textContent=q.short; b.setAttribute("aria-current",String(i===cur)); if(answers[q.id]) b.className="done"; b.onclick=()=>{cur=i; render();}; return b; })); }
+function render(){
+  nav();
+  const q = Q[cur], a = answers[q.id] || q.opts.find(o=>o.prop).k;
+  $("q").innerHTML = `<div class="grid"><div class="col">
+     <div class="box"><h2>${q.title}</h2></div>
+     <div class="box"><h3>What it's about</h3><p>${q.what}</p><div class="pic">${q.pic}</div></div>
+     <div class="box"><h3>Why it came up</h3><p>${q.why}</p><div class="bad-note">${q.risk}</div></div>
+     <div class="box"><h3>Your answer</h3><div class="opts" id="opts"></div>
+       <label for="note-${q.id}" class="muted" style="font-size:13.5px">Anything to add (optional)</label><textarea id="note-${q.id}"></textarea>
+       <div class="saved" id="saved"></div>${cur<Q.length-1?`<button type="button" class="opt" id="next" style="grid-template-columns:1fr;text-align:center"><b>Next question →</b></button>`:""}</div>
+   </div><div class="col"><div class="mockcap">What Home would show${answers[q.id]?"":" (with the proposed answer, until you pick one)"}:</div><div id="mock">${q.mock(a==="?"?q.opts.find(o=>o.prop).k:a)}</div></div></div>`;
+  const opts=$("opts");
+  q.opts.forEach(o=>{ const b=document.createElement("button"); b.type="button"; b.className="opt"; b.setAttribute("aria-pressed",String(answers[q.id]===o.k));
+    b.innerHTML=`<span class="l">${o.k}</span><span class="t"><b>${o.t}${o.prop?'<span class="prop">Proposed</span>':""}</b><span>${o.s}</span></span>`;
+    b.onmouseenter=()=>{ if(o.k!=="?") $("mock").innerHTML=q.mock(o.k); };
+    b.onmouseleave=()=>{ const s=answers[q.id]||q.opts.find(x=>x.prop).k; $("mock").innerHTML=q.mock(s==="?"?q.opts.find(x=>x.prop).k:s); };
+    b.onclick=()=>{ answers[q.id]=o.k; save(q); render(); };
+    opts.appendChild(b); });
+  const nx=$("next"); if(nx) nx.onclick=()=>{ cur++; render(); window.scrollTo({top:$("nav").offsetTop-20,behavior:"smooth"}); };
+  const ta=$("note-"+q.id); ta.value = notes[q.id]||"";
+  let t=null; ta.oninput=()=>{ notes[q.id]=ta.value; clearTimeout(t); t=setTimeout(()=>save(q),800); };
+  status(q);
+}
+function status(q, msg){
+  const s=$("saved"); if(!s) return;
+  if (msg) { s.textContent=msg; s.className="saved"; return; }
+  if (answers[q.id]) { s.textContent = db ? `Saved: ${answers[q.id]}. Claude can read it.` : `Picked ${answers[q.id]}. Saving isn't available in this view: tell Claude in chat.`; s.className = db ? "saved ok" : "saved"; }
+  else s.textContent = "Not answered yet.";
+}
+async function save(q){
+  if (!db) { status(q); return; }
+  try { await db.collection("answers").doc(q.id).set({ question:q.id, answer:answers[q.id]||null, note:(notes[q.id]||"").slice(0,2000), at:new Date().toISOString() }); status(q); }
+  catch(e){ status(q, "Couldn't save just now. Try clicking your answer again."); }
+}
+render();
+(async()=>{
+  try { db = await window.claude?.use?.("db"); } catch(e) { db = null; }
+  if (!db) { status(Q[cur]); return; }
+  try { for (const q of Q) { const d = await db.collection("answers").doc(q.id).get(); const v = d && (typeof d.data==="function" ? d.data() : d.data); if (v && v.answer) { answers[q.id]=String(v.answer).slice(0,2); notes[q.id]=typeof v.note==="string"?v.note:""; } } } catch(e) {}
+  render();
+})();
+})();
+</script>
