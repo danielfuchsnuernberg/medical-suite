@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { itemRows, filterItems, itemsCsv, ITEM_STATUS_WORD, can, mayChangeStock, csvFileName, shownNumbers } from "@md/core";
-import { stockWhy } from "../state/stockWhy.js";
 import Icon from "../components/Icon.jsx";
 import ExpiryBadge from "../components/ExpiryBadge.jsx";
 import { AddItem } from "./StockList.jsx";
@@ -69,7 +68,7 @@ export default function ItemList({ inv, door, me, today, dateStyle, openItem, st
         <label className="check inline small"><input type="checkbox" checked={!!f.archived} onChange={e => set("archived", e.target.checked)} /><span>Show archived</span></label>
         {f.q || f.categoryId ? <button type="button" className="btn small" onClick={() => setFilter({ archived: f.archived })}>Clear filters</button> : null}
       </div>
-      {!work && can(me.level, "changeStock") ? <p className="lockm" data-testid="not-clinical">{stockWhy(me)}</p> : null}
+      {/* Q93 = A (7 Dec 2026): no banner here; Home says it once (and the controlled-drug box says it where it applies) */}
       <section className="panel">
         <div className="panel-head">
           <div><h2>All items</h2><p className="muted" data-testid="count">{shown.length} of {outOf} {outOf === 1 ? "item" : "items"}{f.archived ? " (archived ones too)" : ""} · totals over the Store and every bag</p></div>

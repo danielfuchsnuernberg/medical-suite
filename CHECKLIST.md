@@ -1,5 +1,5 @@
 # CHECKLIST — REACH Medical Suite
-**Now:** Done · 0.3.7 installed (design rules part 2, menu folds by dragging, no “Comes from”) · committed and pushed · waiting for Danny: try 0.3.7; install 0.3.7 on Dr L.'s Mac; make GitHub private (Q58)
+**Now:** Workflow B · steady and say it once — 🟢 0.3.8 installed · waiting for Danny: B441 which search box stays (question page to come); commit and push?; install 0.3.8 on Dr L.'s Mac; make GitHub private (Q58)
 
 ### STEP 5 — Screen check: layout rules L1–L6 (Workflow B, 7 Dec 2026)
 **Goal:** short labels never break onto two lines; the program looks orderly at every window width. Layout only: colours stay (F53).
@@ -21,6 +21,21 @@
 - [x] Part 2: 40 screens × 3 widths: 6 text sizes, 0 under 12 px, 0 gaps off the grid, button heights 26/32 only, 0 small targets, 0 covered buttons
 **Status:** 🟢 signed off 7 Dec 2026 (part 1 in 0.3.6, part 2 in 0.3.7)
 **Open questions:** none
+
+### STEP 9 — Steady and say it once: things that move, things said twice (Workflow B, 7 Dec 2026)
+**Goal:** Danny's finding: Sign out drops on an item page; the same explanation 2–3 times. Find all of that kind, fix it, and change the way of working so it can't come back.
+**Checklist:**
+- [x] Written down (PLAN.md › Additional thoughts)
+- [x] Measured on 42 screens × 3 widths (Cara, Anna, Dr Ben; a long item name): top bar moves on every item page (65 → 103 px); stock-rights banner on 4 screens + 2 more places; item name 3× per item page, titles repeated on 4 screens; "INVENTORY" tag on every item movement; 5 builder notes on screen
+- [x] Research: heuristic review (Nielsen's 10 heuristics, No. 4 consistency, No. 8 minimal design), WCAG 2.2 SC 3.2.3 / 3.2.4 (consistent placement), walkthrough per person, real users
+- [x] Page with photo, findings and Q92–Q96: https://claude.ai/artifact/EpoFvnS9JGRXdL42jF6H3c
+- [x] Danny answers Q92–Q96 (A, A, A, B, GO)
+- [x] With GO: fix 1–5; rules D12–D14 in ~/.claude/DESIGN-RULES.md; screen check measures them; full test pass; new version
+**Tests for this stage:**
+- [x] Sign out in the same place on all 42 screens at each width; no sentence twice on a screen; no plan codes on screen
+- [x] Walkthrough as Cara, Anna, Dr Ben (15 steps; B441 open, B442 fixed)
+**Status:** 🟢 8 Dec 2026, 0.3.8 installed
+**Open questions:** B441 (two search boxes)
 
 ### STEP 8 — Fold the menu by dragging; remove "Comes from" (B434, B435) (Workflow B, 7 Dec 2026)
 **Goal:** Danny's two thoughts of 7 Dec: no fold button, the menu folds when its edge is dragged far left; the profile drops a row that only builders need.

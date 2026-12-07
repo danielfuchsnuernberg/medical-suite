@@ -253,19 +253,22 @@ test("B74 the Item list at View level: no Add item", async () => {
   await expect(page.getByRole("button", { name: "Add item" })).toHaveCount(0);
 });
 
-test("B78 (A9) only doctors and nurses change stock: Cara (Manage, Other) sees no stock buttons and is told why; Anna (Nurse) has them", async () => {
+test("B78 (A9) + Q93 = A only doctors and nurses change stock: Cara (Manage, Other) sees no stock buttons and is told why once, on Home (a note she can close); Anna (Nurse) has them", async () => {
   await launch("Cara Demo");
   const why = /Only doctors and nurses change stock \(your profession is Other\)/;
+  await page.click('.side [data-view="home"]');
+  await expect(page.getByTestId("home-stock-note")).toHaveText(why);
   await page.click('.side [data-view="where"]');
-  await expect(page.getByTestId("not-clinical")).toHaveText(why);
+  await expect(page.getByTestId("not-clinical")).toHaveCount(0);                    // Q93 = A: no banner on the stock screens
   await expect(page.locator("button[aria-label^='Restock ']")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Add item" })).toHaveCount(0);
   await page.locator("table.stock .rowlink").first().click();
-  await expect(page.getByTestId("not-clinical")).toHaveText(why);
+  await expect(page.getByTestId("not-clinical")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^(Move|Edit|Restock)/ })).toHaveCount(0);
   await page.click('.side [data-view="items"]');
   await expect(page.getByRole("button", { name: "Add item" })).toHaveCount(0);
-  await page.click('.side [data-view="count"]');
+  await expect(page.getByTestId("not-clinical")).toHaveCount(0);
+  await page.click('.side [data-view="count"]');                                   // the count boxes are greyed out: the reason stays next to them (D6.4)
   await expect(page.getByTestId("not-clinical")).toHaveText(why);
   await page.getByLabel("Place to count").selectOption({ index: 1 });
   await expect(page.locator("input.cnt-in").first()).toBeDisabled();
@@ -287,6 +290,18 @@ test("B78 (A9) only doctors and nurses change stock: Cara (Manage, Other) sees n
   await page.click('.side [data-view="where"]');
   await expect(page.getByTestId("not-clinical")).toHaveCount(0);
   await expect(page.locator("button[aria-label^='Restock ']").first()).toBeVisible();
+  await page.click('.side [data-view="home"]');
+  await expect(page.getByTestId("home-stock-note")).toHaveCount(0);                // a nurse gets no such note
+  // Cara closes the note: it stays closed on this computer
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await signIn(page, "Cara Demo");
+  await page.click('.side [data-view="home"]');
+  await page.getByTestId("home-stock-note").locator("xpath=..").getByTestId("notice-x").click();
+  await expect(page.getByTestId("home-stock-note")).toHaveCount(0);
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await signIn(page, "Cara Demo");
+  await page.click('.side [data-view="home"]');
+  await expect(page.getByTestId("home-stock-note")).toHaveCount(0);
 });
 
 test("B76 (A7) the real-data trial: its own folder, no DEMO data, a red stripe; guessed rows load marked “to check”; June people load without training", async () => {

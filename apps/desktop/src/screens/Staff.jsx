@@ -57,7 +57,7 @@ export default function Staff({ door, me, accounts, training, register, tick, to
       <p className="muted" data-testid="staff-counts">Counts never include archived staff{showArchived ? " (even with “Show archived” ticked)" : ""}. By department: {c.byDept.map(d => `${d.name} ${d.count}`).join(" · ") || "none"}{c.none ? ` · no department ${c.none}` : ""}</p>
       <section className="panel">
         <div className="panel-head">
-          <div><h2>Staff</h2><p className="muted">This app's own people list, kept in the REACH shape so it can join the one REACH list later (Ops Management).</p></div>
+          <div><h2>Staff</h2></div>
           {manage ? <button type="button" className="btn primary" onClick={() => setAdding(true)}>Add person</button> : null}
         </div>
         <table className="table fixed staff-table">
@@ -168,10 +168,7 @@ function Profile({ p, me, accounts, training, today, manage, departments, deptNa
           </dl>
         </section>
         <TrainingPanel p={p} me={me} training={training} today={today} door={door} dateStyle={dateStyle} toast={toast} />
-        <section className="panel" data-testid="prof-duties">
-          <div className="panel-head"><h2>This week on the roster</h2></div>
-          <p className="muted">Duties come with the roster (F16, release 2).</p>
-        </section>
+        {/* Q94 = A (7 Dec 2026): "This week on the roster" shows once the roster exists (F16); no empty box until then */}
       </div>
       {editing ? <EditDetails p={p} me={me} accounts={accounts} departments={departments} onClose={() => setEditing(false)} /> : null}
       {confirm === "archive" ? (

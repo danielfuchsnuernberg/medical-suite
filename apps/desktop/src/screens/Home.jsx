@@ -2,7 +2,7 @@ import { useState } from "react";
 import { HOME_CARDS, formatDayLong } from "@md/core";
 import Icon from "../components/Icon.jsx";
 
-export default function Home({ go, today, baseName, emergencies = 0, markAsks = [], noHead = false, lockout = null, below = 0, belowLines = [], onBelow = null, newComputers = [], toCheck = [], onChecked, pinReset = null, signAlert = null, refusedHere = [], versionWarn = [], wrongTries = null, pinShort = false, headNote = null, onConfirmPin, restores = [], mayManage = false, onRestore, duplicates = [], capWarnings = [], sameName = 0, apart = null, apartHeld = 0, mutual = [], onSettleMutual, toConfirm = [], onConfirmWitness, witnessPin = false, archivedHeld = [], closed = new Set(), onCloseNotice = null }) {
+export default function Home({ go, today, baseName, emergencies = 0, markAsks = [], noHead = false, lockout = null, below = 0, belowLines = [], onBelow = null, newComputers = [], toCheck = [], onChecked, pinReset = null, signAlert = null, refusedHere = [], versionWarn = [], wrongTries = null, pinShort = false, headNote = null, onConfirmPin, restores = [], mayManage = false, onRestore, duplicates = [], capWarnings = [], sameName = 0, apart = null, apartHeld = 0, mutual = [], onSettleMutual, toConfirm = [], onConfirmWitness, witnessPin = false, archivedHeld = [], closed = new Set(), onCloseNotice = null, stockNote = null }) {
   // B428: the ✕ beside an information notice (never inside its button); jobs and red warnings get none (Q86 = A)
   const shut = (key) => closed.has(key);
   const X = ({ k }) => onCloseNotice ? <button type="button" className="notice-x" aria-label="Close this notice" title="Close this notice (on this computer)" data-testid="notice-x" onClick={() => onCloseNotice(k)}>✕</button> : null;
@@ -103,6 +103,8 @@ export default function Home({ go, today, baseName, emergencies = 0, markAsks = 
         <span>Two computers were offline: these were kept because they really happened, but the person had already lost the right. Look at each one, fix it if needed, then mark it checked.</span>
         <ul className="tocheck-list">{toCheck.map(x => <li key={x.key} data-check={x.key}><span>{x.name} · {x.what} · {x.when} · {x.why}</span> <button type="button" className="btn small" onClick={() => onChecked(x.key)}>Checked</button></li>)}</ul>
       </section> : null}
+      {/* Q93 = A (7 Dec 2026): why this person can't change stock, said once, here, as information that can be closed (Q86/Q87 rules), never as a banner on every stock screen */}
+      {stockNote && !shut(`sw:${stockNote.key}`) ? <div className="closable"><div className="att att-info home-alert" data-testid="home-stock-note"><span>{stockNote.text}</span></div><X k={`sw:${stockNote.key}`} /></div> : null}
       <div className="home-grid">
         {HOME_CARDS.map(c => (
           <button type="button" className="appcard" key={c.id} data-card={c.id} onClick={() => go(c.id)}>

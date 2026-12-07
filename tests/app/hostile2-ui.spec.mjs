@@ -43,8 +43,8 @@ test("B130 guide step 10 on a fresh real computer: Management names Dr L. the fi
   await A.p.getByRole("button", { name: "Set up and sign in" }).click();
   await A.p.waitForSelector(".shell");
   // B132: Danny (Manage, no profession) is told the truth about stock: he can't set his own profession
-  await A.p.click('.side [data-view="where"]');
-  await expect(A.p.getByTestId("not-clinical")).toContainText("Nobody sets their own: another person at Manage level sets it");
+  await A.p.click('.side [data-view="home"]');                                     // Q93 = A: said once, on Home
+  await expect(A.p.getByTestId("home-stock-note")).toContainText("Nobody sets their own: another person at Manage level sets it");
   await A.p.click('.side [data-view="settings"]');
   await A.p.getByTestId("share-pick").click();
   await expect(A.p.getByTestId("share-folder")).toHaveText(share);

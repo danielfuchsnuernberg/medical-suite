@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { listLines, readiness, readinessLine, stockStatus, placeStatus, linesCsv, csvFileName, can, mayChangeStock } from "@md/core";
-import { stockWhy } from "../state/stockWhy.js";
 import Dialog from "../components/Dialog.jsx";
 import AdjustDialog from "../components/AdjustDialog.jsx";
 import Icon from "../components/Icon.jsx";
@@ -97,7 +96,7 @@ export default function StockList({ inv, today, dateStyle, filter, setFilter, op
         {toCheck || f.toCheck ? <label className="check inline small"><input type="checkbox" checked={!!f.toCheck} onChange={e => set("toCheck", e.target.checked)} /><span>Only lines to check ({toCheck})</span></label> : null}
         {filtered ? <button type="button" className="btn small" onClick={() => setFilter({ sort: f.sort, archived: f.archived })}>Clear filters</button> : null}
       </div>
-      {!work && can(me.level, "changeStock") ? <p className="lockm" data-testid="not-clinical">{stockWhy(me)}</p> : null}
+      {/* Q93 = A (7 Dec 2026): no banner here; Home says it once (and the controlled-drug box says it where it applies) */}
       <section className="panel">
         <div className="panel-head">
           <div><h2>{loc ? String(loc.name) : "All places"}</h2><p className="muted" data-testid="count">{shown.length} {shown.length === 1 ? "line" : "lines"}</p></div>

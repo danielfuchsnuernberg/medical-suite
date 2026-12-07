@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { stockWhy } from "./state/stockWhy.js";
 import { findEntry, MENU, can, needsMedicalCode, programName, formatCalendarDate, todayIn, formatTimeIn, isCalendarDate, findDuplicates } from "@md/core";
 import Sidebar from "./components/Sidebar.jsx";
 import SearchBox from "./components/SearchBox.jsx";
@@ -274,6 +275,7 @@ export default function App() {
   // program right after signing out never opens it signed in again
   // B321: main writes the sign-out down first, outside the database (a full disk or a screen that hangs can't lose it)
   const signOutNow = () => { markSignedOut(); setCount({ locationId: null, q: "", drafts: {} }); setCountResult(null); setAuth({ id: null, mustChange: false, ready: true }); setView("home"); setTrail([]);
+    setToasts([]);   // B442: a message about one person's action never shows to the next person
     if (window.md && window.md.writing) window.md.writing(true);
     accounts.stay(null).catch(e => toast(String(e.message || e), "danger")).finally(() => { if (window.md && window.md.writing) window.md.writing(false); }); };
   const signOut = () => { if (typedCounts) { setLeaving({ id: "signout" }); return; } signOutNow(); };
@@ -423,10 +425,13 @@ export default function App() {
   });
   const refusedHere = ownRefused.length ? ownRefused.slice(-3).reverse().map(r => ({ key: r.messageId, name: String(door.get("person", String(r.by))?.name ?? "someone"), what: changeWords(r.recordType, r.op), why: plainReason(r.why), when: `${formatCalendarDate(todayIn(settings.timeZone, Number(r.at)), "long")}, ${formatTimeIn(Number(r.at), settings.timeZone)}` })).concat(ownRefused.length > 3 ? [{ key: "more", more: ownRefused.length - 3 }] : []) : [];
   const entry = findEntry(view);
-  const title = view === "home" ? "Home" : view === "item" ? String(door.get("item", itemId)?.name ?? "Item") : entry ? entry.label : "";
+  // Q92 = A (7 Dec 2026): the top bar names the screen, never an item's (often long) name, so Sign out and the sync light never move;
+  // the item's name shows once, as the page's own heading
+  const title = view === "home" ? "Home" : view === "item" ? "Item" : entry ? entry.label : "";
   const nameOf = (t) => t.view === "home" ? "Home" : t.view === "item" ? String(door.get("item", t.itemId)?.name ?? "the item")
     : t.view === "staff" && t.personId ? String(door.get("person", t.personId)?.name ?? "Staff and training") : findEntry(t.view)?.label ?? "the last screen";
   const prev = trail[trail.length - 1];
+  const crumb = view === "item" && prev && prev.view !== "item" && findEntry(prev.view) ? `${crumbOf(view)} › ${findEntry(prev.view).label}` : crumbOf(view);
   const backLabel = prev ? `Back to ${nameOf(prev)}` : view === "item" ? "Back to Store and bags" : "Back to Staff and training";
   // the item page and a profile draw their own Back; every other screen opened from another gets it here
   const ownBack = view === "item" || (view === "staff" && personId);
@@ -451,7 +456,7 @@ export default function App() {
       <div className="main">
         <header className="topbar">
           <button type="button" className="hamb" aria-label="Open the menu" aria-expanded={drawer} onClick={() => setDrawer(true)}><Icon name="menu" stroke={2} /></button>
-          <div><div className="crumb">{crumbOf(view)}{demo ? <span className="demo-crumb" data-testid="demo-crumb"> · DEMO DATA</span> : null}</div><h1>{title}</h1></div>
+          <div><div className="crumb">{crumb}{demo ? <span className="demo-crumb" data-testid="demo-crumb"> · DEMO DATA</span> : null}</div><h1>{title}</h1></div>
           <ErrorBoundary part="Search" resetKey={tick}><SearchBox source={data.source} today={today} dateStyle={settings.dateStyle} onOpen={openResult} /></ErrorBoundary>
           <div className="tb-right"><span className="who" data-testid="who"><span className="who-name">{String(me.name)}</span> · <span className="who-lvl">{String(me.level)}</span></span><button type="button" className="btn small" onClick={signOut}>Sign out</button><ErrorBoundary part="Sharing light" resetKey={tick}><SyncLight status={status} waiting={door.waiting()} describe={describe} timeZone={settings.timeZone} versionWarn={versionWarn} apart={heldWhileApart(door).length} /></ErrorBoundary></div>
         </header>
@@ -460,7 +465,7 @@ export default function App() {
           {prev && !ownBack ? <div className="backbar"><button type="button" className="btn small backlink" data-testid="back" onClick={back}><Icon name="back" width={14} stroke={2} />{backLabel}</button></div> : null}
           <ErrorBoundary resetKey={`${view}|${nav}|${itemId}|${personId}`} onHome={() => go("home", null, false)}>
           {window.__mdTest && window.__mdTest.breakScreen === view ? <Broken /> : null}
-          {view === "home" ? <Home go={go} today={today} baseName={settings.baseName} emergencies={emergencies.length} markAsks={markAsks} noHead={noHead} lockout={lockout} newComputers={newComputers} toCheck={toCheck} onChecked={checkOne} pinReset={pinReset} signAlert={signAlert} refusedHere={refusedHere} versionWarn={versionWarn} wrongTries={wrongTries} pinShort={pinShort} headNote={headNote} closed={closedTick >= 0 ? closedFor(me.id) : new Set()} onCloseNotice={(key) => closeNotice(me.id, key)} onConfirmPin={confirmPin} restores={restores} mayManage={mayManage} onRestore={answerRestore} apart={apart} apartHeld={apart && apart.here === "refused" ? heldWhileApart(door).length : 0} mutual={mutual} onSettleMutual={settleMutual} toConfirm={toConfirm} onConfirmWitness={confirmWitness} witnessPin={witnessPin} duplicates={duplicates} capWarnings={capWarnings} sameName={sameName} archivedHeld={archivedHeld} below={belowLines.length} belowLines={belowLines} onBelow={countAt} />
+          {view === "home" ? <Home go={go} today={today} baseName={settings.baseName} emergencies={emergencies.length} markAsks={markAsks} noHead={noHead} lockout={lockout} newComputers={newComputers} toCheck={toCheck} onChecked={checkOne} pinReset={pinReset} signAlert={signAlert} refusedHere={refusedHere} versionWarn={versionWarn} wrongTries={wrongTries} pinShort={pinShort} headNote={headNote} closed={closedTick >= 0 ? closedFor(me.id) : new Set()} onCloseNotice={(key) => closeNotice(me.id, key)} stockNote={can(me.level, "changeStock") && stockWhy(me) ? { key: String(me.profession ?? "none"), text: stockWhy(me) } : null} onConfirmPin={confirmPin} restores={restores} mayManage={mayManage} onRestore={answerRestore} apart={apart} apartHeld={apart && apart.here === "refused" ? heldWhileApart(door).length : 0} mutual={mutual} onSettleMutual={settleMutual} toConfirm={toConfirm} onConfirmWitness={confirmWitness} witnessPin={witnessPin} duplicates={duplicates} capWarnings={capWarnings} sameName={sameName} archivedHeld={archivedHeld} below={belowLines.length} belowLines={belowLines} onBelow={countAt} />
             : view === "overview" ? <Overview inv={data.inv} today={today} dateStyle={settings.dateStyle} open={(f) => go("where", f)} openItem={openItem} openItems={() => go("items")} />
             : view === "where" ? <StockList inv={data.inv} today={today} dateStyle={settings.dateStyle} filter={filter} setFilter={setFilter} openItem={openItem} me={me} store={inventory} toast={toast} openRegister={() => go("cd")} lossIds={loss.ids} />
             : view === "item" ? <ItemPage itemId={itemId} me={me} door={door} inv={data.inv} store={inventory} tick={tick} today={today} timeZone={settings.timeZone} dateStyle={settings.dateStyle} back={back} backLabel={backLabel} toast={toast} openRegister={() => go("cd")} register={register} countAt={countAt} />

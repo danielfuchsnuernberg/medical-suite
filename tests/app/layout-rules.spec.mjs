@@ -64,6 +64,17 @@ const measure = () => {
     const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
     if (at && at !== el && !el.contains(at) && !(el.tagName === "INPUT" && el.closest("label") && el.closest("label").contains(at))) once(`covered: “${(el.innerText || el.getAttribute("aria-label") || el.placeholder || el.tagName).trim().slice(0, 30)}” under ${at.tagName.toLowerCase()}.${String(at.className && at.className.baseVal !== undefined ? at.className.baseVal : at.className).split(" ")[0]}`);
   }
+  // D13 say it once (Q96, 7 Dec 2026): no sentence, title or heading twice on one screen; a heading never repeats the title
+  const blocks = [...document.querySelectorAll(".topbar h1, .content h1, .content h2, .content h3, .content p, .content .att, .content .lockm, .content .hint")].filter(vis)
+    .filter(e => !e.closest("table, .log, .dialog")).map(e => String(e.innerText ?? "").replace(/\s+/g, " ").trim()).filter(Boolean);
+  const title = document.querySelector(".topbar h1")?.innerText.trim();
+  const heads = [...document.querySelectorAll(".content h2, .content h3")].filter(vis).map(e => e.innerText.trim());
+  if (title && heads.includes(title)) once(`said twice: the title “${title}” again as a heading`);
+  const seenB = new Map(); for (const b of blocks) if (b.length >= 20) seenB.set(b, (seenB.get(b) || 0) + 1);
+  for (const [b, n] of seenB) if (n > 1) once(`said twice: “${b.slice(0, 60)}”`);
+  // D14 no builder words: no plan codes on screen (F17, Q38, B94, release 2)
+  const codes = String(document.body.innerText).match(/\b(F\d{1,2}|Q\d{2,3}|B\d{2,3}|release \d)\b/g);
+  if (codes) once(`builder words on screen: ${[...new Set(codes)].join(", ")}`);
   return out;
 };
 
@@ -74,10 +85,13 @@ async function start() {
 }
 const size = async (page, w, h) => { await app.evaluate(({ BrowserWindow }, [w, h]) => BrowserWindow.getAllWindows()[0].setContentSize(w, h), [w, h]); await page.waitForTimeout(250); };
 
-test("R2 R3 R5 R6 R7 R8: six text sizes, gaps on the 4-px grid, two button heights, targets of 24 px, no short label breaks, no heading runs over, nothing runs sideways, the title is never cut, on every screen at 1470, 1240 and 900 px", async () => {
+test("R2 R3 R5 R6 R7 R8 D12 D13 D14: steady frame, said once, no builder words, six text sizes, gaps on the 4-px grid, two button heights, targets of 24 px, no short label breaks, no heading runs over, nothing runs sideways, the title is never cut, on every screen at 1470, 1240 and 900 px", async () => {
   const page = await start();
   const found = [];
-  const check = async (name) => { for (const [w, h] of SIZES) { await size(page, w, h); if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `${name}--${w}.png`) }); for (const f of await page.evaluate(measure)) found.push(`${name} @${w}: ${f}`); } };
+  const frame = new Map();   // D12 steady frame (Q96): person|width → where Sign out and the sync light are, per screen
+  const check = async (name) => { for (const [w, h] of SIZES) { await size(page, w, h);
+    const at = await page.evaluate(() => [".topbar .sync", ".topbar button"].map(sel => { const e = [...document.querySelectorAll(sel)].find(x => sel !== ".topbar button" || /Sign out/.test(x.innerText)); if (!e) return null; const r = e.getBoundingClientRect(); return `${Math.round(r.left)},${Math.round(r.top)}`; }).join(" "));
+    if (!at.includes("null")) { const k = `${name.split("-")[0]} @${w}`; if (!frame.has(k)) frame.set(k, new Map()); const m = frame.get(k); if (!m.has(at)) m.set(at, []); m.get(at).push(name); } if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `${name}--${w}.png`) }); for (const f of await page.evaluate(measure)) found.push(`${name} @${w}: ${f}`); } };
   await check("sign-in");
   for (const who of ["Cara Demo", "Anna Example", "Dr Ben Sample"]) {
     if (who !== "Cara Demo") await page.locator(".topbar").getByRole("button", { name: "Sign out" }).click();
@@ -87,7 +101,11 @@ test("R2 R3 R5 R6 R7 R8: six text sizes, gaps on the 4-px grid, two button heigh
       await size(page, 1470, 920); await page.click(`.side [data-view="${id}"]`); await page.waitForTimeout(200); await check(`${who.split(" ").pop()}-${id}`);
     }
     await size(page, 1470, 920); await page.click('.side [data-view="where"]'); await page.getByTestId("lines").locator(".rowlink").first().click(); await check(`${who.split(" ").pop()}-item-page`);
+    // an item with a long name (like many of the real ones): the top bar still doesn't move (Q92 = A)
+    if (who === "Cara Demo") await page.evaluate(async () => { const t = window.__mdTest; await t.door.apply({ recordType: "item", op: "create", data: { name: "Accu-Answer multi monitoring system (glucose, cholesterol, HB, uric acid) test strips", unit: "unit", controlled: false }, by: "demo-p2" }); });
+    await size(page, 1470, 920); await page.click('.side [data-view="items"]'); await page.locator("[data-item]", { hasText: "Accu-Answer multi" }).first().click(); await check(`${who.split(" ").pop()}-item-long`);
   }
+  for (const [k, m] of frame) if (m.size > 1) found.push(`${k}: Sign out and the sync light move between screens: ${[...m.entries()].map(([at, names]) => `${at} on ${names.length} (${names.slice(0, 3).join(", ")})`).join(" | ")}`);
   expect(found).toEqual([]);
 });
 

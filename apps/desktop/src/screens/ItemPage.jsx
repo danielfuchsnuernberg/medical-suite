@@ -1,6 +1,5 @@
 import { useMemo, useState } from "react";
 import { can, mayApprove, mayChangeStock, shownNumbers, stockStatus, placeStatus, todayIn, formatCalendarDate, formatTimeIn, isCalendarDate, SAME_DRUG_ANSWERS } from "@md/core";
-import { stockWhy } from "../state/stockWhy.js";
 import Icon from "../components/Icon.jsx";
 import ExpiryBadge from "../components/ExpiryBadge.jsx";
 import Dialog from "../components/Dialog.jsx";
@@ -33,7 +32,7 @@ export default function ItemPage({ itemId, me, door, inv, store, tick, today, ti
   const [why, setWhy] = useState("");
   const work = mayChangeStock(me);   // A9 (B78)
   const all = useMemo(() => door.log(), [door, tick]);
-  const w = useMemo(() => words(door, all), [door, all]);
+  const w = useMemo(() => words(door, all, "long", itemId), [door, all, itemId]);   // Q92 = A: the name once, as the heading
   if (!item) return <div className="placeholder" data-testid="item-page"><h2>This item isn't there any more.</h2><button type="button" className="btn" onClick={back}>{backLabel}</button></div>;
 
   const place = (id) => door.get("location", id);
@@ -67,7 +66,7 @@ export default function ItemPage({ itemId, me, door, inv, store, tick, today, ti
   return (
     <div className="itempage" data-testid="item-page" data-item={itemId}>
       <button type="button" className="btn small backlink" onClick={back}><Icon name="back" width={14} stroke={2} />{backLabel}</button>
-      {!work && can(me.level, "changeStock") ? <p className="lockm" data-testid="not-clinical">{stockWhy(me)}</p> : null}
+      {/* Q93 = A (7 Dec 2026): no banner here; Home says it once (and the controlled-drug box says it where it applies) */}
       {frozen ? <div className="att att-warning" data-testid="same-drug-wait"><Icon name="clock" width={16} stroke={2} /><span>{frozen}</span></div> : null}
       <div className="prof-head">
         <span className="appcard-ic"><Icon name="box" /></span>
@@ -142,10 +141,7 @@ export default function ItemPage({ itemId, me, door, inv, store, tick, today, ti
             <div className="panel-head"><div><h2>Stock movements</h2><p className="muted">Everything logged for this item, newest first</p></div></div>
             {moves.length ? <LogList entries={moves.slice(0, 50)} w={w} when={when} open={() => {}} testid="moves" /> : <p className="empty">No movements yet.</p>}
           </section>
-          <section className="panel" data-testid="edp-panel">
-            <div className="panel-head"><div><h2>Used on EDP cases</h2></div></div>
-            <p className="empty">Comes with F17, once EDP and the shared server are joined: stock used on an EDP case shows here.</p>
-          </section>
+          {/* Q94 = A (7 Dec 2026): the "Used on EDP cases" panel shows once it works (F17); no empty box until then */}
         </div>
       </div>
 

@@ -107,7 +107,8 @@ test("F7.3 a row opens its item page", async () => {
   await page.getByLabel("Place").selectOption({ label: "Trauma kit" });
   await rows().filter({ hasText: "Tourniquet" }).locator("td").nth(3).click();      // anywhere on the row
   await expect(page.getByTestId("item-page")).toHaveAttribute("data-item", "demo-i8");
-  await expect(page.locator(".topbar h1")).toHaveText("Tourniquet");
+  await expect(page.locator(".topbar h1")).toHaveText("Item");   // Q92 = A: the top bar names the screen
+  await expect(page.getByTestId("item-page").locator("h2").first()).toHaveText("Tourniquet");
   await expect(page.locator('.side [data-view="where"]')).toHaveAttribute("aria-current", "page");
   // back keeps the filter
   await page.getByRole("button", { name: "Back to Store and bags" }).click();

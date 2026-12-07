@@ -75,7 +75,7 @@ function BaseForm({ me, store, edit, toast, tick }) {
     <section className="panel" data-testid="base-settings">
       <div className="panel-head"><div><h2>Country and base</h2><p className="muted">Every country thing is a setting. “Today” and every expiry follow this time zone.</p></div></div>
       <form className="form" onSubmit={async (e) => { e.preventDefault(); if (await run(() => store.saveBase(me, v, opened))) setSaved(true); }}>
-        <label className="field"><span>Program name</span><input id="set-program" value={v.programName} onChange={set("programName")} disabled={!edit} aria-label="Program name" /><small className="hint">Shown in the menu, the sign-in screen and the window title. Until the common REACH look (EDP F53).</small></label>
+        <label className="field"><span>Program name</span><input id="set-program" value={v.programName} onChange={set("programName")} disabled={!edit} aria-label="Program name" /><small className="hint">Shown in the menu, the sign-in screen and the window title.</small></label>
         <label className="field"><span>Base name</span><input id="set-base" value={v.baseName} onChange={set("baseName")} disabled={!edit} aria-label="Base name" /></label>
         <div className="form-grid">
           <label className="field"><span>Country</span>
@@ -191,7 +191,7 @@ function Profession({ p, me, accounts, register, run, askHead }) {
   const auto = head && p.headDoctor !== true;
   return (
     <div className="prof">
-      <select aria-label={`Profession of ${p.name}`} disabled={p.id === me.id} title={p.id === me.id ? "Nobody changes their own profession (B94)" : undefined} value={String(p.profession ?? "")} onChange={e => run(() => accounts.setProfession(me, p.id, e.target.value))}>
+      <select aria-label={`Profession of ${p.name}`} disabled={p.id === me.id} title={p.id === me.id ? "Nobody changes their own profession" : undefined} value={String(p.profession ?? "")} onChange={e => run(() => accounts.setProfession(me, p.id, e.target.value))}>
         {p.profession ? null : <option value="">Not set</option>}
         {PROFESSIONS.map(x => <option key={x} value={x}>{x}</option>)}
       </select>
@@ -227,7 +227,7 @@ function PeopleAccess({ me, accounts, tick, toast, register }) {
       <section className="panel" data-testid="people-access">
         <div className="panel-head">
           <div><h2>People and access</h2>
-            <p className="muted">Levels: <b>View</b> looks · <b>Work</b> counts and moves stock · <b>Manage</b> also changes settings and levels. Controlled-drug rights don't follow levels: they come from the doctors' list (F12).</p></div>
+            <p className="muted">Levels: <b>View</b> looks · <b>Work</b> counts and moves stock · <b>Manage</b> also changes settings and levels. Controlled-drug rights don't follow levels: they come from the doctors' list under Controlled drugs.</p></div>
           <button type="button" className="btn primary" onClick={() => setAdding(a => !a)}>Add a person</button>
         </div>
         {adding ? <AddPerson onAdd={(o) => run(async () => { await accounts.addPerson(me, o); setAdding(false); })} onCancel={() => setAdding(false)} /> : null}

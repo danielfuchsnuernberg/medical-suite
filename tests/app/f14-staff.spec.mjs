@@ -160,7 +160,7 @@ test("F14.5 a profile shows training, details and this week's duties; search ope
   await expect(page.getByTestId("prof-email")).toHaveCount(0);                    // B171 (Q61 = A): a Work-level nurse doesn't see others' email
   await expect(page.getByTestId("prof-office")).toHaveText("Medics");
   await expect(page.getByTestId("prof-training")).toContainText("BLS (basic life support)");
-  await expect(page.getByTestId("prof-duties")).toContainText("roster (F16, release 2)");
+  await expect(page.getByTestId("prof-duties")).toHaveCount(0);   // Q94 = A: no empty roster box until the roster exists
   await page.screenshot({ path: path.join(SHOTS, "f14-profile.png") });
   await page.click('.side [data-view="staff"]');                     // the menu goes back to the list
   await expect(page.getByTestId("profile")).toHaveCount(0);

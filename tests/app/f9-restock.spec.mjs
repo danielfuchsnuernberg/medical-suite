@@ -114,3 +114,16 @@ test("F9.4 for a controlled drug, − leads to the register (F12); there's no pl
   expect(why).toEqual(["register", "register", "register"]);
   expect(await qtyOf("demo-s7")).toBe(5);
 });
+
+test("B442 a message about one person's change is gone when the next person signs in", async () => {
+  await launch();
+  await page.getByRole("button", { name: "Dispense Gauze 10×10 cm in Bag 1 (adult)" }).click();
+  await dlg().getByRole("textbox", { name: /^How many/ }).fill("2");
+  await dlg().getByRole("button", { name: "Dispense" }).click();
+  await expect(page.getByTestId("toast").last()).toContainText("Dispensed 2");
+  await page.locator(".topbar").getByRole("button", { name: "Sign out" }).click();   // at once, within the message's 4.2 s
+  await expect(page.getByTestId("toast")).toHaveCount(0, { timeout: 1000 });   // the message itself lasts 4.2 s
+  await signIn(page, "Dr Ben Sample");
+  await page.waitForSelector(".shell");
+  await expect(page.getByTestId("toast")).toHaveCount(0, { timeout: 1000 });   // the message itself lasts 4.2 s
+});

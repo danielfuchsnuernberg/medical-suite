@@ -66,7 +66,7 @@ export default function Activity({ door, tick, timeZone, dateStyle, me = null, r
         </div>
       ) : null}
       <section className="panel feed">
-        <div className="panel-head"><div><h2>Activity</h2><p className="muted">One log for all REACH apps · newest first · times in base time</p></div></div>
+        <div className="panel-head"><div><h2>All changes</h2><p className="muted">Newest first · times in base time</p></div></div>
         {entries.length === 0 ? (
           <p className="empty" data-testid="log-empty">{area === "EDP"
             ? "Nothing from EDP yet. EDP's changes appear here once the shared server joins the apps (REACH SD2)."
@@ -106,7 +106,9 @@ export function LogList({ entries, w, when, open, testid = "log" }) {
 }
 
 // Plain words for an entry. Names are looked up by ID now, so a renamed item shows its current name everywhere (F4.2).
-export function words(door, log, dateStyle = "long") {
+// here: the item whose own page shows this log (Q92 = A, 7 Dec 2026): its name is the page heading, so a line says “this item” or
+// “stock line in Store” instead of repeating the (often long) name
+export function words(door, log, dateStyle = "long", here = null) {
   // The last name each record had, from the log itself: a record deleted for good still has a name in its history.
   const lastName = new Map();
   for (let i = log.length - 1; i >= 0; i--) {
@@ -116,6 +118,8 @@ export function words(door, log, dateStyle = "long") {
   }
   const person = (id) => door.get("person", id);
   const name = (type, id, fallback) => {
+    if (here && type === "item" && id === here) return "this item";
+    if (here && type === "line") { const l = door.get("line", id) || fallback; if (l && l.itemId === here) return String(door.get("location", l.locationId)?.name ?? "?"); }
     if (type === "settings") return "the base settings";
     if (type === "line") {
       const l = door.get("line", id) || fallback;
@@ -142,7 +146,9 @@ export function words(door, log, dateStyle = "long") {
     return String(v);
   };
   const sentence = (e, open) => {
-    const k0 = KIND[e.recordType] ?? e.recordType;
+    const hereLine = here && e.recordType === "line" && (door.get("line", e.recordId) || e.was)?.itemId === here;
+    // on the item's own page: "added stock line in Bag 1", "took 2 from Bag 1" (never "from in Bag 1")
+    const k0 = here && e.recordType === "item" && e.recordId === here ? "" : hereLine ? `${KIND.line ?? "stock line"} in` : KIND[e.recordType] ?? e.recordType;
     const kind = k0 ? k0 + " " : "";
     const link = <button type="button" className="reclink" onClick={open} title="Show the history of this record">{name(e.recordType, e.recordId, e.was)}</button>;
     if (e.recordType === "event") {

@@ -1,5 +1,16 @@
 # CHANGELOG — REACH Medical Suite
 
+## 2026-12-08 — 0.3.8: a steady top bar, said once, no builder words (Q92–Q96)
+- Why: Danny found Sign out dropping to a second row on every item page, and the same explanation two or three times on a screen (7 Dec). His answers on https://claude.ai/artifact/EpoFvnS9JGRXdL42jF6H3c: Q92 A, Q93 A, Q94 A, Q95 B, Q96 GO.
+- B436 (Q92): the top bar says "Item" with "Inventory › <list you came from>"; the item's name is the page heading, once. Sign out and the sync light stay in the same place on every screen.
+- B437 (Q93): "Only doctors and nurses change stock…" is said once, on Home, as a note with ✕; gone from Item list, Store and bags and the item page. Count a bag keeps its short reason next to the greyed-out boxes.
+- B438 (Q94): plan codes, builder notes, the empty "Used on EDP cases" and "This week on the roster" boxes removed; Roster and Patient Archive keep "Later".
+- B439: headings no longer repeat the title ("All changes", "All stock takes"); an item's own movements say "this item" and name only the place. B439a: the first try read "from in Bag 1", caught by the full pass and fixed.
+- B442 (walkthrough): a message about one person's change ("Dispensed 2 …") showed to the next person who signed in; signing out now clears the messages.
+- New rules D12 steady frame, D13 say it once, D14 no builder words, D11.4 walkthrough per kind of user before every version (~/.claude/DESIGN-RULES.md; this app: R12–R14 in docs/design/LAYOUT-RULES.md). The screen check measures D12–D14.
+- Tests: unit 968 of 968; program 315 passed, 0 failed, 4 skipped (the two installer checks then run after the build: 17 of 17 installed-program tests passed). The known teardown notice B426 only.
+- Open: B441, two search boxes on list screens, a question for Danny.
+
 ## 2026-12-07 — 0.3.7: design rules part 2 (Q89 = GO); fold the menu by dragging (Q90 = A); no "Comes from" (Q91 = A)
 - Why: Danny's GO after the before/after photos of 40 screens (https://claude.ai/artifact/D5HKX2vMNdspkoMurrkHp8), and two thoughts of his the same day.
 - Part 2 (docs/design/LAYOUT-RULES.md R2, R3, R6): every hand-typed text size in app.css now uses one of the six sizes, every gap a step of the 4-px grid (203 values; a tie goes down), buttons 32 / 26 px, tick boxes, search and sync ≥ 24 px. Measured on 40 screens × 3 widths: text sizes 19 → 6, texts under 12 px 813 → 0, gaps off the grid 18,907 → 0, button heights 3 → 2, small targets 36 → 0; the built program measures exactly as the After photos (120 of 120 alike).

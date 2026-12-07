@@ -570,9 +570,10 @@ body:has(.wrong-build) #root{flex:1 1 auto;min-height:0;height:auto}
 /* B428 (Q86 = A): a ✕ at the end of an information notice on Home; it sits beside the notice's own button, never inside it */
 .closable{position:relative}
 .closable > .home-alert{padding-right:48px}
-.notice-x{position:absolute;top:5px;right:6px;width:28px;height:28px;display:flex;align-items:center;justify-content:center;background:none;border:0;border-radius:var(--r-md);cursor:pointer;color:var(--warning-text);font-size:var(--fs-body);font-weight:700;line-height:1}
+.notice-x{position:absolute;top:5px;right:6px;width:28px;height:28px;display:flex;align-items:center;justify-content:center;background:none;border:0;padding:0;border-radius:var(--r-md);cursor:pointer;color:var(--warning-text);font-size:var(--fs-body);font-weight:700;line-height:1}
 .notice-x:hover{background:rgba(0,0,0,.08)}
 .notice-x:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.closable:has(.att-info) .notice-x{color:var(--info-text)}   /* Q93: the ✕ on a blue information note is blue too (D9.1) */
 
 /* Design rules, part 1 (docs/design/LAYOUT-RULES.md; Danny's GO and Q88 = A, 7 Dec 2026): short labels never break onto two lines. */
 /* R5.2 the program's name on one line (13 px, one of the six sizes) */

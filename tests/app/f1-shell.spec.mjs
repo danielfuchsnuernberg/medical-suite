@@ -39,7 +39,7 @@ test("F1.1 menu as in the June app, Home cards, Settings at the bottom", async (
   for (const id of ["roster"]) {                                        // staff: built in F14; items: built (B74)
     await page.click(`.side [data-view="${id}"]`);
     await expect(page.locator(`.side [data-view="${id}"]`)).toHaveAttribute("aria-current", "page");
-    await expect(page.getByTestId("placeholder")).toContainText(/Comes (with F\d+|later)/);
+    await expect(page.getByTestId("placeholder")).toContainText("Not built yet. It comes in a later version.");   // Q94 = A: no plan codes
   }
   await page.click('.side [data-view="settings"]');                       // since F2: Settings › People and access
   await expect(page.getByTestId("people-access")).toBeVisible();

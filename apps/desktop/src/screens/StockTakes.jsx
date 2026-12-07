@@ -68,7 +68,7 @@ export default function StockTakes({ door, me, store, tick, timeZone, dateStyle,
     <div className="takes">
       <section className="panel">
         <div className="panel-head">
-          <div><h2>Stock takes</h2><p className="muted">Frozen, dated counts, like the monthly columns in the old spreadsheets. Live stock keeps moving; a stock take never changes.</p></div>
+          <div><h2>All stock takes</h2><p className="muted">Frozen, dated counts, like the monthly columns in the old spreadsheets. Live stock keeps moving; a stock take never changes.</p></div>
           {can(me.level, "changeStock") ? <button type="button" className="btn primary" onClick={() => setFreezing(true)}><Icon name="lock" width={14} stroke={2} />Freeze stock take now</button> : null}
         </div>
         {takes.length === 0 ? <p className="empty">No stock takes yet. Freeze one after the monthly count.</p> : (

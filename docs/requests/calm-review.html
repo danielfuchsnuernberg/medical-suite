@@ -1,0 +1,181 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Medical Suite: steady and say it once</title>
+<style>
+/* VOICE: plain, calm, honest; for a pilot who uses the program, not a coder.
+   IDEA: a pre-flight walkaround: every screen checked against a short list, findings written up with photos.
+   PICTURE: real photos of the program with the flaw outlined, next to a small working mock of the fix.
+   COLOUR and TYPE: the program's own teal and greys; red outline = the flaw; system font.
+   LAYOUT: answer first, then the findings, then one question at a time. */
+:root{color-scheme:light dark;--bg:light-dark(#F4F4F6,#16161b);--card:light-dark(#fff,#1f1f26);--ink:light-dark(#1B1B23,#ececf1);--mut:light-dark(#5E5E6A,#a4a4b0);--line:light-dark(#E4E4EA,#33333d);--acc:#0E7490;--accs:light-dark(#E3F2F5,#123540);--red:#D14343;--reds:light-dark(#FAEAEA,#3a1f22)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px);max-width:1180px;margin:0 auto}
+h1{font-size:34px;line-height:1.1;margin:0 0 8px;text-wrap:balance}h2{font-size:24px;margin:32px 0 8px}h3{font-size:17px;margin:0 0 4px}
+.mut{color:var(--mut)}.sm{font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media(max-width:860px){.two,.three{grid-template-columns:minmax(0,1fr)}}
+.kind{border-top:4px solid var(--acc)}.kind.red{border-top-color:var(--red)}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.photo{position:relative;align-self:start;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}.photo img{display:block;width:100%;height:auto}
+.mark{position:absolute;border:3px solid var(--red);border-radius:8px;pointer-events:none}
+.tag{position:absolute;background:var(--red);color:#fff;font-size:13px;font-weight:700;border-radius:999px;padding:2px 8px;white-space:nowrap}
+.steps{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+.steps button{font:inherit;font-size:15px;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;min-height:44px}
+.steps button[aria-current=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+.q{display:none}.q.on{display:block}.q .two{grid-template-columns:minmax(0,1fr)}.mbar .tt small{white-space:nowrap}.mbar .pill{flex:none}
+.opts{display:grid;gap:12px;margin-top:16px}
+.opt{font:inherit;text-align:left;padding:16px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;display:grid;gap:4px;min-height:44px}
+.opt[aria-pressed=true]{border-color:var(--acc);background:var(--accs)}
+.opt:focus-visible,.steps button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.prop{font-size:13px;font-weight:600;color:#fff;background:var(--acc);border-radius:999px;padding:2px 8px;margin-left:8px;white-space:nowrap}
+.saved{margin-top:12px;font-size:14px;color:var(--mut)}.saved.ok{color:#146C43}
+/* mock of the program */
+.mock{border:1px solid var(--line);border-radius:12px;background:light-dark(#F4F4F6,#1a1a20);overflow:hidden;font-size:14px}
+.mbar{display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--card);border-bottom:1px solid var(--line)}
+.mbar .tt{flex:1;min-width:0}.mbar .tt small{display:block;color:var(--mut);font-size:12px}.mbar .tt b{display:block;font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill{border:1px solid var(--line);border-radius:999px;padding:4px 12px;white-space:nowrap;color:var(--mut);font-size:13px}
+.btnm{border:1px solid var(--line);border-radius:8px;padding:4px 12px;background:var(--card);white-space:nowrap;font-size:13px}
+.ok{color:#146C43}
+.mbody{padding:16px;display:grid;gap:12px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px}
+.box b.big{font-size:17px}
+.note{background:var(--card);border:1px dashed var(--line);border-radius:10px;padding:8px 12px;color:var(--mut)}
+.gone{text-decoration:line-through;opacity:.5}
+.chip{display:inline-block;background:light-dark(#EDEDF1,#2a2a33);border-radius:999px;padding:2px 8px;font-size:13px;color:var(--mut)}
+.hl{outline:3px solid var(--red);outline-offset:2px;border-radius:6px}
+.cmp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px;font-size:15px}
+.cmp>div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+@media(max-width:700px){.cmp{grid-template-columns:minmax(0,1fr)}}
+</style></head><body>
+<div class="band">
+<h1>Things that move, and things said twice</h1>
+<p class="mut">REACH Medical Suite · 7 Dec 2026 · measured on 42 screens × 3 window widths, made-up demo data · your answers save themselves, and Claude reads them.</p>
+
+<div class="two" style="margin-top:16px">
+  <div class="card kind"><h3>Your question: bugs, or something else?</h3>
+  <p>They're not bugs. A <b>bug</b> is the program doing something other than what was decided. These are <b>usability flaws</b>: the program does exactly what I built, but what I built makes it harder to use. A test can't catch a flaw it doesn't know to look for. That's why they got through: my checks looked at sizes and broken labels, not at <i>moving parts</i> or <i>repeated words</i>.</p></div>
+  <div class="card kind"><h3>What professionals do (the research)</h3>
+  <p class="sm">The standard methods in usability work:</p>
+  <ul class="sm" style="margin:0;padding-left:20px">
+    <li><b>Heuristic review:</b> walk every screen against a short list of principles and rate each problem by severity. The usual list is Jakob Nielsen's 10 heuristics. Your two examples break No. 4, <i>consistency</i>, and No. 8, <i>minimal design: no text that doesn't help</i>.</li>
+    <li><b>Consistent placement:</b> WCAG 2.2, criteria 3.2.3 and 3.2.4. Parts that repeat on every screen stay in the same place and look the same. Apple's guidelines say the same for toolbars.</li>
+    <li><b>Walkthrough per person:</b> do one real task as each kind of user (you as manager, a nurse, a doctor) and write down every hesitation.</li>
+    <li><b>Real users:</b> a few people using the program find most of these flaws. You just did exactly that.</li>
+  </ul></div>
+</div>
+
+<h2>What the measurement found</h2>
+<div style="display:grid;gap:16px">
+  <div class="photo"><img src="img/Demo-item-long.jpg" alt="Item page with a long name, before">
+    <div class="mark" style="left:18%;top:1%;width:59%;height:5.5%"></div><span class="tag" style="left:60%;top:7%">1 · name in the top bar…</span>
+    <div class="mark" style="left:18.5%;top:7.4%;width:25%;height:3.6%"></div><span class="tag" style="left:20%;top:11.5%">…pushes Sign out down</span>
+    <div class="mark" style="left:19%;top:20.5%;width:80%;height:7%"></div><span class="tag" style="left:22%;top:28%">2 · the banner…</span>
+    <div class="mark" style="left:31%;top:46.5%;width:14%;height:3.5%"></div><span class="tag" style="left:46%;top:47%">…said again here</span>
+    <div class="mark" style="left:24.5%;top:32%;width:59%;height:4%"></div><span class="tag" style="left:66%;top:37%">3 · name, 2nd time</span>
+    <div class="mark" style="left:63.5%;top:63.5%;width:7.5%;height:2.7%"></div><span class="tag" style="left:72%;top:63.5%">4 · says nothing here</span>
+    <div class="mark" style="left:60%;top:80%;width:38.5%;height:17.5%"></div><span class="tag" style="left:62%;top:76%">5 · a builder's note</span>
+  </div>
+  <div class="card">
+  <table>
+    <tr><th>Flaw</th><th class="n">Where</th></tr>
+    <tr><td><b>1 · The top bar moves.</b> With a long item name, your name, Sign out and the sync light drop to a second row (the bar grows from 65 to 103 px).</td><td class="n">every item page<br>at 1470 and 1240 px</td></tr>
+    <tr><td><b>2 · The same rule told 3 times.</b> “Only doctors and nurses change stock…” is a banner on 4 screens (Store and bags, Item list, Count a bag, every item page). It's said again by “only a doctor changes this” and again in Settings.</td><td class="n">4 screens<br>+ 2 more places</td></tr>
+    <tr><td><b>3 · The same name 3 times.</b> On an item page the name is in the top bar, in the heading and in Stock movements. Stock takes, Activity, Roster and Patient Archive also repeat their title as a heading below it.</td><td class="n">5 kinds of screen</td></tr>
+    <tr><td><b>4 · A tag that says nothing.</b> Every line in Stock movements says “INVENTORY”. In the inventory program, that's every line.</td><td class="n">every item page</td></tr>
+    <tr><td><b>5 · Builder notes on screen:</b> “Comes with F17…”, “Duties come with the roster (F16, release 2)”, “…kept in the REACH shape… (Ops Management)”, “Until the common REACH look (EDP F53)”, “Comes with F…, in the build order of the Master Checklist”. Like “Comes from” yesterday.</td><td class="n">5 places</td></tr>
+  </table></div>
+</div>
+
+<h2>Your questions</h2>
+<div class="steps" role="tablist">
+  <button data-s="0">Q92 · Top bar</button><button data-s="1">Q93 · Stock rule</button><button data-s="2">Q94 · Builder notes</button><button data-s="3">Q95 · “INVENTORY” tag</button><button data-s="4">Q96 · How I work</button>
+</div>
+
+<section class="q" id="q0"><div class="two">
+  <div><div class="mock" id="m0"></div><p class="mut sm">The mock shows the answer you've picked (or the proposed one).</p></div>
+  <div><h3>Q92 · What does the top bar show on an item page?</h3>
+  <p><b>Why it matters:</b> you learn where Sign out and the sync light are once, and then you find them without looking. If they jump on some screens, the program feels unreliable. Long names (783 of your items, many of them long) would make the bar jump all the time.</p>
+  <div class="opts" id="o0"></div><div class="saved" id="s0"></div></div>
+</div></section>
+
+<section class="q" id="q1"><div class="two">
+  <div><div class="mock" id="m1"></div></div>
+  <div><h3>Q93 · Where does “only doctors and nurses change stock” appear?</h3>
+  <p><b>Why it matters:</b> it's a fixed fact about you, not news. Said on every stock screen, it pushes the stock down and gets read past. Then real warnings get read past too. Where you <i>can't</i> do something, the reason belongs next to that control, once. That's rule D6.4 of the design rule book.</p>
+  <div class="opts" id="o1"></div><div class="saved" id="s1"></div></div>
+</div></section>
+
+<section class="q" id="q2"><div class="two">
+  <div><div class="mock" id="m2"></div></div>
+  <div><h3>Q94 · Builder notes and empty boxes</h3>
+  <p><b>Why it matters:</b> “F17”, “release 2” and “EDP F53” are our plan codes. They mean nothing to a nurse, and an empty box makes the page longer for nothing. The plan keeps all of it either way.</p>
+  <div class="opts" id="o2"></div><div class="saved" id="s2"></div></div>
+</div></section>
+
+<section class="q" id="q3"><div class="two">
+  <div><div class="mock" id="m3"></div></div>
+  <div><h3>Q95 · The “INVENTORY” tag on an item's movements</h3>
+  <p><b>Why it matters:</b> the tag is there for Activity, which later shows all REACH apps in one list. There it tells you which app did it. On an item page every line is Inventory, so the tag is noise.</p>
+  <div class="opts" id="o3"></div><div class="saved" id="s3"></div></div>
+</div></section>
+
+<section class="q" id="q4"><div class="two">
+  <div class="card"><h3>So you don't have to find these yourself</h3>
+  <ol class="sm" style="padding-left:20px;margin:0">
+    <li><b>Three new rules</b> in the general design rule book (every app):<br>
+      <b>D12 Steady frame:</b> the top bar, menu and their buttons are in the same place on every screen; only the content changes.<br>
+      <b>D13 Say it once:</b> a fact, name or rule appears once per screen; a heading doesn't repeat the title; a fixed fact about you isn't a banner.<br>
+      <b>D14 No builder words:</b> no plan codes (F17, Q38, release 2), no notes about how it was built, no empty “comes later” boxes.</li>
+    <li><b>The screen check measures them</b>, so a later change can't bring them back: Sign out in the same spot on all 42 screens, no sentence twice on a screen, no plan codes on screen.</li>
+    <li><b>A walkthrough before every version:</b> I do one real task as manager, nurse and doctor, and write down every hesitation, rated by severity. Flaws go into BUGS.md like bugs, with photos.</li>
+    <li><b>You keep reporting</b> what feels wrong, like today. Each report becomes a rule plus a measure, so it can't happen twice.</li>
+  </ol></div>
+  <div><h3>Q96 · Work this way from now on, and fix what was found?</h3>
+  <p>With GO, I fix flaws 1–5 as you answered Q92–Q95. I add rules D12–D14, the new measures and the walkthrough to my way of working. Then the full test pass runs, and the new version installs itself.</p>
+  <div class="opts" id="o4"></div><div class="saved" id="s4"></div></div>
+</div></section>
+</div>
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const QS = [
+ { id: "Q92", opts: [["A", "A · The top bar names the screen; the item's name is the page heading", "Top bar: “Item list › Item”. The name shows once, big, in the page. Sign out never moves.", true], ["B", "B · The name stays in the top bar, cut with “…”", "Full name when you point at it; the heading below no longer repeats it."], ["C", "C · As now", "Sign out drops to a second row on long names."], ["?", "Not sure", "Claude explains it better."]] },
+ { id: "Q93", opts: [["A", "A · Once, on Home, as a note you can close", "Stock screens show no banner. The controlled-drug pill stays. Closed with ✕, it stays closed on this Mac (as in Q86/Q87).", true], ["B", "B · Nowhere", "Settings › People and access already shows it in your row."], ["C", "C · As now", "Banner on 4 screens."], ["?", "Not sure", "Claude explains it better."]] },
+ { id: "Q94", opts: [["A", "A · Remove the notes and the empty “Used on EDP cases” box", "Roster and Patient Archive stay in the menu with “Later”, as you chose before.", true], ["B", "B · Also hide Roster and Patient Archive until they're built", "The menu shows only what works today."], ["C", "C · As now", ""], ["?", "Not sure", "Claude explains it better."]] },
+ { id: "Q95", opts: [["A", "A · No tag on the item page; Activity keeps it", "Activity is where several apps meet.", true], ["B", "B · Keep it", ""], ["?", "Not sure", "Claude explains it better."]] },
+ { id: "Q96", opts: [["GO", "GO: fix 1–5 and work this way", "Rules D12–D14, the new measures, a walkthrough per person before every version.", true], ["NO", "Not yet", "Nothing changes."]] }];
+const ans = {}; let db = null;
+const NAME = "Accu-Answer isaw multi monitoring system (glucose, cholesterol, HB, uric acid)";
+const bar = (title, crumb) => `<div class="mbar"><div class="tt"><small>${crumb}</small><b title="${NAME}">${title}</b></div><span class="pill">Search…</span><span class="mut" style="white-space:nowrap">Cara Demo · Manage</span><span class="btnm">Sign out</span><span class="ok" style="white-space:nowrap">● Up to date</span></div>`;
+function mocks() {
+  const a = ans.Q92 || "A";
+  $("m0").innerHTML = a === "C"
+    ? `<div class="mbar" style="flex-wrap:wrap"><div class="tt" style="flex:1 1 100%"><small>Inventory</small><b style="white-space:normal">${NAME}</b></div><span class="mut hl">Cara Demo · Manage</span><span class="btnm hl">Sign out</span><span class="ok">● Up to date</span></div><div class="mbody"><div class="box"><b class="big">${NAME}</b><div class="mut">No category · counted in unit</div></div></div>`
+    : bar(a === "A" ? "Item" : NAME, a === "A" ? "Inventory › Item list" : "Inventory") + `<div class="mbody"><div class="box">${a === "A" ? `<b class="big">${NAME}</b>` : `<span class="chip">I-0347</span>`}<div class="mut">No category · counted in unit · 1 on hand</div></div></div>`;
+  const b = ans.Q93 || "A";
+  $("m1").innerHTML = bar("Store and bags", "Inventory") + `<div class="mbody">${b === "C" ? `<div class="note hl">Only doctors and nurses change stock (your profession is Other). Nobody changes their own profession: another person at Manage level changes it in Settings › People and access.</div>` : ""}<div class="box"><b>Store</b> · Saline 0.9% 500 ml · 24 bag</div><div class="box"><b>Bag 1 (adult)</b> · Gauze 10×10 cm · 12 pack</div>${b === "A" ? `<div class="note">On Home, once: “You look at stock. Doctors and nurses change it.” ✕</div>` : ""}</div>`;
+  const c = ans.Q94 || "A";
+  $("m2").innerHTML = `<div class="mbody"><div class="box"><b>Stock movements</b><div class="mut sm">added stock line … in Store</div></div>${c === "C" ? `<div class="box hl"><b>Used on EDP cases</b><div class="mut sm">Comes with F17, once EDP and the shared server are joined…</div></div>` : `<div class="note gone">Used on EDP cases · Comes with F17…</div>`}<div class="box"><b>Menu</b><div class="sm">Roster <span class="chip">Later</span> ${c === "B" ? `<span class="gone">hidden</span>` : ""}<br>Patient Archive <span class="chip">Later</span> ${c === "B" ? `<span class="gone">hidden</span>` : ""}</div></div></div>`;
+  const d = ans.Q95 || "A";
+  $("m3").innerHTML = `<div class="mbody"><div class="box"><b>Stock movements</b>${[1,2].map(() => `<div style="margin-top:8px">${d === "B" ? `<span class="chip hl">INVENTORY</span><br>` : ""}added stock line <u>…in Store</u><div class="mut sm">Cara Demo · 1 Dec 2026, 17:21</div></div>`).join("")}</div></div>`;
+}
+function show(n) { document.querySelectorAll(".q").forEach((q, i) => q.classList.toggle("on", i === n)); document.querySelectorAll(".steps button").forEach((b, i) => b.setAttribute("aria-current", i === n)); try { localStorage.setItem("calm-step", n); } catch {} }
+document.querySelector(".steps").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) show(+b.dataset.s); });
+function render() {
+  QS.forEach((q, i) => { $("o" + i).innerHTML = q.opts.map(([k, t, d, p]) => `<button class="opt" data-q="${q.id}" data-k="${k}" aria-pressed="${ans[q.id] === k}"><b>${t}${p ? '<span class="prop">proposed</span>' : ""}</b>${d ? `<span>${d}</span>` : ""}</button>`).join("");
+    const a = ans[q.id]; $("s" + i).textContent = a ? (db ? `Saved: ${a}. Claude can read it.` : `Picked ${a}. Saving isn't available in this view: tell Claude in chat.`) : "Not answered yet."; $("s" + i).className = a && db ? "saved ok" : "saved"; });
+  mocks();
+}
+document.addEventListener("click", async (e) => { const b = e.target.closest(".opt"); if (!b) return; const q = b.dataset.q; ans[q] = b.dataset.k; render(); if (!db) return;
+  try { await db.collection("answers").doc(q).set({ question: q, answer: ans[q], at: new Date().toISOString() }); } catch { $("s" + QS.findIndex(x => x.id === q)).textContent = "Couldn't save just now. Try clicking your answer again."; } });
+let st = 0; try { st = +localStorage.getItem("calm-step") || 0; } catch {}
+show(st); render();
+(async () => {
+  try { db = await window.claude?.use?.("db"); } catch { db = null; }
+  if (db) for (const q of QS) { try { const d = await db.collection("answers").doc(q.id).get(); const v = d && (typeof d.data === "function" ? d.data() : d.data); if (v && v.answer) ans[q.id] = String(v.answer); } catch {} }
+  render();
+})();
+}
+</script></body></html>

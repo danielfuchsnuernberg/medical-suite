@@ -43,7 +43,7 @@ test("F8.1 stock per place with lot, expiry and status, and the item's movements
   await page.evaluate(() => window.__mdTest.save({ recordType: "line", recordId: "demo-s1", op: "delta", data: { field: "qty", by: -2 } }));
   await page.evaluate(() => window.__mdTest.save({ recordType: "line", recordId: "demo-s2", op: "delta", data: { field: "qty", by: -1 } }));   // Saline: not shown here
   const moves = page.getByTestId("moves").locator("li.entry");
-  await expect(moves.first()).toContainText("took 2 from Gauze 10×10 cm in Bag 1 (adult)");
+  await expect(moves.first()).toContainText("took 2 from Bag 1 (adult)");
   await expect(moves.first().locator(".oldnew")).toHaveText("quantity: 12 → 10");
   await expect(page.getByTestId("moves")).not.toContainText("Saline");
   await expect(page.getByTestId("total")).toHaveText("40 on hand · 2 lines");
@@ -90,8 +90,10 @@ test("F8.2 move part or all; joins a matching line (same lot and expiry) or star
   await expect(pline("Trauma kit").locator(".d")).toHaveText("10 pack · lot G-2201");
   // logged: from where to where
   const first = page.getByTestId("moves").locator("li.entry");
-  await expect(page.getByTestId("moves")).toContainText("moved 2 from Gauze 10×10 cm in Bag 2 (child) to Store (main)");
-  await expect(page.getByTestId("moves")).toContainText("2 moved in to Gauze 10×10 cm in Store (main) from Bag 2 (child)");
+  await expect(page.getByTestId("moves")).toContainText("moved 2 from Bag 2 (child) to Store (main)");
+  await expect(page.getByTestId("moves")).toContainText("2 moved in to Store (main) from Bag 2 (child)");
+  // R13.3: on the item's own page the lines name the place only, and never read "from in" / "to in"
+  await expect(page.getByTestId("moves")).not.toContainText(/\b(from|to) in\b|Gauze 10×10 cm/);
   await expect(first.filter({ hasText: "moved 7 from" }).locator(".oldnew")).toHaveText("quantity: 7 → 0");
 });
 
@@ -141,7 +143,7 @@ test("F8.4 add a place; add an item (duplicate refused); archive and reactivate;
   await dlg().getByLabel("Counted in").fill("pack");
   await dlg().getByLabel("On hand").fill("6");
   await dlg().getByRole("button", { name: "Add item" }).click();
-  await expect(page.locator(".topbar h1")).toHaveText("Burn dressing 10×10 cm");                   // it opens
+  await expect(page.getByTestId("item-page").locator("h2").first()).toHaveText("Burn dressing 10×10 cm");   // it opens (Q92 = A: the name is the page heading)
   await expect(page.getByTestId("total")).toHaveText("6 on hand · 1 line");
   // add a place
   await page.getByRole("button", { name: "Add a place" }).click();
@@ -167,7 +169,7 @@ test("F8.4 add a place; add an item (duplicate refused); archive and reactivate;
   await pline("Bag 1 (adult)").getByRole("button", { name: "Delete (mistake)" }).click();
   await page.getByTestId("confirm").getByRole("button", { name: "Delete for good" }).click();
   await expect(pline("Bag 1 (adult)")).toHaveCount(0);
-  await expect(page.getByTestId("moves").locator("li.entry").first()).toContainText("deleted stock line Burn dressing 10×10 cm in Bag 1 (adult) for good (a mistake, within 24 hours)");
+  await expect(page.getByTestId("moves").locator("li.entry").first()).toContainText("deleted stock line in Bag 1 (adult) for good (a mistake, within 24 hours)");
   // old DEMO lines (more than 24 hours) offer no delete, only archive
   await openItem("Gauze 10×10 cm");
   await expect(page.getByTestId("lines").getByRole("button", { name: "Delete (mistake)" })).toHaveCount(0);
@@ -193,9 +195,10 @@ test("F8.4 add a place; add an item (duplicate refused); archive and reactivate;
   await expect(page.getByRole("button", { name: "Add item" })).toHaveCount(0);
 });
 
-test("F8.5 a 'Used on EDP cases' panel waits for F17", async () => {
+test("F8.5 + Q94 = A: no empty 'Used on EDP cases' box until F17 works", async () => {
   await launch();
   await openItem("Saline 0.9% 500 ml");
-  await expect(page.getByTestId("edp-panel")).toContainText("Used on EDP cases");
-  await expect(page.getByTestId("edp-panel")).toContainText("Comes with F17");
+  await expect(page.getByTestId("moves")).toBeVisible();
+  await expect(page.getByTestId("edp-panel")).toHaveCount(0);
+  await expect(page.getByText("Used on EDP cases")).toHaveCount(0);
 });

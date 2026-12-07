@@ -83,6 +83,19 @@ measures them, so a later change can't quietly break a rule.
 - **R10.2** Every control can be reached with the keyboard and shows a clear focus ring.
 - **R10.3** Movement is short (under 0.2 s) and only to show what changed; none when the Mac is set to reduce motion.
 
+## 12 · Steady frame (Q92 = A, Q96 = GO, 7 Dec 2026)
+- **R12.1** The top bar and the menu stay put: Sign out and the sync light sit in the same place on every screen at a given width.
+- **R12.2** The top bar names the screen ("Item"), never the item's own name; the item's name is the page's heading, once.
+
+## 13 · Say it once (Q93 = A)
+- **R13.1** A fact or a name appears once per screen; no heading repeats the title.
+- **R13.2** "You can't change stock" is said once, on Home, as a note you can close (✕); next to a greyed-out control it says why (R6.4).
+  Count a bag keeps its short reason next to the greyed-out boxes.
+- **R13.3** In an item's own list of changes, lines say "this item" and "in Store", not the item's name again.
+
+## 14 · No builder words (Q94 = A)
+- **R14.1** No plan codes (F17, Q38, B94, release 2), no notes on how the program was built, no empty "comes later" boxes on screen.
+
 ---
 
 ## Where the program stands (measured 7 Dec 2026, demo data, 15 screens)

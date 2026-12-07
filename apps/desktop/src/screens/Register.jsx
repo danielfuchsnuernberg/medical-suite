@@ -566,7 +566,7 @@ function Move({ door, me, reg, drug, close, done }) {
         <WitnessPw door={door} reg={reg} witness={v.witness} value={v.witnessPw} onChange={set("witnessPw")} />
         <MyPin me={me} reg={reg} value={v.myPin} onChange={set("myPin")} />
       </div>
-      <p className="muted small">A move is a register line with a witness, no doctor. The balance doesn't change. (Q25)</p>
+      <p className="muted small">A move is a register line with a witness, no doctor. The balance doesn't change.</p>
       <Err why={why} what="Nothing was moved." />
     </Dialog>
   );
