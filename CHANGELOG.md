@@ -1,5 +1,10 @@
 # CHANGELOG — REACH Medical Suite
 
+## 2026-12-07 — Auto-install no longer misses a quick quit and reopen (B431)
+- Danny quit and reopened 0.3.4 and still had 0.3.4: the waiting installer needed about 20 s after a quit, found the program open again and gave up.
+- apps/desktop/scripts/install-local.cjs now copies and checks the new version while the program runs (hidden in Applications), swaps it in about 2 s after a quit, and if it is reopened first, waits for the next quit instead of giving up.
+- Tested with a stand-in program in a scratch folder (reopen after 0.4 s and 1.0–2.2 s; then a normal quit: installed in 3–4 s). 0.3.6 is now installed on Danny's Mac; 0.3.4 is in the Trash.
+
 ## 2026-12-07 — 0.3.6: design rules part 1, labels stay on one line (B430; Q88 = A)
 - Why: Danny found the program "clunky", text breaking onto two lines. The screen check counted 100 broken short labels (35 different) at 1470, 1240 and 900 px.
 - New rule book docs/design/LAYOUT-RULES.md (10 areas after Apple's Mac guidelines and WCAG 2.2 AA, each with a measure). Part 1 built: R5 (short labels on one line), R7 (tables), R8 (window sizes).

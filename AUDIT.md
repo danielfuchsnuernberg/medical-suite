@@ -130,3 +130,7 @@
 - Layout only: no data, rule or permission code touched; colours unchanged.
 - Tests: 968 unit; program 316 passed, 2 skipped (B426 teardown timeout at the end). B423 (Item column) still passes at 800, 920, 1100, 1400 px.
 - Build: 0.3.6 Universal in both Latest Version folders (0.3.5 removed from each, named in the log); 0.3.4 is open on this Mac, so the waiter installs 0.3.6 when Danny quits it.
+
+## 2026-12-07 — B431 (auto-install)
+- Diff: apps/desktop/scripts/install-local.cjs only (plus BUGS, CHANGELOG, AUDIT). Program code untouched; 0.3.6 not rebuilt.
+- Installed /Applications copy checked: 0.3.6, x86_64 + arm64, codesign --verify --deep OK. Scratch test folder deleted after the test; the real install log has no test lines (the test used its own HOME).
