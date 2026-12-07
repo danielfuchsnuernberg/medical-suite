@@ -5,7 +5,10 @@ import ExpiryBadge from "./ExpiryBadge.jsx";
 
 // Search across staff and stock (F1.4). Everything typed is shown as plain text: React writes it as text,
 // never as markup (B4).
-export default function SearchBox({ source, today, dateStyle, onOpen }) {
+// B441 (Q97 = A, 8 Dec 2026): on a list screen (Item list, Count a bag) this is that list's one search box: `list` gives its words,
+// label and placeholder, typing filters the list, and there is no drop-down. Elsewhere it finds staff and stock as before.
+// Q98 = A: App gives it a new key on every screen change, so words typed here never follow you to the next screen.
+export default function SearchBox({ source, today, dateStyle, onOpen, list = null }) {
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
   const box = useRef(null);
@@ -16,6 +19,14 @@ export default function SearchBox({ source, today, dateStyle, onOpen }) {
     return () => document.removeEventListener("mousedown", close);
   }, []);
   const pick = (kind, item) => { setOpen(false); setQ(""); onOpen(kind, item); };
+  if (list) return (
+    <div className="search" role="search" data-testid="search-list">
+      <Icon name="search" stroke={2} />
+      <input aria-label={list.label} placeholder={list.placeholder} title={list.title} value={list.value}
+        onChange={(e) => list.onChange(e.target.value)}
+        onKeyDown={(e) => { if (e.key === "Escape") e.currentTarget.blur(); }} />
+    </div>
+  );
   return (
     <div className="search" role="search" ref={box}>
       <Icon name="search" stroke={2} />

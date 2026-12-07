@@ -155,8 +155,12 @@ export default function App() {
   // F10.2: leaving with unsaved counts asks Save / Throw away / Keep counting
   const guard = (t) => { if (view === "count" && t.id !== "count" && typedCounts) { setDrawer(false); setLeaving(t); return true; } return false; };
   const go = (id, f = null, push = true) => { if (!guard({ id, f, push })) goNow(id, f, push); };
-  const menu = (id) => go(id, null, false);
+  const menu = (id) => { if (id === "count" && view !== "count") setCount(c => (c.q ? { ...c, q: "" } : c)); go(id, null, false); };   // Q98 = A: the search starts empty; typed counts stay
   const back = () => { if (!guard({ id: "back", back: true })) backNow(); };
+  // B441 (Q97 = A): on Item list and Count a bag the top-bar box searches that list; the screens have no box of their own
+  const listSearch = view === "items" ? { label: "Search items", placeholder: "Search items…", title: "By name or item number", value: (filter && filter.q) || "", onChange: (v) => setFilter(f => ({ ...(f || {}), q: v || undefined })) }
+    : view === "count" ? { label: "Find in this list", placeholder: "Find in this list…", title: "Items in the place being counted", value: count.q, onChange: (v) => { setCount(c => ({ ...c, q: v })); setCountResult(null); } }
+    : null;
   const openItem = (id) => { if (!guard({ id: "item", f: filter, push: true, extra: { itemId: id } })) goNow("item", filter, true, { itemId: id }); };
   const openPerson = (id) => { if (id) goNow("staff", null, true, { personId: id }); else back(); };
   const backRef = useRef(back); backRef.current = back;
@@ -457,7 +461,7 @@ export default function App() {
         <header className="topbar">
           <button type="button" className="hamb" aria-label="Open the menu" aria-expanded={drawer} onClick={() => setDrawer(true)}><Icon name="menu" stroke={2} /></button>
           <div><div className="crumb">{crumb}{demo ? <span className="demo-crumb" data-testid="demo-crumb"> · DEMO DATA</span> : null}</div><h1>{title}</h1></div>
-          <ErrorBoundary part="Search" resetKey={tick}><SearchBox source={data.source} today={today} dateStyle={settings.dateStyle} onOpen={openResult} /></ErrorBoundary>
+          <ErrorBoundary part="Search" resetKey={tick}><SearchBox key={nav} source={data.source} today={today} dateStyle={settings.dateStyle} onOpen={openResult} list={listSearch} /></ErrorBoundary>
           <div className="tb-right"><span className="who" data-testid="who"><span className="who-name">{String(me.name)}</span> · <span className="who-lvl">{String(me.level)}</span></span><button type="button" className="btn small" onClick={signOut}>Sign out</button><ErrorBoundary part="Sharing light" resetKey={tick}><SyncLight status={status} waiting={door.waiting()} describe={describe} timeZone={settings.timeZone} versionWarn={versionWarn} apart={heldWhileApart(door).length} /></ErrorBoundary></div>
         </header>
         <ErrorBoundary part="A notice" resetKey={tick}><Banners status={status} flags={door.flags()} nameOf={nameOfLine} timeZone={settings.timeZone} offlineClosed={offlineClosed} onCloseOffline={() => setOfflineClosed(true)} /></ErrorBoundary>

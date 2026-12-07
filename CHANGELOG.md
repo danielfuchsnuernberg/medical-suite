@@ -1,5 +1,13 @@
 # CHANGELOG — REACH Medical Suite
 
+## 2026-12-08 — 0.3.9: one search box per screen (B441, Q97 = A, Q98 = A)
+- Why: in the walkthrough Cara typed "gauze" in the top-bar search on the Item list; a drop-down covered the table and the list did not filter, because the list had a second box of its own. Danny's answers on https://claude.ai/artifact/PmdFNFJKnmukmzwJNErmvs: Q97 A, Q98 A.
+- On Item list and Count a bag the top-bar box now searches that list (placeholder "Search items…" / "Find in this list…"), with no drop-down; the lists' own boxes are gone. Everywhere else it finds staff and stock as before. It stays in the same place on every screen.
+- Q98: the top box empties on every screen change; Count a bag opened from the menu starts with an empty search (typed counts stay); Back from an item to the Item list brings the words and the filtered list back.
+- Count a bag keeps "Find in this list" rather than "Find in this bag" (said in chat): the Store is counted there too.
+- Screen check: a new measure, one search box per screen (fails on 0.3.8 in 18 places, passes now), and a B441 test of the whole flow.
+- Tests: unit 968 of 968; program 318 passed, 0 failed, 2 skipped (B426 teardown notice only); built-program tests 29 of 29 after the build.
+
 ## 2026-12-08 — 0.3.8: a steady top bar, said once, no builder words (Q92–Q96)
 - Why: Danny found Sign out dropping to a second row on every item page, and the same explanation two or three times on a screen (7 Dec). His answers on https://claude.ai/artifact/EpoFvnS9JGRXdL42jF6H3c: Q92 A, Q93 A, Q94 A, Q95 B, Q96 GO.
 - B436 (Q92): the top bar says "Item" with "Inventory › <list you came from>"; the item's name is the page heading, once. Sign out and the sync light stay in the same place on every screen.

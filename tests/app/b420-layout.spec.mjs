@@ -39,7 +39,7 @@ test("B420 B421 the Item list: one focus ring round the search box; the columns 
   const box = page.getByLabel("Search items");
   await box.click();
   expect(await box.evaluate(e => getComputedStyle(e).boxShadow)).toBe("none");                         // no ring round the text
-  expect(await page.locator(".findbox").evaluate(e => getComputedStyle(e).boxShadow)).not.toBe("none");   // the ring round the box
+  expect(await page.locator(".topbar .search").evaluate(e => getComputedStyle(e).boxShadow)).not.toBe("none");   // the ring round the box (B441: the top-bar box is the list's search)
   for (const q of ["g", "ga", "gau"]) { await box.fill(q); await expect(page.getByTestId("count")).not.toContainText("8 of 8"); expect(await lefts(page, t)).toEqual(before); }
   await shot(page, "items-search");
   await box.fill(""); await page.getByLabel("Category").selectOption({ label: "Trauma" });

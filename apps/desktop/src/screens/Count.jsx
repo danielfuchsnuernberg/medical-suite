@@ -45,7 +45,7 @@ export default function Count({ inv, me, state, setState, save, result, frozen =
         <select aria-label="Place to count" value={loc ?? ""} onChange={e => set({ locationId: e.target.value })}>
           {locations.map(l => <option key={l.id} value={l.id}>{String(l.name)}</option>)}
         </select>
-        <label className="findbox"><Icon name="search" width={15} stroke={2} /><input aria-label="Find in this list" placeholder="Find in this list…" value={state.q} onChange={e => set({ q: e.target.value })} /></label>
+        {/* B441 (Q97 = A): the search box is the one in the top bar */}
       </div>
       <section className="panel">
         <div className="panel-head"><div><h2>Count {String(locations.find(l => l.id === loc)?.name ?? "")}</h2>

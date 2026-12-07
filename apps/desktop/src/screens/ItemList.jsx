@@ -60,7 +60,7 @@ export default function ItemList({ inv, door, me, today, dateStyle, openItem, st
   return (
     <div className="itemlist" data-testid="item-list">
       <div className="filters" data-testid="item-filters">
-        <label className="findbox"><Icon name="search" width={15} /><input aria-label="Search items" placeholder="Search by name or item number" value={f.q ?? ""} onChange={e => set("q", e.target.value)} /></label>
+        {/* B441 (Q97 = A): the search box is the one in the top bar */}
         <select aria-label="Category" value={f.categoryId ?? ""} onChange={e => set("categoryId", e.target.value)}>
           <option value="">All categories</option>
           {cats.map(c => <option key={c.id} value={c.id}>{String(c.name)}</option>)}

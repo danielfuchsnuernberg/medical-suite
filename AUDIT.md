@@ -1,5 +1,12 @@
 # AUDIT — REACH Inventory
 
+## 2026-12-08 — 0.3.9: B441 (Q97 = A, Q98 = A)
+- **Diff checked** (git diff --stat, 12 files + 1 new): program: apps/desktop/src/App.jsx (list search, menu clears Count's search), components/SearchBox.jsx (list mode), screens/ItemList.jsx and Count.jsx (own boxes removed), package.json (0.3.9). Tests: layout-rules.spec.mjs (one-box measure, B441 test), b420-layout.spec.mjs (ring now on the top box). Project files; new docs/design/b441-search-question.html (the question page). Nothing else touched.
+- **Proven able to fail:** with the 0.3.8 program code the one-box measure reports 18 screens with 2 boxes (Item list and Count a bag, 3 people, 3 widths) and the B441 test fails; with the fix both pass.
+- **Walkthrough (D11.4), photographed in the real program:** Cara types "gauze" in the top box on the Item list: 1 of 8 items, no drop-down; Staff opens with an empty box. Anna types "saline" on Count a bag: 1 line; at 900 px the box sits on its own row as on every screen at that width (steady-frame check passes).
+- **Full pass:** unit 968 of 968; program 318 passed, 0 failed, 2 skipped; after the build the built-program tests 29 of 29.
+- **Installed:** 0.3.9 in Applications on Danny's Mac (CFBundleShortVersionString 0.3.9, Apple chip and Intel); both Latest Version folders hold 0.3.9; 0.3.8 in the Trash. Built with DEVELOPER_DIR=/Library/Developer/CommandLineTools (Xcode licence still not accepted).
+
 ## 2026-12-08 — 0.3.8: Q92–Q96, B436–B442
 - **Diff checked** (git diff --stat, 32 changed files + 2 new): program: apps/desktop/src/App.jsx (title and crumb, Home note, B442), screens/Home, ItemList, ItemPage, StockList, Activity, Staff, StockTakes, Placeholder, Settings, Register, styles/app.css (✕ colour and padding), package.json (0.3.8). Tests: f1, f7, f8, f9, f14, hostile2-ui, layout-rules, requests. Docs: BUGS, CHANGELOG, CHECKLIST, DECISIONS, PLAN, HANDOVER, AUDIT, docs/design/LAYOUT-RULES.md; new docs/requests/calm-review.html and calm-img/ (DEMO data photo). docs/stage6/*.png and docs/stage8/packaged-mac.png are rewritten by the tests that take them (DEMO data). Nothing else touched.
 - **Proven able to fail:** the D12, D13 and D14 measures fail on the old screens (each one) and pass now; the B442 test fails on the old code (the message still there) and passes with the fix; its first version passed on both and was tightened to 1 s.

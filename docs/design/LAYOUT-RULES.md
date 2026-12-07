@@ -91,6 +91,7 @@ measures them, so a later change can't quietly break a rule.
 - **R13.1** A fact or a name appears once per screen; no heading repeats the title.
 - **R13.2** "You can't change stock" is said once, on Home, as a note you can close (✕); next to a greyed-out control it says why (R6.4).
   Count a bag keeps its short reason next to the greyed-out boxes.
+- **R13.4** One search box per screen (B441, Q97 = A): on a list screen the top-bar box searches that list; it empties when you change screen (Q98 = A). Measured by the screen check.
 - **R13.3** In an item's own list of changes, lines say "this item" and "in Store", not the item's name again.
 
 ## 14 · No builder words (Q94 = A)

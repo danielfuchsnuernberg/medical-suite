@@ -1,5 +1,5 @@
 # CHECKLIST — REACH Medical Suite
-**Now:** Workflow B · steady and say it once — 🟢 0.3.8 installed and pushed · waiting for Danny: B441 question page (next chat); install 0.3.8 on Dr L.'s Mac; make GitHub private (Q58)
+**Now:** Workflow B · B441 one search box — 🟢 0.3.9 installed (not committed) · waiting for Danny: commit and push?; install 0.3.9 on Dr L.'s Mac; make GitHub private (Q58)
 
 ### STEP 5 — Screen check: layout rules L1–L6 (Workflow B, 7 Dec 2026)
 **Goal:** short labels never break onto two lines; the program looks orderly at every window width. Layout only: colours stay (F53).
@@ -22,6 +22,19 @@
 **Status:** 🟢 signed off 7 Dec 2026 (part 1 in 0.3.6, part 2 in 0.3.7)
 **Open questions:** none
 
+### STEP 10 — One search box per screen (B441, Workflow B, 8 Dec 2026)
+**Goal:** a list screen has one search box, and words don't follow you to the next screen.
+**Checklist:**
+- [x] Question page with Q97, Q98: https://claude.ai/artifact/PmdFNFJKnmukmzwJNErmvs
+- [x] Danny answers Q97 A, Q98 A and says GO (8 Dec)
+- [x] Built: top box searches Item list and Count a bag; own boxes gone; empties on screen change; Back keeps a list's words
+- [x] Screen check: one-box measure (R13.4) + B441 test; both fail on 0.3.8, pass now
+- [x] Full pass: unit 968/968, program 318 passed 0 failed; built-program 29/29; 0.3.9 installed
+**Tests for this stage:**
+- [x] Walkthrough photos: Cara on Item list and Staff, Anna on Count a bag at 1240 and 900 px
+**Status:** 🟢 8 Dec 2026, 0.3.9 installed
+**Open questions:** none
+
 ### STEP 9 — Steady and say it once: things that move, things said twice (Workflow B, 7 Dec 2026)
 **Goal:** Danny's finding: Sign out drops on an item page; the same explanation 2–3 times. Find all of that kind, fix it, and change the way of working so it can't come back.
 **Checklist:**
@@ -35,7 +48,7 @@
 - [x] Sign out in the same place on all 42 screens at each width; no sentence twice on a screen; no plan codes on screen
 - [x] Walkthrough as Cara, Anna, Dr Ben (15 steps; B441 open, B442 fixed)
 **Status:** 🟢 8 Dec 2026, 0.3.8 installed
-**Open questions:** B441 (two search boxes)
+**Open questions:** none (B441 → STEP 10)
 
 ### STEP 8 — Fold the menu by dragging; remove "Comes from" (B434, B435) (Workflow B, 7 Dec 2026)
 **Goal:** Danny's two thoughts of 7 Dec: no fold button, the menu folds when its edge is dragged far left; the profile drops a row that only builders need.

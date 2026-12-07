@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Two search boxes</title>
+<meta name="claude:search" content="A question page about a stock program's list screens, which show two search boxes. A working mock of the screen changes as each answer is picked, one question at a time, and the chosen answers are saved. Similar to a design review or a decision form.">
+<style>
+/* VOICE: calm, clinical, plain words for a pilot who decides, not codes.
+   IDEA: a design review sheet pinned next to the real screen.
+   PICTURE: a working mock of the program's Item list window that changes with each answer.
+   COLOUR and TYPE: the app's own teal and greys; Inter.
+   LAYOUT: one question at a time; picture first, then why, then the answers side by side. */
+:root{color-scheme:light dark;
+--bg:light-dark(#F4F4F6,#121218);--surface:light-dark(#fff,#1c1c24);--side:light-dark(#F0F0F3,#17171e);
+--border:light-dark(#E4E4EA,#2e2e38);--ink:light-dark(#1B1B23,#ececf2);--muted:light-dark(#5E5E6A,#a4a4b2);
+--accent:light-dark(#0E7490,#3fb3cf);--soft:light-dark(#e3f3f7,#173640);--warn:light-dark(#b45309,#f0a54a);
+--warnbg:light-dark(#fff4e0,#33260f);--red:light-dark(#b91c1c,#f07a7a);--redbg:light-dark(#fde8e8,#3a1717);
+--green:light-dark(#15803d,#5fd08a);--greenbg:light-dark(#e6f6ec,#14301f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow-x:clip}
+.wrap{max-width:1180px;margin:0 auto;padding:24px max(4vw,16px) 64px}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.08;margin:0 0 8px;text-wrap:balance}
+h2{font-size:24px;line-height:1.2;margin:0 0 8px}
+p{margin:0 0 12px;max-width:68ch}
+.lead{color:var(--muted);font-size:17px}
+.steps{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0}
+.steps button{font:inherit;font-size:14px;padding:8px 16px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--ink);cursor:pointer;min-height:44px}
+.steps button[aria-current=step]{background:var(--accent);border-color:var(--accent);color:#fff}
+.steps .done::after{content:" ✓"}
+.grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px}
+.why{display:grid;gap:12px}
+.why div{border-left:4px solid var(--border);padding:4px 0 4px 12px}
+.why b{display:block}
+.opts{display:grid;gap:12px;margin-top:16px}
+.opt{display:block;text-align:left;font:inherit;color:var(--ink);background:var(--surface);border:2px solid var(--border);border-radius:12px;padding:14px 16px;cursor:pointer;min-height:44px}
+.opt:hover{border-color:var(--accent)}
+.opt[aria-pressed=true]{border-color:var(--accent);background:var(--soft)}
+.opt .t{font-weight:700;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.opt .d{color:var(--muted);font-size:15px;margin-top:4px}
+.pill{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.rec{background:var(--accent);color:#fff}
+.bad{background:var(--redbg);color:var(--red)}
+.ok{background:var(--greenbg);color:var(--green)}
+.mid{background:var(--warnbg);color:var(--warn)}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+textarea{width:100%;font:inherit;font-size:16px;padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--ink);min-height:70px;margin-top:12px}
+.save{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.btn{font:inherit;font-weight:600;border-radius:8px;padding:10px 18px;border:0;background:var(--accent);color:#fff;cursor:pointer;min-height:44px}
+.btn.ghost{background:var(--surface);color:var(--ink);border:1px solid var(--border)}
+.status{font-size:14px;color:var(--muted)}
+/* the mock window */
+.win{border:1px solid var(--border);border-radius:12px;overflow:hidden;background:var(--bg);box-shadow:0 8px 30px rgba(0,0,0,.08);font-size:13px}
+.bar{height:26px;background:var(--side);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:6px;padding:0 10px}
+.bar i{width:10px;height:10px;border-radius:50%;background:var(--border)}
+.app{display:grid;grid-template-columns:132px minmax(0,1fr);min-height:330px}
+@media(max-width:520px){.app{grid-template-columns:minmax(0,1fr)}.menu{display:none}}
+.menu{background:var(--side);border-right:1px solid var(--border);padding:10px 6px}
+.menu div{padding:6px 8px;border-radius:6px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.menu .on{background:var(--soft);color:var(--accent);font-weight:600}
+.top{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--surface);border-bottom:1px solid var(--border);position:relative}
+.top .ttl{font-weight:700;font-size:15px;white-space:nowrap}
+.top .crumb{font-size:11px;color:var(--muted)}
+.sbox{margin-left:auto;display:flex;align-items:center;gap:6px;border:1px solid var(--border);border-radius:999px;padding:4px 10px;background:var(--bg);color:var(--muted);width:190px;max-width:45%;white-space:nowrap;overflow:hidden}
+.sbox.typed{color:var(--ink);border-color:var(--accent)}
+.sbox.gone{visibility:hidden}
+.so{border:1px solid var(--border);border-radius:6px;padding:3px 8px;background:var(--surface);white-space:nowrap}
+.body{padding:12px;position:relative}
+.fbox{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);border-radius:8px;padding:5px 10px;background:var(--surface);color:var(--muted);margin-bottom:10px;min-width:200px;white-space:nowrap}
+.fbox.typed{color:var(--ink);border-color:var(--accent)}
+table{width:100%;border-collapse:collapse;background:var(--surface);border:1px solid var(--border);border-radius:8px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);white-space:nowrap}
+th{font-size:11px;color:var(--muted);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.drop{position:absolute;right:12px;top:42px;width:min(260px,80%);background:var(--surface);border:1px solid var(--border);border-radius:8px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:6px;z-index:5}
+.drop .g{font-size:11px;color:var(--muted);font-weight:600;padding:2px 6px}
+.drop .r{padding:6px;border-radius:6px}
+.drop .r:first-of-type{background:var(--soft)}
+.note{font-size:12px;color:var(--muted);padding:8px 12px;border-top:1px solid var(--border);background:var(--surface)}
+.hl{outline:3px dashed var(--warn);outline-offset:2px;border-radius:999px}
+.hl2{outline:3px dashed var(--warn);outline-offset:2px}
+.say{display:inline-block;font-size:12px;font-weight:600;background:var(--warn);color:#fff;border-radius:6px;padding:2px 8px;margin:0 0 8px}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 0}
+/* timeline for Q98 */
+.tl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+@media(max-width:600px){.tl{grid-template-columns:minmax(0,1fr)}}
+.fr{border:1px solid var(--border);border-radius:10px;background:var(--surface);overflow:hidden;font-size:12px}
+.fr .h{display:flex;gap:6px;align-items:center;padding:6px 8px;border-bottom:1px solid var(--border)}
+.fr .h b{white-space:nowrap}
+.fr .s{margin-left:auto;border:1px solid var(--border);border-radius:999px;padding:2px 8px;white-space:nowrap;color:var(--muted);max-width:60%;overflow:hidden}
+.fr .s.typed{color:var(--ink);border-color:var(--accent)}
+.fr .c{padding:8px;min-height:84px;color:var(--muted)}
+.fr .k{font-size:11px;font-weight:600;color:var(--muted);padding:6px 8px 0}
+.verdict{margin-top:8px;padding:8px 12px;border-radius:8px;font-size:14px}
+.sum li{margin-bottom:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Two search boxes on one screen</h1>
+  <p class="lead">Found in the walkthrough as Cara (B441). Two questions, one at a time. The window shows the program's Item list; it changes as you pick an answer.</p>
+  <nav class="steps" id="steps" aria-label="Questions"></nav>
+  <main id="view"></main>
+</div>
+
+<script>
+{
+const ITEMS=[["Gauze swab 10×10 cm","Dressings",140],["Gauze roll 7.5 cm","Dressings",22],["Paracetamol 500 mg","Tablets",600],["Amoxicillin 500 mg","Tablets",84],["IV cannula 20G","IV access",35],["Saline 0.9 % 500 ml","IV fluids",18]];
+const Q=[
+ {id:"what",tab:"What happened"},
+ {id:"Q97",tab:"Q97 · Which box",title:"Q97 · On a list screen, which search box does the work?",
+  opts:[
+   {k:"A",t:"One box: the top box searches this list",tag:["rec","Proposed"],d:"On Item list and Count a bag, the top box filters the table as you type (no drop-down). The list's own box goes. On every other screen it finds staff and stock as now. It never moves. This is how Mac Finder and Mail work."},
+   {k:"B",t:"Keep both, make them clearly different",tag:["mid","Two boxes stay"],d:"Top box: “Go to a person or item…”, opens a drop-down. List box: “Filter this list”. Each says what it does, but there are still two boxes, and Cara may still pick the wrong one first."},
+   {k:"C",t:"List box only; top box hidden on list screens",tag:["bad","Breaks the steady top bar"],d:"Only the list's own box is left on Item list and Count a bag. The top bar then looks different on those screens: against the rule you approved yesterday (Q96, things stay in place)."},
+   {k:"?",t:"Not sure",d:"I'll explain it a different way."}]},
+ {id:"Q98",tab:"Q98 · Changing screen",title:"Q98 · You typed “gauze”, then go to another screen. What happens to the word?",
+  opts:[
+   {k:"A",t:"It clears; Back brings it back",tag:["rec","Proposed"],d:"Choosing another screen from the menu starts it fresh. Pressing Back to the Item list shows “gauze” and the filtered table, exactly as you left it."},
+   {k:"B",t:"It stays until you delete it (as today)",tag:["bad","Empty lists"],d:"“gauze” follows you to Staff. With one box (Q97 A) Staff would then show nobody, because no one is called gauze, and it looks as if the staff list is empty."},
+   {k:"?",t:"Not sure",d:"I'll explain it a different way."}]},
+ {id:"done",tab:"Your answers"}];
+const KEY="b441-answers";
+let ans={};try{ans=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){}
+let cur=0,typed=false,db=null,saveMsg="";
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pick=(q)=>ans[q]?.answer||"A";
+
+function rows(f){return ITEMS.filter(r=>!f||r[0].toLowerCase().includes(f)).map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td class="n">${r[2]}</td></tr>`).join("")}
+function win(mode,hl){
+  // mode: now | A | B | C
+  const t=typed;
+  const top= mode==="A"?"Search items":mode==="B"?"Go to a person or item…":"Search staff & inventory…";
+  const topTyped = t && (mode==="now"||mode==="A"||mode==="B") && mode!=="Bx";
+  const showList = mode!=="A";
+  const listPh = mode==="B"?"Filter this list":"Search by name or item number";
+  const typeInTop = mode==="now"||mode==="A";
+  const filt = t && mode==="A" ? "gauze" : (t && mode!=="now" && !typeInTop ? "gauze" : "");
+  const drop = t && mode==="now";
+  return `<div class="win" aria-label="Mock of the Item list screen">
+   <div class="bar"><i></i><i></i><i></i></div>
+   <div class="app"><div class="menu"><div>Home</div><div>Store and bags</div><div class="on">Item list</div><div>Count a bag</div><div>Staff</div></div>
+   <div><div class="top"><div><div class="crumb">Inventory</div><div class="ttl">Item list</div></div>
+     <div class="sbox ${mode==="C"?"gone":""} ${typeInTop&&t?"typed":""} ${hl==="top"||hl==="both"?"hl":""}">🔍 ${typeInTop&&t?"gauze":esc(top)}</div><span class="so">Sign out</span>
+     ${drop?`<div class="drop"><div class="g">Inventory</div><div class="r">Gauze swab 10×10 cm · Store · 140</div><div class="r">Gauze roll 7.5 cm · Bag 3 · 22</div></div>`:""}</div>
+   <div class="body">${showList?`<div class="fbox ${!typeInTop&&t?"typed":""} ${hl==="list"||hl==="both"?"hl2":""}">🔍 ${!typeInTop&&t?"gauze":esc(listPh)}</div>`:""}
+     <table><thead><tr><th>Item</th><th>Category</th><th class="n">On hand</th></tr></thead><tbody>${rows(filt)}</tbody></table></div>
+   <div class="note">${noteFor(mode)}</div></div></div></div>`;
+}
+function noteFor(m){
+  if(!typed) return "Press “Type gauze” to see what Cara sees.";
+  return {now:"Today: Cara typed in the top box. A drop-down covers the table, and the table itself still shows all 6 items.",
+   A:"Cara types in the only box there is: the table shows the 2 gauze items. No drop-down.",
+   B:"Cara has to find the lower box “Filter this list” first; then the table shows the 2 gauze items.",
+   C:"The top box is gone on this screen; Cara types in the list's box. The top bar looks different here than on Home."}[m];
+}
+function steps(){document.getElementById("steps").innerHTML=Q.map((q,i)=>`<button type="button" data-i="${i}" ${i===cur?'aria-current="step"':""} class="${ans[q.id]&&!ans[q.id].draft?"done":""}">${q.tab}</button>`).join("")}
+function render(){
+  steps();const q=Q[cur],v=document.getElementById("view");
+  if(q.id==="what"){
+    v.innerHTML=`<div class="grid"><div><span class="say">Outlined: the two boxes</span>${win("now","both")}<div class="ctl"><button class="btn ghost" id="type">${typed?"Clear":"Type “gauze”"}</button></div></div>
+    <div class="card why"><h2>What Cara saw</h2>
+     <div><b>The job</b>Find gauze on the Item list.</div>
+     <div><b>Two boxes</b>The top bar has “Search staff &amp; inventory…”, the list has its own “Search by name or item number”. Same screen, both say search.</div>
+     <div><b>What went wrong</b>She typed in the top one. A drop-down covered the table, and the table did not filter. She had to stop and work out which box was meant. Severity 2: slows down.</div>
+     <div><b>Second finding</b>When she then went to Staff, the top box still said “gauze”.</div>
+     <div><b>Where it applies</b>Item list (“Search by name…”) and Count a bag (“Find in this list…”). Store and bags and Staff have no box of their own.</div>
+     <div><b>Rule it touches</b>Say it once (D13): the same thing should not be offered twice on one screen. Steady frame (D12): the top bar stays the same everywhere.</div>
+     <button class="btn" id="next">Next: Q97</button></div></div>`;
+  } else if(q.opts){
+    const a=pick(q.id);
+    const pic = q.id==="Q97"? `<span class="say">Outlined: the box Cara types in</span>${win(a==="?"?"now":a, a==="B"||a==="C"?"list":"top")}<div class="ctl"><button class="btn ghost" id="type">${typed?"Clear":"Type “gauze”"}</button></div>` : timeline(a);
+    v.innerHTML=`<div class="grid"><div>${pic}</div><div class="card"><h2>${esc(q.title)}</h2>
+      ${q.id==="Q98"?`<p class="status">Assumes Q97 = ${esc(pick("Q97"))}. ${pick("Q97")==="A"?"With one box, a word that follows you filters the next list too.":"With two boxes, the top word that stays still shows on the next screen."}</p>`:`<p class="status">Pick one; the window changes. The proposal is marked.</p>`}
+      <div class="opts">${q.opts.map(o=>`<button type="button" class="opt" data-k="${o.k}" aria-pressed="${a===o.k}"><span class="t">${o.k==="?"?"":o.k+" · "}${esc(o.t)} ${o.tag?`<span class="pill ${o.tag[0]}">${o.tag[1]}</span>`:""}</span><span class="d">${esc(o.d)}</span></button>`).join("")}</div>
+      <textarea id="note" placeholder="A note for Claude (optional)">${esc(ans[q.id]?.note||"")}</textarea>
+      <div class="save"><button class="btn" id="save">Save ${q.id} = <span id="cur">${esc(a)}</span></button><span class="status" id="msg">${esc(ans[q.id]?"Saved: "+ans[q.id].answer:saveMsg)}</span></div></div></div>`;
+  } else {
+    v.innerHTML=`<div class="card"><h2>Your answers</h2><ul class="sum">${Q.filter(x=>x.opts).map(x=>`<li><b>${x.id}</b>: ${ans[x.id]?esc(ans[x.id].answer)+" · "+esc((x.opts.find(o=>o.k===ans[x.id].answer)||{}).t||"")+(ans[x.id].note?" — “"+esc(ans[x.id].note)+"”":""):"not answered yet"}</li>`).join("")}</ul>
+    <p>${db?"Saved where Claude can read them. Tell Claude in chat when you're done.":"Saved in this browser only. Tell Claude your answers in chat (for example “Q97 A, Q98 A”)."}</p>
+    <p class="status">Nothing changes in the program until you say GO.</p></div>`;
+  }
+  bind();
+}
+function timeline(a){
+  const keep=a==="B", one=pick("Q97")==="A";
+  const staff = keep&&one ? "Nobody found for “gauze”." : "Anna · Nurse<br>Dr Ben · Doctor<br>Cara · Nurse";
+  return `<span class="say">Outlined: the word in the top box</span><div class="tl">
+   <div class="fr"><div class="k">1 · Item list</div><div class="h"><b>Item list</b><span class="s typed hl">🔍 gauze</span></div><div class="c">Gauze swab 10×10 cm<br>Gauze roll 7.5 cm</div></div>
+   <div class="fr"><div class="k">2 · Menu › Staff</div><div class="h"><b>Staff</b><span class="s ${keep?"typed":""} hl">🔍 ${keep?"gauze":"Search staff &amp; inventory…"}</span></div><div class="c">${staff}</div></div>
+   <div class="fr"><div class="k">3 · Back</div><div class="h"><b>Item list</b><span class="s typed hl">🔍 gauze</span></div><div class="c">Gauze swab 10×10 cm<br>Gauze roll 7.5 cm</div></div></div>
+   <div class="verdict ${keep?"bad":"ok"}">${keep?(one?"Staff looks empty, though nothing is wrong with it.":"The old word sits in the top bar on a screen where it means nothing."):"Each screen opens clean; Back returns you to where you were."}</div>`;
+}
+function bind(){
+  document.querySelectorAll("#steps button").forEach(b=>b.onclick=()=>{cur=+b.dataset.i;saveMsg="";render();window.scrollTo(0,0)});
+  const t=document.getElementById("type");if(t)t.onclick=()=>{typed=!typed;render()};
+  const n=document.getElementById("next");if(n)n.onclick=()=>{cur=1;render()};
+  document.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{const id=Q[cur].id;ans[id]={...(ans[id]||{}),answer:b.dataset.k,draft:true};render()});
+  const s=document.getElementById("save");if(s)s.onclick=save;
+}
+async function save(){
+  const id=Q[cur].id,note=document.getElementById("note").value.trim();
+  const rec={answer:pick(id),note,at:new Date().toLocaleString()};
+  ans[id]=rec;try{localStorage.setItem(KEY,JSON.stringify(ans))}catch(e){}
+  let ok=false;if(db){try{await db.collection("answers").doc(id).set(rec);ok=true}catch(e){}}
+  saveMsg=ok?"Saved for Claude.":"Saved in this browser.";
+  if(cur<Q.length-1)cur++;render();
+  const m=document.getElementById("msg");if(m)m.textContent=saveMsg;
+}
+render();
+try{window.claude&&window.claude.use&&window.claude.use("db").then(d=>{db=d;if(!d)return;
+  Promise.all(["Q97","Q98"].map(k=>d.collection("answers").doc(k).get().then(x=>{const v=x&&(typeof x.data==="function"?x.data():(x.data??x));if(v&&v.answer)ans[k]=v}).catch(()=>{}))).then(render)}).catch(()=>{})}catch(e){}
+}
+</script>
+</body>
+</html>

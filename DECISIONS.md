@@ -189,3 +189,5 @@
 | 2026-12-07 | R13.3: on an item's own page, movements say "this item" and name only the place ("took 2 from Bag 1 (adult)", "added stock line in Store (main)"); Activity keeps full names | "in Store" everywhere | the first try read "from in Bag 1"; a place alone reads right after from / to |
 | 2026-12-07 | Q95 = B: the INVENTORY tag stays on an item's movements | remove it there | Danny's answer |
 | 2026-12-08 | B442: signing out clears the short messages at the bottom | let them run out | a message about one person's change must never show to the next person |
+| 2026-12-08 | Q97 = A (B441): on Item list and Count a bag the top search box filters that list; the list's own box goes; elsewhere it finds staff and stock | B: two boxes, labelled apart · C: hide the top box on list screens | B still offers two boxes (Cara may pick the wrong one); C moves the frame (D12.1) |
+| 2026-12-08 | Q98 = A (B441): the top box clears when you pick another screen; Back to a list brings its words back | B: the words stay until deleted | the word would empty the next list (Staff shows nobody) |

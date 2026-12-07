@@ -73,6 +73,9 @@ const measure = () => {
   const seenB = new Map(); for (const b of blocks) if (b.length >= 20) seenB.set(b, (seenB.get(b) || 0) + 1);
   for (const [b, n] of seenB) if (n > 1) once(`said twice: “${b.slice(0, 60)}”`);
   // D14 no builder words: no plan codes on screen (F17, Q38, B94, release 2)
+  // R13.1 / B441 (Q97 = A): one search box per screen
+  const boxes = [...document.querySelectorAll("input")].filter(e => e.offsetWidth > 0 && /search|find/i.test(`${e.getAttribute("aria-label") || ""} ${e.placeholder || ""}`));
+  if (boxes.length > 1) once(`${boxes.length} search boxes: ${boxes.map(e => e.getAttribute("aria-label")).join(", ")}`);
   const codes = String(document.body.innerText).match(/\b(F\d{1,2}|Q\d{2,3}|B\d{2,3}|release \d)\b/g);
   if (codes) once(`builder words on screen: ${[...new Set(codes)].join(", ")}`);
   return out;
@@ -143,4 +146,37 @@ test("Q88 = A: as the window narrows, Category gives way first, then Place (show
     const narrow = await inames();
     expect(narrow).not.toContain("Category"); for (const keep of ["Item", "Total", "Next expiry", "Stock"]) expect(narrow).toContain(keep);
   }
+});
+
+test("B441 (Q97 = A, Q98 = A): on Item list and Count a bag the top box searches the list (no drop-down); a menu change empties it; Back brings the words back", async () => {
+  const page = await start();
+  await signIn(page, "Anna Example"); await page.waitForSelector(".shell");
+  await size(page, 1470, 920);
+  const top = page.locator(".topbar input");
+  await page.click('.side [data-view="items"]');
+  await expect(top).toHaveAttribute("aria-label", "Search items");
+  const all = await page.locator("[data-item]").count();
+  await top.fill("gauze");
+  await expect(page.locator(".results")).toHaveCount(0);                                         // no drop-down over the table
+  await expect.poll(() => page.locator("[data-item]").count()).toBeLessThan(all);
+  for (const n of await page.locator("[data-item]").allInnerTexts()) expect(n.toLowerCase()).toContain("gauze");
+  await page.click('.side [data-view="staff"]');
+  await expect(top).toHaveValue("");                                                            // Q98 = A
+  await expect(top).toHaveAttribute("aria-label", "Search staff and inventory");
+  await top.fill("anna"); await expect(page.locator(".results")).toBeVisible();                 // elsewhere it still finds staff and stock
+  await page.click('.side [data-view="home"]'); await expect(top).toHaveValue("");
+  await page.click('.side [data-view="items"]'); await expect(top).toHaveValue("");             // the menu opens the list fresh
+  await top.fill("gauze"); await page.locator("[data-item]").first().click();
+  await expect(top).toHaveValue("");                                                            // the item page starts empty
+  await page.getByRole("button", { name: "Back to Item list" }).click();
+  await expect(top).toHaveValue("gauze");                                                       // Back: the words and the filtered list
+  for (const n of await page.locator("[data-item]").allInnerTexts()) expect(n.toLowerCase()).toContain("gauze");
+  await page.click('.side [data-view="count"]');
+  await expect(top).toHaveAttribute("aria-label", "Find in this list"); await expect(top).toHaveValue("");
+  const lines = await page.getByTestId("count-lines").locator("tbody tr").count();
+  await top.fill("saline");
+  await expect.poll(() => page.getByTestId("count-lines").locator("tbody tr").count()).toBeLessThan(lines);
+  await page.click('.side [data-view="home"]'); await page.click('.side [data-view="count"]');
+  await expect(top).toHaveValue("");
+  await expect.poll(() => page.getByTestId("count-lines").locator("tbody tr").count()).toBe(lines);
 });
