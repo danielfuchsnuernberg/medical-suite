@@ -69,7 +69,7 @@ test("B72 the medical look: teal, plain-case labels, drop-downs like the text bo
   await page.locator(".topbar h1").click(); await expect(list).toHaveCount(0);
 });
 
-test("B71 the menu: drag its edge (180–320 px), fold it to icons, remembered on this computer", async () => {
+test("B71 + Q90 the menu: drag its edge (180–320 px); dragged far left it folds to icons (no fold button), dragged back it opens; remembered on this computer", async () => {
   await launch();
   expect(await width()).toBe(220);
   const g = await page.getByTestId("sidegrip").boundingBox();
@@ -81,14 +81,36 @@ test("B71 the menu: drag its edge (180–320 px), fold it to icons, remembered o
   expect(await width()).toBe(220);                                                 // double-click: the normal width
   await page.mouse.move(219, g.y + 200); await page.mouse.down(); await page.mouse.move(260, g.y + 200, { steps: 5 }); await page.mouse.up();
   expect(await width()).toBe(260);
-  // fold: a strip of icons, names on pointing, still one click to any screen
-  await page.getByTestId("fold").click();
+  // Q90 = A: no fold button; between 120 and 180 px the menu stays 180 px wide, left of 120 px it folds into a strip of icons
+  await expect(page.getByTestId("fold")).toHaveCount(0);
+  await expect(page.locator(".side").getByText("Fold the menu")).toHaveCount(0);
+  await page.mouse.move(259, g.y + 200); await page.mouse.down(); await page.mouse.move(140, g.y + 200, { steps: 5 });
+  expect(await width()).toBe(180);
+  await page.mouse.move(100, g.y + 200, { steps: 3 }); await page.mouse.up();
   expect(await width()).toBe(56);
   await expect(page.locator('.side [data-view="cd"] .lbl')).toBeHidden();
   await expect(page.locator('.side [data-view="cd"]')).toHaveAttribute("title", "Controlled drugs");
   await page.click('.side [data-view="cd"]');
   await expect(page.locator(".topbar h1")).toHaveText("Controlled drugs");
-  await expect(page.getByTestId("sidegrip")).toHaveCount(0);
+  // dragged back out it opens; dragged in again it folds; the width it had is kept while folded
+  const g2 = await page.getByTestId("sidegrip").boundingBox();
+  await page.mouse.move(g2.x + 3, g.y + 200); await page.mouse.down(); await page.mouse.move(240, g.y + 200, { steps: 5 }); await page.mouse.up();
+  expect(await width()).toBe(240);
+  await page.mouse.move(239, g.y + 200); await page.mouse.down(); await page.mouse.move(60, g.y + 200, { steps: 5 }); await page.mouse.up();
+  expect(await width()).toBe(56);
+  // by keyboard: → on the folded edge opens it, ← at 180 px folds it
+  await page.getByTestId("sidegrip").focus(); await page.keyboard.press("ArrowRight");
+  expect(await width()).toBe(240);
+  await page.getByTestId("sidegrip").dblclick(); expect(await width()).toBe(220);
+  for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowLeft");
+  expect(await width()).toBe(180);
+  await page.keyboard.press("ArrowLeft");
+  expect(await width()).toBe(56);
+  await page.keyboard.press("ArrowRight"); expect(await width()).toBe(180);
+  await page.mouse.move(179, g.y + 200); await page.mouse.down(); await page.mouse.move(260, g.y + 200, { steps: 5 }); await page.mouse.up();
+  expect(await width()).toBe(260);
+  await page.keyboard.press(process.platform === "darwin" ? "Meta+Backslash" : "Control+Backslash");
+  expect(await width()).toBe(56);
   // remembered: close and open the program again on the same computer
   await app.close(); app = null;
   await launch("Cara Demo", { keepDir: true });

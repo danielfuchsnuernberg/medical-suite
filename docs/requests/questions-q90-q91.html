@@ -1,0 +1,180 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Medical Suite Q90 Q91</title>
+<style>
+/* VOICE: calm, clinical, plain words for Danny.
+   IDEA: the program's own window, small, that you can really drag and click.
+   PICTURE: a working mock of the menu (Q90) and of a profile (Q91), the part in question outlined.
+   COLOUR and TYPE: the program's own: teal #0E7490, greys, Inter/system; red outline for "this one".
+   LAYOUT: one question at a time: what it is, why it matters, the mock, the choices side by side. */
+:root{color-scheme:light dark;--bg:light-dark(#F4F4F6,#16161b);--card:light-dark(#fff,#1f1f26);--ink:light-dark(#1B1B23,#ececf1);--mut:light-dark(#5E5E6A,#a4a4b0);--line:light-dark(#E4E4EA,#33333d);--side:light-dark(#F0F0F3,#1a1a20);--acc:#0E7490;--accs:light-dark(#E3F2F5,#123540);--mark:#D14343}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px);max-width:1180px;margin:0 auto}
+h1{font-size:32px;line-height:1.1;margin:0 0 6px;text-wrap:balance}h2{font-size:22px;margin:0 0 8px}
+.mut{color:var(--mut)}
+.steps{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+.steps button{font:inherit;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;min-height:44px}
+.steps button[aria-current=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+.q{display:none}.q.on{display:block}
+.grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+.why{display:grid;gap:12px}.why div{border-left:4px solid var(--acc);padding:4px 0 4px 12px}.why b{display:block}
+/* mock window */
+.win{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card);height:420px;display:flex;position:relative;user-select:none}
+.mside{background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:12px 8px;flex:none;transition:width .15s}
+.win.drag .mside{transition:none}
+.mside .it{display:flex;align-items:center;gap:8px;padding:8px;border-radius:8px;font-size:14px;white-space:nowrap;overflow:hidden;color:var(--ink)}
+.mside .it.cur{background:var(--accs);color:var(--acc);font-weight:600}
+.mside .ic{width:18px;height:18px;flex:none;border:1.6px solid currentColor;border-radius:4px}
+.mside .gap{flex:1}
+.mside .fold{border:2px dashed transparent}
+.mside .fold.out{border-color:var(--mark);border-radius:8px}
+.mside .fold.gone{text-decoration:line-through;opacity:.45}
+.grip{width:8px;margin-left:-4px;cursor:col-resize;position:relative;z-index:2;flex:none}
+.grip::after{content:"";position:absolute;inset:0 3px;border-radius:2px;background:transparent}
+.grip:hover::after,.win.drag .grip::after{background:var(--acc)}
+.grip.hint::after{background:var(--mark)}
+.mmain{flex:1;padding:16px 20px}
+.mmain .bar{height:14px;border-radius:7px;background:var(--line);margin:10px 0}
+.ruler{position:absolute;bottom:12px;right:16px;font-size:13px;color:var(--mut);text-align:right;pointer-events:none;max-width:55%}
+/* profile mock */
+.prof h3{margin:0 0 8px;font-size:15px}
+.kv{display:grid;grid-template-columns:150px minmax(0,1fr);gap:8px 16px;font-size:14px;margin:0}
+.kv dt{color:var(--mut)}.kv dd{margin:0}
+.row.out{outline:2px dashed var(--mark);outline-offset:4px;border-radius:4px}
+.row.gone{display:none}
+/* choices */
+.opts{display:grid;gap:12px;margin-top:16px}
+.opt{font:inherit;text-align:left;padding:16px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;display:grid;gap:4px;min-height:44px}
+.opt[aria-pressed=true]{border-color:var(--acc);background:var(--accs)}
+.opt:focus-visible,.steps button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.prop{font-size:13px;font-weight:600;color:#fff;background:var(--acc);border-radius:999px;padding:2px 8px;margin-left:8px;white-space:nowrap}
+.saved{margin-top:12px;font-size:14px;color:var(--mut)}.saved.ok{color:#146C43}
+.cmp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px;font-size:14px}
+@media(max-width:600px){.cmp{grid-template-columns:minmax(0,1fr)}.kv{grid-template-columns:110px minmax(0,1fr)}}
+.cmp div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+@media (prefers-reduced-motion:reduce){.mside{transition:none}}
+</style></head><body>
+<div class="band">
+<h1>Two small questions about the menu and the profile</h1>
+<p class="mut">REACH Medical Suite · 7 Dec 2026 · made-up demo names · your choice saves itself, and Claude reads it.</p>
+<div class="steps" role="tablist"><button data-s="0">Q90 · Folding the menu</button><button data-s="1">Q91 · “Comes from” row</button></div>
+
+<section class="q" id="q0">
+<div class="grid">
+<div>
+<div class="win" id="win">
+  <div class="mside" id="side">
+    <div class="it cur"><span class="ic"></span><span>Overview</span></div>
+    <div class="it"><span class="ic"></span><span>Store and bags</span></div>
+    <div class="it"><span class="ic"></span><span>Item list</span></div>
+    <div class="it"><span class="ic"></span><span>Count a bag</span></div>
+    <div class="it"><span class="ic"></span><span>Staff and training</span></div>
+    <div class="gap"></div>
+    <div class="it"><span class="ic"></span><span>Settings</span></div>
+    <div class="it fold" id="foldbtn"><span class="ic"></span><span>Fold the menu</span></div>
+  </div>
+  <div class="grip" id="grip" title="Drag"></div>
+  <div class="mmain"><b>Overview</b><div class="bar"></div><div class="bar" style="width:70%"></div><div class="bar" style="width:85%"></div></div>
+  <div class="ruler" id="ruler"></div>
+</div>
+<p class="mut" style="font-size:14px">This mock works. Drag the menu's edge (the thin line right of the menu) to the left and right.</p>
+</div>
+<div>
+<h2>Q90 · Fold the menu by dragging its edge?</h2>
+<div class="why">
+  <div><b>What it is</b>Today you fold the menu to a strip of icons with the button <i>Fold the menu</i> at the bottom (or ⌘\). You can already drag its edge, but only between 180 and 320 px.</div>
+  <div><b>Where it came from</b>Your idea today: no button. Drag the edge far enough left and it folds by itself. Mac programs like Finder and Mail do the same.</div>
+  <div><b>What goes wrong if it's wrong</b>Without the button, people who don't know about the edge never fold the menu. That's no harm, because the menu just stays open. The line turns teal under the pointer, so it can be found.</div>
+</div>
+</div>
+</div>
+<div class="cmp">
+  <div><b>A · Drag to fold, no button</b><br>Past 120 px it snaps into the icon strip. Drag the strip's edge right and it opens again at its old width. ⌘\ still works. The button goes.</div>
+  <div><b>B · Drag to fold, keep the button</b><br>Folds by dragging as in A. The button stays as a second way.</div>
+  <div><b>C · As now</b><br>Only the button and ⌘\ fold it. Dragging stops at 180 px.</div>
+</div>
+<div class="opts" id="o0"></div><div class="saved" id="s0"></div>
+</section>
+
+<section class="q" id="q1">
+<div class="grid">
+<div class="card prof">
+  <h3>Details: Cara Demo</h3>
+  <dl class="kv">
+    <div class="row" style="display:contents"><dt>Email</dt><dd>cara@example.org</dd></div>
+    <div class="row" style="display:contents"><dt>Office (REACH)</dt><dd>Port Moresby</dd></div>
+    <div class="row" style="display:contents"><dt>Staff number</dt><dd>S-006</dd></div>
+    <div class="row" style="display:contents"><dt>Added</dt><dd>1 Dec 2026 by Dr Ben Sample</dd></div>
+  </dl>
+  <dl class="kv row" id="from" style="margin-top:8px"><dt>Comes from</dt><dd>This app's people list (REACH shape). Ops Management keeps the one REACH list later.</dd></dl>
+</div>
+<div>
+<h2>Q91 · Remove the row “Comes from”?</h2>
+<div class="why">
+  <div><b>What it is</b>The row doesn't say where the person is from. It says <i>which list the person is kept in</i>: today this program's own list. Later, one REACH-wide list kept by Ops Management.</div>
+  <div><b>Why it's there</b>I added it as a note for us builders (F14, 28 Nov). It tells a nurse or doctor nothing they need.</div>
+  <div><b>What goes wrong if it's wrong</b>Nothing. The note stays in the plan files. When the REACH-wide list comes, the program will say so where it matters, for example “change this in Ops Management”.</div>
+</div>
+</div>
+</div>
+<div class="cmp" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+  <div><b>A · Remove it</b><br>The Details show Email, Office, Staff number and Added. The note lives in the plan.</div>
+  <div><b>B · Keep it</b><br>As now.</div>
+</div>
+<div class="opts" id="o1"></div><div class="saved" id="s1"></div>
+</section>
+</div>
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const QS = [
+  { id: "Q90", opts: [["A", "A · Drag to fold, no button", "Folds past 120 px; drag back to open; ⌘\\ stays; the button goes.", true], ["B", "B · Drag to fold, keep the button", "Both ways."], ["C", "C · As now", "Only the button and ⌘\\."], ["?", "Not sure", "Claude explains it better."]] },
+  { id: "Q91", opts: [["A", "A · Remove the row", "Details: Email, Office, Staff number, Added.", true], ["B", "B · Keep it", "As now."], ["?", "Not sure", "Claude explains it better."]] }];
+const ans = { Q90: null, Q91: null }; let db = null, step = 0;
+function show(n) { step = n; document.querySelectorAll(".q").forEach((q, i) => q.classList.toggle("on", i === n));
+  document.querySelectorAll(".steps button").forEach((b, i) => b.setAttribute("aria-current", i === n)); try { localStorage.setItem("q90-step", n); } catch {} }
+document.querySelector(".steps").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) show(+b.dataset.s); });
+// Q90 mock
+const W = { min: 180, max: 320, strip: 56, snap: 120 }; let w = 220, folded = false, last = 220;
+function mode() { return ans.Q90 || "A"; }
+function paint() {
+  const m = mode(); $("side").style.width = (folded ? W.strip : w) + "px";
+  document.querySelectorAll("#side .it span:last-child").forEach(s => s.style.display = folded ? "none" : "");
+  const fb = $("foldbtn"); fb.classList.toggle("out", m === "A"); fb.classList.toggle("gone", m === "A");
+  $("ruler").textContent = folded ? "Folded: icons only" + (m === "C" ? " (with the button)" : " · drag the edge right to open") : `Menu ${w} px` + (m === "C" ? " · stops at 180 px" : ` · folds below ${W.snap} px`);
+}
+$("foldbtn").addEventListener("click", () => { if (mode() === "A") return; folded = !folded; if (!folded) w = last; paint(); });
+$("grip").addEventListener("pointerdown", (e) => { e.preventDefault(); $("win").classList.add("drag"); const left = $("win").getBoundingClientRect().left;
+  const mv = (ev) => { const x = Math.round(ev.clientX - left); const m = mode();
+    if (m === "C") { if (!folded) w = Math.min(W.max, Math.max(W.min, x)); }
+    else if (folded) { if (x > W.snap) { folded = false; w = Math.max(W.min, Math.min(W.max, Math.max(x, last))); } }
+    else if (x < W.snap) { last = w; folded = true; } else w = Math.min(W.max, Math.max(W.min, x));
+    paint(); };
+  const up = () => { $("win").classList.remove("drag"); removeEventListener("pointermove", mv); removeEventListener("pointerup", up); };
+  addEventListener("pointermove", mv); addEventListener("pointerup", up); });
+// Q91 mock
+function paint91() { const a = ans.Q91 || "A"; $("from").classList.toggle("out", a !== "B"); }
+function render() {
+  QS.forEach((q, i) => {
+    $("o" + i).innerHTML = q.opts.map(([k, t, d, p]) => `<button class="opt" data-q="${q.id}" data-k="${k}" aria-pressed="${ans[q.id] === k}"><b>${t}${p ? '<span class="prop">proposed</span>' : ""}</b><span>${d}</span></button>`).join("");
+    const a = ans[q.id]; $("s" + i).textContent = a ? (db ? `Saved: ${a}. Claude can read it.` : `Picked ${a}. Saving isn't available in this view: tell Claude in chat.`) : "Not answered yet. The mock shows the proposed answer.";
+    $("s" + i).className = a && db ? "saved ok" : "saved"; });
+  paint(); paint91();
+}
+document.addEventListener("click", async (e) => { const b = e.target.closest(".opt"); if (!b) return; const q = b.dataset.q; ans[q] = b.dataset.k;
+  if (q === "Q90" && ans[q] === "C" && folded) { folded = false; w = last; }
+  render(); if (!db) return;
+  try { await db.collection("answers").doc(q).set({ question: q, answer: ans[q], at: new Date().toISOString() }); }
+  catch { $(q === "Q90" ? "s0" : "s1").textContent = "Couldn't save just now. Try clicking your answer again."; } });
+let st = 0; try { st = +localStorage.getItem("q90-step") || 0; } catch {}
+show(st); render();
+(async () => {
+  try { db = await window.claude?.use?.("db"); } catch { db = null; }
+  if (db) for (const q of ["Q90", "Q91"]) { try { const d = await db.collection("answers").doc(q).get(); const v = d && (typeof d.data === "function" ? d.data() : d.data); if (v && v.answer) ans[q] = String(v.answer); } catch {} }
+  render();
+})();
+}
+</script></body></html>

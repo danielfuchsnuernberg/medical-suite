@@ -1,0 +1,30 @@
+/* Design rules part 2 — TRIAL, test window only (7 Dec 2026, Danny's GO "show me part 2 on every screen").
+   Not loaded by the program. The photo run (screen check) first moves every hand-typed text size to the nearest of the six sizes
+   (R2) and every spacing to the nearest step of the 4-px grid (R3), then adds these rules (one per line, added to the page's own
+   stylesheet). ":root" makes each rule win over the program's own rule for the same thing. */
+
+/* R6.1 two button heights: regular 32 px, small 26 px (buttons centre their text themselves) */
+:root .btn{min-height:32px;line-height:20px;padding-top:4px;padding-bottom:4px}
+:root .btn.small{min-height:26px;line-height:20px;padding-top:2px;padding-bottom:2px}
+/* R2.1 form fields use the body size, not the browser's own 13.3 px; <small> uses the label size, not "smaller" (10 px) */
+:root input,:root select,:root textarea{font-size:var(--fs-body)}
+:root small{font-size:var(--fs-xs)}
+/* R6.2 targets at least 24 px: search field, the sync button, tick boxes and their labels */
+:root .search{padding-top:4px;padding-bottom:4px}
+:root .search input{min-height:24px}
+:root .sync{min-height:24px}
+:root input[type=checkbox],:root input[type=radio]{width:16px;height:16px;margin:4px}
+:root .check{min-height:24px;align-items:center}
+:root .check input{margin-top:4px}
+:root .tickbox{margin:4px 8px 4px 4px;vertical-align:middle}
+/* keep part 1: the menu and the tiles keep their room (10 → 12 px padding would wrap "Patient Archive  Later" and tile labels) */
+:root .nav button{padding-left:8px;padding-right:8px;gap:8px}
+:root .stat{padding-left:12px;padding-right:12px}
+/* R8.3 tiles move to a new row before their words break (at least 168 px each) */
+:root .stats{grid-template-columns:repeat(auto-fit,minmax(168px,1fr))}
+/* small buttons: 8 px sides, so "One-time password" stays on one line in its column */
+:root .btn.small{padding-left:8px;padding-right:8px}
+/* R3.1 paragraphs: 12 px above and below instead of the browser's 1 em (13–14 px); only where the program sets nothing itself */
+:where(p){margin-top:12px;margin-bottom:12px}
+/* R2.1 the small ✕ buttons use a named size, not the browser's own 13.3 px */
+:root .iconbtn{font-size:var(--fs-sm)}

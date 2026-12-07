@@ -1,5 +1,14 @@
 # CHANGELOG — REACH Medical Suite
 
+## 2026-12-07 — 0.3.7: design rules part 2 (Q89 = GO); fold the menu by dragging (Q90 = A); no "Comes from" (Q91 = A)
+- Why: Danny's GO after the before/after photos of 40 screens (https://claude.ai/artifact/D5HKX2vMNdspkoMurrkHp8), and two thoughts of his the same day.
+- Part 2 (docs/design/LAYOUT-RULES.md R2, R3, R6): every hand-typed text size in app.css now uses one of the six sizes, every gap a step of the 4-px grid (203 values; a tie goes down), buttons 32 / 26 px, tick boxes, search and sync ≥ 24 px. Measured on 40 screens × 3 widths: text sizes 19 → 6, texts under 12 px 813 → 0, gaps off the grid 18,907 → 0, button heights 3 → 2, small targets 36 → 0; the built program measures exactly as the After photos (120 of 120 alike).
+- The screen check (tests/app/layout-rules.spec.mjs) now also checks sizes, grid, button heights, targets, and that nothing covers a button.
+- Found by the full test pass and fixed: B432 (item page: Edit and Archive under the next box, an old 600 px rule from 0.3.3), B433 (the REAL DATA tag needed a 32 px band).
+- B434 (Q90 = A): no "Fold the menu" button; dragging the menu's edge left of 120 px folds it into the icon strip, dragging it right opens it again at the width it had; ⌘\ and the arrow keys still work.
+- B435 (Q91 = A): a person's Details no longer show "Comes from" (a builders' note about which list the person is kept in).
+- Tests: unit 968 of 968; program 316 passed, 2 skipped, 0 failed (the known teardown notice B426 only). Colours unchanged (F53).
+
 ## 2026-12-07 — Auto-install no longer misses a quick quit and reopen (B431)
 - Danny quit and reopened 0.3.4 and still had 0.3.4: the waiting installer needed about 20 s after a quit, found the program open again and gave up.
 - apps/desktop/scripts/install-local.cjs now copies and checks the new version while the program runs (hidden in Applications), swaps it in about 2 s after a quit, and if it is reopened first, waits for the next quit instead of giving up.

@@ -165,7 +165,6 @@ function Profile({ p, me, accounts, training, today, manage, departments, deptNa
               {/* B319: the number as it is stored, never a made-up "S-006-2" someone could copy onto paper */}
               {typeof accounts.staffNoTaken === "function" && accounts.staffNoTaken(p.id) ? <> <span className="badge b-warning nodot" data-testid="prof-staffno-taken">(taken twice)</span>{manage && !archived ? <> <button type="button" className="btn small" onClick={() => run(async () => { const n = await accounts.newStaffNo(me, p.id); toast(`New staff number: ${n}`, "success"); })}>New number</button></> : null}<small className="hint"> Two computers gave this number while apart; the other person had it first.</small></> : null}</dd></> : null}
             {added ? <><dt>Added</dt><dd>{added}{addedBy ? ` by ${addedBy}` : ""}</dd></> : null}
-            <dt>Comes from</dt><dd>This app's people list (REACH shape). Ops Management keeps the one REACH list later.</dd>
           </dl>
         </section>
         <TrainingPanel p={p} me={me} training={training} today={today} door={door} dateStyle={dateStyle} toast={toast} />

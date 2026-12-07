@@ -1,5 +1,11 @@
 # AUDIT — REACH Inventory
 
+## 2026-12-07 — 0.3.7: design rules part 2, B432–B435
+- **Diff checked** (git diff --stat, 21 files): program: apps/desktop/src/styles/app.css (part 2 values + rules, B432, B433, .foldbtn removed), App.jsx and components/Sidebar.jsx (B434), screens/Staff.jsx (B435), package.json (0.3.7). Tests: layout-rules, requests (B71 + Q90), f14-staff. Docs: BUGS, CHANGELOG, CHECKLIST, DECISIONS, HANDOVER, PLAN, LAYOUT-RULES; new: docs/design/sizes-trial.css, docs/design/checks/part2-photos.spec.mjs, docs/requests/screen-check-part2.html, docs/requests/questions-q90-q91.html. Seven photos in docs/stage6–8 are rewritten by their tests on every run (they now show the part 2 look). Nothing else touched.
+- **Proven able to fail:** the new "nothing covers a button" check fails with the old B432 rule (12 covered buttons) and passes with the fix; the B71 + Q90 test failed once on a real fault (the folded menu remembered 180 px, not the width it had) and passes after the fix.
+- **Full pass:** unit 968 of 968; program 316 passed, 2 skipped, 0 failed (B426 teardown notice only).
+- **Installed:** 0.3.7 in Applications on Danny's Mac (Apple chip and Intel, signature checked); both Latest Version folders hold 0.3.7; 0.3.6 in the Trash. The build needed DEVELOPER_DIR=/Library/Developer/CommandLineTools (the Xcode licence is still not accepted).
+
 ## 2026-11-26 — Stock-take (no build)
 
 **What was checked:** all 1,641 lines of `index.html` read; app run from a scratch copy in the built-in browser at desktop and phone width (375 px); every Inventory action used once on that copy; built-in data measured with a Node script.

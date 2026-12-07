@@ -44,6 +44,7 @@ test("F14.1 a new person in the Core shape; an email already in the list is refu
   await expect(page.getByTestId("prof-email")).toHaveText("eva@example.org");
   await expect(page.getByTestId("prof-office")).toHaveText("Medics");
   await expect(page.getByTestId("prof-details")).toContainText("Added28 Nov 2026 by Cara Demo");
+  await expect(page.getByTestId("prof-details")).not.toContainText("Comes from");   // Q91 = A (7 Dec 2026): no note about which list the person is kept in
   await page.getByRole("button", { name: "Back to Staff and training" }).click();
   // the same email again, and Finn's (archived)
   let d = await add({ name: "Eva Two", email: "eva@example.org" });

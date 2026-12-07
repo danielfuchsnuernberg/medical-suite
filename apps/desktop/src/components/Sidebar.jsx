@@ -11,8 +11,8 @@ function Entry({ e, view, go, badge, folded }) {
   );
 }
 
-// B71 (A2, Q38 = A): the menu folds to a strip of icons (names on pointing) with the button at the bottom or ⌘\ / Ctrl+\.
-export default function Sidebar({ view, go, baseName, badges = {}, folded = false, onFold }) {
+// B71 (A2, Q38 = A): the menu folds to a strip of icons (names on pointing). Q90 = A (7 Dec 2026): by dragging its edge far left, or ⌘\ / Ctrl+; no button.
+export default function Sidebar({ view, go, baseName, badges = {}, folded = false }) {
   return (
     <aside className="side" aria-label="Menu">
       <button type="button" className="logo" onClick={() => go("home")} aria-label="Home" title={folded ? appName() : undefined}>
@@ -26,8 +26,6 @@ export default function Sidebar({ view, go, baseName, badges = {}, folded = fals
         </div>
       ))}
       <div className="bottom"><nav className="nav"><Entry e={MENU_BOTTOM} view={view} go={go} folded={folded} />
-        {onFold ? <button type="button" className="foldbtn" data-testid="fold" onClick={onFold} aria-label={folded ? "Unfold the menu" : "Fold the menu"} title={`${folded ? "Unfold" : "Fold"} the menu (${navigator.platform.startsWith("Mac") ? "⌘\\" : "Ctrl+\\"})`}>
-          <Icon name={folded ? "unfold" : "fold"} width={17} /><span className="lbl">Fold the menu</span></button> : null}
       </nav></div>
     </aside>
   );

@@ -1,5 +1,5 @@
 # CHECKLIST — REACH Medical Suite
-**Now:** Workflow B · screen check part 1 built (0.3.6) · waiting for Danny: GO for part 2 (sizes, spacing, buttons) on the page; quit the program once (0.3.6 then installs itself); commit and push; install on Dr L.'s Mac; make GitHub private (Q58)
+**Now:** Done · 0.3.7 installed (design rules part 2, menu folds by dragging, no “Comes from”) · committed and pushed · waiting for Danny: try 0.3.7; install 0.3.7 on Dr L.'s Mac; make GitHub private (Q58)
 
 ### STEP 5 — Screen check: layout rules L1–L6 (Workflow B, 7 Dec 2026)
 **Goal:** short labels never break onto two lines; the program looks orderly at every window width. Layout only: colours stay (F53).
@@ -9,12 +9,31 @@
 - [x] Before/after page with Q88: https://claude.ai/artifact/D5HKX2vMNdspkoMurrkHp8
 - [x] Danny answers Q88 (A) and says GO for part 1 (labels), 7 Dec
 - [x] Build part 1; the screen check is a program test (tests/app/layout-rules.spec.mjs, 2 tests); full test pass; 0.3.6 built and waiting to install itself
-- [ ] Part 2 (sizes, spacing, buttons): Danny's GO on the page, then photos of every screen first
+- [x] Danny's GO to see part 2 first (7 Dec)
+- [x] Part 2 tried in the test window only (docs/design/sizes-trial.css; photo run docs/design/checks/part2-photos.spec.mjs): 40 screens × 3 widths before/after; page with all 40 pairs and Q89
+- [x] Danny answers Q89 (GO, 7 Dec); part 2 built into app.css (203 values + the trial rules); the program measures exactly as the After photos (120 of 120 alike)
+- [x] Screen-check test extended: six sizes, grid, two button heights, targets ≥ 24 px, nothing on top of a button
+- [x] Full test pass found B432 (item page buttons under the next box, an old rule) and B433 (REAL DATA tag band); both fixed and re-tested
+- [x] Full test pass after the fixes (316 passed, 2 skipped, 0 failed; unit 968/968); 0.3.7 built and installed on Danny's Mac
 **Tests for this stage:**
 - [x] Screen check after the build: 0 broken short labels at all three widths (item names and long sentences excepted)
 - [x] Q88 order: Category, then Place (shown under the name), then Required; Item, On hand, Stock, Expiry always in view
-**Status:** 🟡 part 1 built 7 Dec 2026 (0.3.6); part 2 waits for Danny's GO
-**Open questions:** GO for part 2
+- [x] Part 2: 40 screens × 3 widths: 6 text sizes, 0 under 12 px, 0 gaps off the grid, button heights 26/32 only, 0 small targets, 0 covered buttons
+**Status:** 🟢 signed off 7 Dec 2026 (part 1 in 0.3.6, part 2 in 0.3.7)
+**Open questions:** none
+
+### STEP 8 — Fold the menu by dragging; remove "Comes from" (B434, B435) (Workflow B, 7 Dec 2026)
+**Goal:** Danny's two thoughts of 7 Dec: no fold button, the menu folds when its edge is dragged far left; the profile drops a row that only builders need.
+**Checklist:**
+- [x] Written down (PLAN.md › Additional thoughts); explained on a page with a working mock: https://claude.ai/artifact/26fPuMHTQyNxbHcT5TySF2
+- [x] Danny: Q90 = A, Q91 = A (7 Dec, on the page)
+- [x] Built: App.jsx (edge folds left of 120 px, keeps the width, opens when dragged right; keyboard ← / →), Sidebar.jsx (button gone), app.css (.foldbtn gone), Staff.jsx (row gone)
+- [x] Full test pass (316 passed, 2 skipped, 0 failed); 0.3.7 installed on Danny's Mac
+**Tests for this stage:**
+- [x] B71 + Q90: no button; 140 px stays 180; 100 px folds; dragged out opens at 240; dragged in folds and keeps 240; ← / → by keyboard; ⌘; remembered after a restart
+- [x] F14: the profile's Details have no "Comes from"
+**Status:** 🟢 done 7 Dec 2026 (0.3.7)
+**Open questions:** none
 
 ### STEP 6 — "only a doctor changes this" and a ✕ on Home notices (B427, B428) (Workflow B, 7 Dec 2026)
 **Goal:** a doctor who is not on the doctors' list is told exactly why and who can add them; information notices on Home can be closed.

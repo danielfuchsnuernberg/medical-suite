@@ -97,11 +97,15 @@ export default function App() {
   const closedFor = (id) => { try { const v = JSON.parse(localStorage.getItem(closedKey(id)) || "[]"); return new Set(Array.isArray(v) ? v.map(String) : []); } catch { return new Set(); } };
   const closeNotice = (id, key) => { try { const v = [...closedFor(id)].filter(k => k !== key); v.push(key); localStorage.setItem(closedKey(id), JSON.stringify(v.slice(-200))); } catch { /* not remembered: shows again next time */ } setClosedTick(t => t + 1); };
   const [resizing, setResizing] = useState(false);
+  const FOLD_AT = 120;   // Q90 = A: the menu folds when its edge is dragged left of this
   const grip = (e) => {
     if (e.button !== 0) return;
     window.dispatchEvent(new Event("md:screen"));   // B144: an open drop-down list closes when the menu edge is dragged
     e.preventDefault(); setResizing(true);
-    const moveTo = (x) => setSide(s => ({ ...s, w: Math.round(Math.min(320, Math.max(180, x))) }));
+    // Q90 = A (7 Dec 2026): dragged left of 120 px the menu folds into the icon strip and keeps the width it had when the drag began
+    // (not the 180 px it passed on the way); dragged back out it opens again
+    const startW = side.w;
+    const moveTo = (x) => setSide(s => window.innerWidth > 720 && x < FOLD_AT ? (s.folded ? s : { w: startW, folded: true }) : { w: Math.round(Math.min(320, Math.max(180, x))), folded: false });
     const mv = (ev) => moveTo(ev.clientX);
     const up = () => { setResizing(false); window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up); };
     window.addEventListener("pointermove", mv); window.addEventListener("pointerup", up);
@@ -433,10 +437,16 @@ export default function App() {
   };
   return (
     <div className={`shell${drawer ? " drawer" : ""}${side.folded ? " folded" : ""}${resizing ? " resizing" : ""}`} style={{ "--side-w": `${side.folded ? 56 : side.w}px` }}>
-      <ErrorBoundary part="The menu" resetKey={tick}><Sidebar view={view === "item" ? ([...trail].reverse().find(t => t.view === "items" || t.view === "where")?.view ?? "where") : view} badges={{ cd: cdBadge }} go={menu} baseName={settings.baseName} folded={side.folded} onFold={toggleFold} /></ErrorBoundary>
-      {side.folded ? null : <div className={`sidegrip${resizing ? " dragging" : ""}`} role="separator" aria-orientation="vertical" aria-label="Menu width: drag, or double-click for the normal width" aria-valuemin={180} aria-valuemax={320} aria-valuenow={side.w} data-testid="sidegrip"
-        onPointerDown={grip} onDoubleClick={() => { window.dispatchEvent(new Event("md:screen")); setSide(s => ({ ...s, w: 220 })); }} tabIndex={0}
-        onKeyDown={(e) => { if (e.altKey || e.metaKey || e.ctrlKey) return; /* B145: Alt+← stays Back */ if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); setSide(s => ({ ...s, w: Math.min(320, Math.max(180, s.w + (e.key === "ArrowRight" ? 10 : -10))) })); } }} />}
+      <ErrorBoundary part="The menu" resetKey={tick}><Sidebar view={view === "item" ? ([...trail].reverse().find(t => t.view === "items" || t.view === "where")?.view ?? "where") : view} badges={{ cd: cdBadge }} go={menu} baseName={settings.baseName} folded={side.folded} /></ErrorBoundary>
+      {/* Q90 = A (7 Dec 2026): no fold button; the edge folds and opens the menu (and ⌘\ / Ctrl+\ still does) */}
+      <div className={`sidegrip${resizing ? " dragging" : ""}`} role="separator" aria-orientation="vertical" aria-label={side.folded ? "Menu folded: drag right, or double-click, to open it" : "Menu width: drag; drag far left to fold it; double-click for the normal width"}
+        title={`${side.folded ? "Drag right to open the menu" : "Drag to change the width; drag far left to fold the menu"} (${navigator.platform.startsWith("Mac") ? "⌘\\" : "Ctrl+\\"})`}
+        aria-valuemin={180} aria-valuemax={320} aria-valuenow={side.folded ? 56 : side.w} data-testid="sidegrip"
+        onPointerDown={grip} onDoubleClick={() => { window.dispatchEvent(new Event("md:screen")); setSide(s => ({ w: 220, folded: false })); }} tabIndex={0}
+        onKeyDown={(e) => { if (e.altKey || e.metaKey || e.ctrlKey) return; /* B145: Alt+← stays Back */ if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); const right = e.key === "ArrowRight";
+          // Q90 = A: by keyboard too: ← at the narrowest width folds, → on the folded strip opens it
+          if (side.folded) { if (right) toggleFold(); return; } if (!right && side.w <= 180) { toggleFold(); return; }
+          setSide(s => ({ ...s, w: Math.min(320, Math.max(180, s.w + (right ? 10 : -10))) })); } }} />
       {drawer ? <button type="button" className="scrim" aria-label="Close the menu" onClick={() => setDrawer(false)} /> : null}
       <div className="main">
         <header className="topbar">

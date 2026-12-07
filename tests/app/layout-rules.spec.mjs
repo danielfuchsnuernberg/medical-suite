@@ -1,4 +1,4 @@
-// Design rules, part 1 (docs/design/LAYOUT-RULES.md; Danny's GO, Q88 = A, 7 Dec 2026). Every screen at the three window widths of
+// Design rules, part 1 (docs/design/LAYOUT-RULES.md; Danny's GO, Q88 = A, 7 Dec 2026) and part 2 (Q89 = GO, same day). Every screen at the three window widths of
 // R8.1 (1470, 1240, 900 px): no short label breaks onto two lines (R5.1–R5.3, R7.1), no column heading runs into the next, nothing
 // runs sideways out of the window, the page title is never cut (R8.2). Q88 = A: in a narrow window Category, then Place, then
 // Required give way; Item, On hand, Stock and Expiry stay in view, and the place shows under the name. Made-up DEMO data only.
@@ -35,6 +35,35 @@ const measure = () => {
   for (const th of document.querySelectorAll("th")) if (th.offsetWidth && th.scrollWidth > th.clientWidth + 2) out.push(`heading runs over: “${th.innerText.trim()}”`);
   const h1 = document.querySelector(".topbar h1"); if (h1 && h1.scrollWidth > h1.clientWidth + 1) out.push(`title cut: “${h1.innerText}”`);
   if (document.scrollingElement.scrollWidth > innerWidth + 1) out.push(`page runs sideways: ${document.scrollingElement.scrollWidth} px in ${innerWidth}`);
+  // part 2 (Q89 = GO, 7 Dec 2026): R2 only the six text sizes, R3 every gap on the 4-px grid, R6.1 two button heights, R6.2 targets ≥ 24 px
+  const vis = (el) => { const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return r.width > 0 && r.height > 0 && cs.visibility !== "hidden" && cs.display !== "none" && r.bottom > 0 && r.top < innerHeight; };
+  const SIZES6 = [12, 13, 14, 15, 19, 26]; const once = (msg) => { if (!seen.has(msg)) { seen.add(msg); out.push(msg); } };
+  const w3 = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n = w3.nextNode(); n; n = w3.nextNode()) { if (!n.nodeValue.trim()) continue; const el = n.parentElement; if (!vis(el)) continue;
+    const fs = Math.round(parseFloat(getComputedStyle(el).fontSize) * 10) / 10; if (!SIZES6.includes(fs)) once(`text size ${fs} px: ${el.tagName.toLowerCase()}.${[...el.classList].join(".")} “${n.nodeValue.trim().slice(0, 30)}”`); }
+  const GRID = new Set([0, 4, 8, 12, 16, 24, 32, 48]);
+  for (const el of document.querySelectorAll("body *")) { if (!vis(el)) continue; const cs = getComputedStyle(el);
+    for (const p of ["paddingTop", "paddingRight", "paddingBottom", "paddingLeft", "marginTop", "marginRight", "marginBottom", "marginLeft", "rowGap", "columnGap"]) {
+      const v = Math.abs(Math.round(parseFloat(cs[p]) || 0)); if (v <= 2 || GRID.has(v)) continue;
+      if (p.startsWith("margin")) { const prop = p.replace(/[A-Z]/g, c => "-" + c.toLowerCase()); const was = el.style.getPropertyValue(prop), pri = el.style.getPropertyPriority(prop);
+        el.style.setProperty(prop, "auto", "important"); const same = Math.abs(Math.round(parseFloat(getComputedStyle(el)[p]) || 0)) === v; el.style.removeProperty(prop); if (was) el.style.setProperty(prop, was, pri);
+        if (same) continue; }                                                   // "auto" pushes to the edge; that is not a gap
+      once(`off the grid: ${el.tagName.toLowerCase()}.${[...el.classList].join(".")} ${p} ${v} px`); } }
+  for (const b of document.querySelectorAll(".btn")) if (vis(b)) { const h = Math.round(b.getBoundingClientRect().height); if (h !== 32 && h !== 26) once(`button height ${h} px: “${b.innerText.trim().slice(0, 30)}”`); }
+  for (const el of document.querySelectorAll("button, a[href], input:not([type=hidden]), select, textarea, [role=button], [role=tab]")) {
+    if (!vis(el) || el.closest("p, .muted, .small") && el.tagName === "A") continue;     // a link inside a sentence is exempt
+    if (el.closest("tr.click") && el.matches(".rowlink, .linkish")) continue;            // R7.3: the whole row is the target
+    if (el.matches(".reclink") && el.closest(".what")) continue;                         // a link inside a sentence
+    const lab = el.closest("label"); const r = (lab || el).getBoundingClientRect(); let h = r.height, wd = r.width;
+    if (!lab && /checkbox|radio/.test(el.type)) { const cs = getComputedStyle(el); h += parseFloat(cs.marginTop) + parseFloat(cs.marginBottom); wd += parseFloat(cs.marginLeft) + parseFloat(cs.marginRight); }
+    if (h < 23.5 || wd < 23.5) once(`target under 24 px: “${(el.innerText || el.getAttribute("aria-label") || el.placeholder || el.type || el.tagName).trim().slice(0, 40)}” ${Math.round(wd)}×${Math.round(h)}`);
+  }
+  // B432: nothing sits on top of a button (a list wider than its box once slid "Edit" and "Archive" under the box beside it)
+  for (const el of document.querySelectorAll("button, a[href], input:not([type=hidden]), select")) {
+    if (!vis(el)) continue; const r = el.getBoundingClientRect(); if (r.top < 0 || r.bottom > innerHeight || r.left < 0 || r.right > innerWidth) continue;
+    const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    if (at && at !== el && !el.contains(at) && !(el.tagName === "INPUT" && el.closest("label") && el.closest("label").contains(at))) once(`covered: “${(el.innerText || el.getAttribute("aria-label") || el.placeholder || el.tagName).trim().slice(0, 30)}” under ${at.tagName.toLowerCase()}.${String(at.className && at.className.baseVal !== undefined ? at.className.baseVal : at.className).split(" ")[0]}`);
+  }
   return out;
 };
 
@@ -45,7 +74,7 @@ async function start() {
 }
 const size = async (page, w, h) => { await app.evaluate(({ BrowserWindow }, [w, h]) => BrowserWindow.getAllWindows()[0].setContentSize(w, h), [w, h]); await page.waitForTimeout(250); };
 
-test("R5 R7 R8: no short label breaks, no heading runs over, nothing runs sideways, the title is never cut, on every screen at 1470, 1240 and 900 px", async () => {
+test("R2 R3 R5 R6 R7 R8: six text sizes, gaps on the 4-px grid, two button heights, targets of 24 px, no short label breaks, no heading runs over, nothing runs sideways, the title is never cut, on every screen at 1470, 1240 and 900 px", async () => {
   const page = await start();
   const found = [];
   const check = async (name) => { for (const [w, h] of SIZES) { await size(page, w, h); if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `${name}--${w}.png`) }); for (const f of await page.evaluate(measure)) found.push(`${name} @${w}: ${f}`); } };

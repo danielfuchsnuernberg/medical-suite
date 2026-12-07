@@ -1,4 +1,4 @@
-# Design rules — REACH Medical Suite (7 Dec 2026; part 1 built after Danny's GO, part 2 waits)
+# Design rules — REACH Medical Suite (7 Dec 2026; part 1 and part 2 built after Danny's GO)
 
 **Why:** Danny, 7 Dec 2026: "the Program itself looks still a little clunky. text sometimes in 2 lines … I am looking more for a generic
 professional Rules." This is that rule book: short, general, and checkable. It follows the ideas of Apple's Human Interface Guidelines
@@ -106,4 +106,12 @@ item names, allowed by R5.5). The text-size, spacing and button-height rules wer
 (three people, 40 screens) at 1470, 1240 and 900 px: 0 broken short labels, 0 headings running over, nothing sideways, titles whole; Q88's order.
 Q88 = A: Category, then Place (under the name), then Required give way, decided by the table's own width.
 
-**Part 2 waits** (R2 text sizes, R3 spacing, R6 buttons and targets): photos of every screen first, then Danny decides.
+**Part 2 built (7 Dec 2026, Q89 = GO; first tried in the test window):** every hand-typed text size → the nearest of the six; every spacing → the nearest grid step,
+ties rounded down (10 → 8) so the program stays as compact as now; buttons 32 / 26 px; tick boxes, search field and sync button ≥ 24 px; tiles at least
+168 px and move to a new row (R8.3); the menu keeps 8 px at its edges. Measured on 40 screens × 3 widths: text sizes 19 → 6, texts under 12 px 813 → 0,
+spacings off the grid 18,907 → 0, button heights 3 → 2, small targets 36 → 0, broken labels 0 → 0. Of the 184 hand-typed gaps that change, 173 move
+1–2 px, 11 move 4–12 px. Not counted: auto margins (push to the edge) and names inside a sentence in Activity (R6.2 exception).
+Trial rules: sizes-trial.css; photo run: checks/part2-photos.spec.mjs. Built into app.css: the same mapping (203 values) plus the trial rules as the
+last block. Checked: the photo run on the built program measures exactly what the trial measured (120 of 120 screen × width measures alike;
+the trial changes nothing more). The screen check (tests/app/layout-rules.spec.mjs) now also tests R2 (six sizes), R3 (grid), R6.1 (two
+button heights), R6.2 (targets) and that nothing sits on top of a button (B432).
