@@ -124,3 +124,9 @@
 - The ✕ choice is stored only in this computer's own storage (localStorage, one list per person, at most 200 keys); the test proves it never reaches the shared records. Red notices and jobs have no ✕ (Q86 = A).
 - No real names in the changed files (grep for the test doctor's name and password: 0 matches).
 - Tests: 968 unit; program 313 passed, 2 skipped, 1 failed (B429, cold start; passes alone 3/3).
+
+## 2026-12-07 — 0.3.6: design rules part 1 (B430) and auto-install (Workflow B step 9)
+- Diff checked (git status): apps/desktop/src/screens/StockList.jsx, ItemList.jsx, Overview.jsx, Settings.jsx, styles/app.css, apps/desktop/package.json (0.3.6), apps/desktop/scripts/latest.cjs (calls the installer), new apps/desktop/scripts/install-local.cjs, new tests/app/layout-rules.spec.mjs, new docs/design/ and docs/requests/screen-check-q88.html, project files. Six screenshots under docs/stage6 and docs/stage7 were rewritten by test runs; they are not part of this change.
+- Layout only: no data, rule or permission code touched; colours unchanged.
+- Tests: 968 unit; program 316 passed, 2 skipped (B426 teardown timeout at the end). B423 (Item column) still passes at 800, 920, 1100, 1400 px.
+- Build: 0.3.6 Universal in both Latest Version folders (0.3.5 removed from each, named in the log); 0.3.4 is open on this Mac, so the waiter installs 0.3.6 when Danny quits it.

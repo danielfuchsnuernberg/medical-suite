@@ -109,7 +109,7 @@ export default function StockList({ inv, today, dateStyle, filter, setFilter, op
         {shown.length === 0 ? <p className="empty">No lines match these filters.</p> : (
           <div className="tscroll">   {/* B423: in a very narrow window the list scrolls sideways instead of chopping words */}
           <table className="table stock fixed" data-testid="lines">
-            <thead><tr><th>Item</th><th className="hide-sm c-cat">Category</th>{loc ? null : <th className="c-place">Place</th>}<th className="c-num">On hand</th><th className="c-req">{loc ? (loc.kind === "store" ? "Reorder at" : "Required") : "Required / reorder at"}</th><th className="c-stock">Stock</th><th className="c-date">Expiry</th>{work ? <th className="c-acts"><span className="sr">Restock or dispense</span></th> : null}</tr></thead>
+            <thead><tr><th>Item</th><th className="hide-sm c-cat gw-1">Category</th>{loc ? null : <th className="c-place gw-2">Place</th>}<th className="c-num">On hand</th><th className="c-req gw-3">{loc ? (loc.kind === "store" ? "Reorder at" : "Required") : "Required / reorder at"}</th><th className="c-stock">Stock</th><th className="c-date">Expiry</th>{work ? <th className="c-acts"><span className="sr">Restock or dispense</span></th> : null}</tr></thead>
             <tbody>
               {shown.map(l => {
                 const store = isStore(l.locationId);
@@ -120,13 +120,13 @@ export default function StockList({ inv, today, dateStyle, filter, setFilter, op
                   <tr key={l.id} data-line={l.id} className={`click${arch ? " archived" : ""}`} onClick={() => openItem(l.itemId)}>
                     <td><button type="button" className="rowlink" onClick={(e) => { e.stopPropagation(); openItem(l.itemId); }}>{String(it?.name ?? "?")}</button>
                       {arch ? <span className="badge b-muted nodot arch">Archived</span> : null}
-                      {l.lot ? <div className="muted lot">Lot {String(l.lot)}</div> : null}
+                      {loc ? null : <div className="muted lot place-under" data-testid="place-under">{placeName(l.locationId)}</div>}{l.lot ? <div className="muted lot">Lot {String(l.lot)}</div> : null}
                       {l.toCheck ? <span className="badge b-warning nodot arch" title={String(l.toCheck)} data-testid="to-check">To check</span> : null}
                       {lossIds && lossIds.has(`line:${l.id}`) ? <span className="badge b-warning nodot arch" data-testid="loss-check">made after a right was lost: check</span> : null}</td>
-                    <td className="muted hide-sm">{it?.categoryId ? String(categories.find(c => c.id === it.categoryId)?.name ?? inv.categoryName(it.categoryId)) : "—"}</td>
-                    {loc ? null : <td className="muted">{placeName(l.locationId)}</td>}
-                    <td><b>{Number(l.qty)}</b> <span className="muted">{String(it?.unit ?? "")}</span></td>
-                    <td className="muted" data-testid="required" data-label={store ? "Reorder at" : "Required"}>{l.required === null || l.required === undefined ? "—" : Number(l.required)}</td>
+                    <td className="muted hide-sm gw-1">{it?.categoryId ? String(categories.find(c => c.id === it.categoryId)?.name ?? inv.categoryName(it.categoryId)) : "—"}</td>
+                    {loc ? null : <td className="muted gw-2">{placeName(l.locationId)}</td>}
+                    <td className="c-num"><b>{Number(l.qty)}</b> <span className="muted">{String(it?.unit ?? "")}</span></td>
+                    <td className="muted gw-3" data-testid="required" data-label={store ? "Reorder at" : "Required"}>{l.required === null || l.required === undefined ? "—" : Number(l.required)}</td>
                     <td><span className={`badge ${cls}`} data-stock={Number(l.qty) < 0 ? "below" : statusOf(l)}>{word}</span></td>
                     <td><ExpiryBadge expiry={l.expiry} bad={l.expiryBad} today={today} dateStyle={dateStyle} /></td>
                     {work ? <td className="acts-cell" onClick={e => e.stopPropagation()}>{arch ? null : <>

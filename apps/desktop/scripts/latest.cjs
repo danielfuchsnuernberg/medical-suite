@@ -30,3 +30,5 @@ const shareFile = path.join(require("os").homedir(), "Library/Application Suppor
 let shared = null; try { const f = JSON.parse(fs.readFileSync(shareFile, "utf8")).folder; if (typeof f === "string" && path.isAbsolute(f) && fs.statSync(f).isDirectory()) shared = f; } catch { /* none */ }
 if (shared) fill(path.join(shared, "Latest Version"), "the shared folder › Latest Version", false);
 else console.log("latest: no shared trial folder set up on this Mac; only release › Latest Version updated.");
+// Danny (7 Dec 2026): "always install the latest Version on my Computer right away": into Applications now, or as soon as he quits it
+require("child_process").execFileSync(process.execPath, [path.join(__dirname, "install-local.cjs"), "now", made, version], { stdio: "inherit" });

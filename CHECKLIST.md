@@ -1,5 +1,20 @@
 # CHECKLIST — REACH Medical Suite
-**Now:** Workflow B · 0.3.5 built (B427 doctor wording, B428 ✕ on Home notices) · waiting for Danny: install 0.3.5 on both Macs the same day; make GitHub private (Q58)
+**Now:** Workflow B · screen check part 1 built (0.3.6) · waiting for Danny: GO for part 2 (sizes, spacing, buttons) on the page; quit the program once (0.3.6 then installs itself); commit and push; install on Dr L.'s Mac; make GitHub private (Q58)
+
+### STEP 5 — Screen check: layout rules L1–L6 (Workflow B, 7 Dec 2026)
+**Goal:** short labels never break onto two lines; the program looks orderly at every window width. Layout only: colours stay (F53).
+**Checklist:**
+- [x] Every screen photographed at 1470 / 1240 / 900 px (45 photos) and measured: 100 broken labels (35 different)
+- [x] Rule book written (10 areas, after Apple's Mac guidelines + WCAG 2.2 AA): docs/design/LAYOUT-RULES.md; measured: 19 text sizes, 1,496 off-grid spacings, 4 button heights, 5 small targets, contrast OK. Part 1 (labels) in the test window only (docs/design/layout-trial.css): 17 left
+- [x] Before/after page with Q88: https://claude.ai/artifact/D5HKX2vMNdspkoMurrkHp8
+- [x] Danny answers Q88 (A) and says GO for part 1 (labels), 7 Dec
+- [x] Build part 1; the screen check is a program test (tests/app/layout-rules.spec.mjs, 2 tests); full test pass; 0.3.6 built and waiting to install itself
+- [ ] Part 2 (sizes, spacing, buttons): Danny's GO on the page, then photos of every screen first
+**Tests for this stage:**
+- [x] Screen check after the build: 0 broken short labels at all three widths (item names and long sentences excepted)
+- [x] Q88 order: Category, then Place (shown under the name), then Required; Item, On hand, Stock, Expiry always in view
+**Status:** 🟡 part 1 built 7 Dec 2026 (0.3.6); part 2 waits for Danny's GO
+**Open questions:** GO for part 2
 
 ### STEP 6 — "only a doctor changes this" and a ✕ on Home notices (B427, B428) (Workflow B, 7 Dec 2026)
 **Goal:** a doctor who is not on the doctors' list is told exactly why and who can add them; information notices on Home can be closed.

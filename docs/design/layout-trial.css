@@ -1,0 +1,18 @@
+/* TRIAL ONLY (screen check, 7 Dec): injected into the test window; the program's code is unchanged */
+/* L1 the program name stays on one line */
+.logo .name{font-size:13.5px;white-space:nowrap}
+/* L2 short labels never break: table heads, status pills, dates, number + unit */
+.table th{white-space:nowrap}
+.table.fixed td .badge{white-space:nowrap;line-height:inherit}
+.table td.c-num,.table td.c-date{white-space:nowrap}
+/* L3 a table that no longer fits scrolls sideways inside its card instead of squeezing words (it was already allowed, B423) */
+.table.stock.fixed{min-width:780px}
+@media (max-width:1000px){ .table.stock .hide-sm{display:none} }   /* Category is the first column to go when space is short */
+[data-testid="lines"] .c-stock,[data-testid="items"] .c-stock{width:186px} [data-testid="lines"] .c-date,[data-testid="items"] .c-date{width:128px}
+[data-testid="lines"] .c-req{width:168px}
+/* L4 the top bar: title never cut; when space is short the search box moves to its own full-width row */
+@media (max-width:1100px){ .topbar .search{order:3;flex:1 1 100%;margin-left:0} .tb-right{margin-left:auto} }
+/* L5 notice tiles move to a new row before their text breaks */
+.attention .att{min-width:260px}
+/* L6 summaries break between parts, never inside one */
+.part{white-space:nowrap}

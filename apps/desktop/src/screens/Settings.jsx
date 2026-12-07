@@ -243,7 +243,7 @@ function PeopleAccess({ me, accounts, tick, toast, register }) {
         ) : null}
         <div className="tscroll">   {/* B423: in a narrow window this table scrolls sideways instead of squeezing */}
         <table className="table fixed people-table">
-          <thead><tr><th className="c-name">Name</th><th className="c-job">Job</th><th>Profession</th><th className="c-level">Level</th><th className="c-pw">Password on this computer</th><th className="c-acts2" /></tr></thead>
+          <thead><tr><th className="c-name">Name</th><th className="c-job">Job</th><th>Profession</th><th className="c-level">Level</th><th className="c-pw" title="Password on this computer">Password here</th><th className="c-acts2" /></tr></thead>
           <tbody>
             {people.map(p => {
               const archived = p.state !== "Active";

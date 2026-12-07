@@ -1,0 +1,248 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Medical Suite screen check Q88</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Layout: one question at a time: explanation (what, why, what changes) on the left, a working mock of the program on the right; answers below change the mock live. */
+:root{
+  --bg:#F3F6F7; --surface:#FFFFFF; --line:#DCE4E7; --text:#14232A; --muted:#5C6F77; --accent:#0E7490; --accent-soft:#E0F0F4;
+  --ok:#1E9E62; --ok-soft:#E5F4EC; --warn:#B86E0C; --warn-soft:#F8EEDC; --bad:#C43C3C; --bad-soft:#F8E6E6; --hl:#E89B1C;
+  --sans:"IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0F181C;--surface:#172328;--line:#26363D;--text:#E6EEF0;--muted:#94A8B0;--accent:#4FB6CC;--accent-soft:#163139;--ok:#4CC48A;--ok-soft:#163026;--warn:#E3A54A;--warn-soft:#33270F;--bad:#EE7A7A;--bad-soft:#391C1C;--hl:#F0B048;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0F181C;--surface:#172328;--line:#26363D;--text:#E6EEF0;--muted:#94A8B0;--accent:#4FB6CC;--accent-soft:#163139;--ok:#4CC48A;--ok-soft:#163026;--warn:#E3A54A;--warn-soft:#33270F;--bad:#EE7A7A;--bad-soft:#391C1C;--hl:#F0B048;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:15px;line-height:1.55;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 64px}
+.wrap{max-width:1080px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+header{padding-top:30px;display:flex;flex-direction:column;gap:8px}
+.eyebrow{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+h1{font-size:26px;margin:0;text-wrap:balance} h2{font-size:21px;margin:0;text-wrap:balance} h3{font-size:14px;margin:0;letter-spacing:.03em;text-transform:uppercase;color:var(--muted)}
+p{margin:0;max-width:66ch}
+.muted{color:var(--muted)}
+.nav{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.nav button{font:inherit;font-size:14px;font-weight:600;padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--text);cursor:pointer}
+.nav button[aria-current="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.nav .done::after{content:" ✓"}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:16px;align-items:start}
+@media (max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.col{display:flex;flex-direction:column;gap:14px;min-width:0}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.pic{display:flex;gap:8px;flex-wrap:wrap;align-items:stretch}
+.pic .st{flex:1 1 140px;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:13.5px;display:flex;flex-direction:column;gap:4px;background:var(--bg)}
+.pic .st b{font-size:12px;color:var(--accent);letter-spacing:.03em;text-transform:uppercase}
+.pic .arrow{align-self:center;color:var(--muted);font-weight:700}
+.bad-note{background:var(--bad-soft);border-radius:10px;padding:10px 12px;font-size:14px}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{font:inherit;text-align:left;display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;padding:12px;border-radius:12px;border:2px solid var(--line);background:var(--surface);color:var(--text);cursor:pointer}
+.opt:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.opt .l{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:var(--accent-soft);color:var(--accent)}
+.opt[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.opt[aria-pressed="true"] .l{background:var(--accent);color:#fff}
+.opt .t{display:flex;flex-direction:column;gap:2px}
+.opt .t span{font-size:13.5px;color:var(--muted)}
+.prop{display:inline-block;font-size:11.5px;font-weight:700;padding:1px 8px;border-radius:999px;background:var(--ok-soft);color:var(--ok);margin-left:6px;vertical-align:1px}
+textarea{font:inherit;width:100%;min-height:64px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);padding:8px 10px}
+.saved{font-size:13px;color:var(--muted)}
+.saved.ok{color:var(--ok)}
+/* the mock of the program: always the app's light look */
+.app{color-scheme:light;background:#F4F6F7;color:#1B2A30;border:1px solid #CFD8DC;border-radius:12px;overflow:hidden;font-size:13px}
+.app .bar{background:#0E7490;color:#fff;padding:7px 12px;font-weight:600;display:flex;justify-content:space-between;gap:8px}
+.app .bar small{font-weight:500;opacity:.85}
+.app .body{padding:12px;display:flex;flex-direction:column;gap:8px}
+.app .card{background:#fff;border:1px solid #DCE3E6;border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.app .row{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.app .tag{font-size:11px;font-weight:700;border-radius:4px;padding:1px 7px;white-space:nowrap}
+.app .ok{background:#E3F4EA;color:#17683F} .app .warn{background:#F8EDD8;color:#8A5207} .app .bad{background:#F8E3E3;color:#A22F2F} .app .grey{background:#ECEFF1;color:#5A6A70}
+.app .btn{align-self:flex-start;font-weight:600;font-size:12px;padding:5px 10px;border-radius:6px;background:#0E7490;color:#fff}
+.app .btn.off{background:#B8C4C9}
+.app .gh{align-self:flex-start;font-weight:600;font-size:12px;padding:4px 9px;border-radius:6px;border:1px solid #C7D1D5;background:#fff}
+.app .field{border:1px solid #C7D1D5;border-radius:6px;padding:4px 8px;background:#fff;font-family:var(--mono);font-size:12px}
+.app .lbl{font-size:11px;color:#5A6A70}
+.app table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+.app td,.app th{padding:4px 6px;border-bottom:1px solid #E6EBED;text-align:left;font-size:12.5px}
+.app th{font-size:10.5px;color:#5A6A70;text-transform:uppercase;letter-spacing:.04em}
+.hl{outline:3px solid var(--hl);outline-offset:2px;border-radius:8px}
+.mockcap{font-size:12.5px;color:var(--muted)}
+footer{font-size:12.5px;color:var(--muted)}
+</style>
+<style>
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media (max-width:640px){.tiles{grid-template-columns:minmax(0,1fr)}}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:2px}
+.tile b{font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums} .tile span{font-size:13.5px;color:var(--muted)}
+.tile.good b{color:var(--ok)} .tile.bad b{color:var(--bad)}
+.rules{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
+.rules li{display:grid;grid-template-columns:38px minmax(0,1fr);gap:10px;align-items:start}
+.rules .n{font-family:var(--mono);font-size:12.5px;font-weight:500;background:var(--accent-soft);color:var(--accent);border-radius:6px;padding:2px 0;text-align:center}
+.rules .n.keep{background:var(--ok-soft);color:var(--ok)}
+.pair{display:flex;flex-direction:column;gap:10px}
+.toggle{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;background:var(--bg);align-self:flex-start}
+.toggle button{font:inherit;font-size:13.5px;font-weight:600;border:0;background:none;color:var(--muted);padding:5px 14px;border-radius:999px;cursor:pointer}
+.toggle button[aria-pressed="true"]{background:var(--surface);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.shot{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
+.shot img{display:block;width:100%;height:auto}
+.find{font-size:14px;max-width:70ch} .find b{color:var(--bad)}
+.app.tablemock td,.app.tablemock th{white-space:nowrap} .app.tablemock .card{overflow-x:auto}
+.app .pill{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;border-radius:999px;padding:1px 8px;white-space:nowrap}
+.app .pill::before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor}
+.win{border:2px dashed var(--hl);border-radius:12px;padding:6px;position:relative}
+.win .w{position:absolute;top:-11px;left:12px;background:var(--bg);padding:0 6px;font-size:12px;font-weight:700;color:var(--warn)}
+.scrollhint{font-size:12px;color:#5A6A70;padding:4px 6px}
+.go{display:flex;gap:10px;flex-wrap:wrap}
+.book{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media (max-width:640px){.book{grid-template-columns:minmax(0,1fr)}}
+.book div{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg);display:flex;flex-direction:column;gap:2px}
+.book b{font-size:14px} .book span{font-size:13.5px;color:var(--muted)}
+table.stand{border-collapse:collapse;width:100%;font-size:14px}
+table.stand th,table.stand td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+table.stand th{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+table.stand td.x{color:var(--bad);font-weight:700} table.stand td.v{color:var(--ok);font-weight:700}
+</style>
+
+<div class="wrap">
+<header>
+  <div class="eyebrow">REACH Medical Suite · screen check · 7 Dec 2026</div>
+  <h1>Design rules for REACH Medical Suite, and where the program stands</h1>
+  <p class="muted">I photographed every screen (15 screens, each in three window widths: wide, normal and narrow, so 45 photos) and measured every short label: buttons, headings, status pills, dates. Then I tried six layout rules in the test window only, so the program is unchanged. Colours stay as they are (the REACH look comes later with EDP F53). One question, then your GO.</p>
+</header>
+
+<section class="tiles" aria-label="Result">
+  <div class="tile bad"><b>100</b><span>places where a short label broke onto 2 lines or ran into another (35 different labels)</span></div>
+  <div class="tile good"><b>17</b><span>left with the six rules tried; most are item names, which may wrap (they're content, not labels)</span></div>
+  <div class="tile"><b>0</b><span>colours, words or program rules changed: layout only</span></div>
+</section>
+
+<section class="box">
+  <h3>The rule book: 10 areas (docs/design/LAYOUT-RULES.md)</h3>
+  <p>General professional rules, after the ideas of Apple's guidelines for Mac apps plus the international measures for readable text and clickable size. Each rule has a measure, so a test can keep it. Colours are not in it (F53).</p>
+  <div class="book">
+    <div><b>1 Hierarchy</b><span>one page title; what needs you comes first; one main button per area</span></div>
+    <div><b>2 Text sizes</b><span>six sizes only, nothing under 12 px</span></div>
+    <div><b>3 Spacing</b><span>a 4-pixel grid: 4 · 8 · 12 · 16 · 24 · 32 · 48</span></div>
+    <div><b>4 Alignment</b><span>left edges line up; numbers right; pills in a fixed column</span></div>
+    <div><b>5 Words</b><span>short labels never break; summaries break between parts</span></div>
+    <div><b>6 Controls</b><span>two button heights; everything clickable at least 24 px</span></div>
+    <div><b>7 Tables</b><span>headings on one line; a planned order when space runs out (Q88)</span></div>
+    <div><b>8 Window sizes</b><span>works at 1470, 1240 and 900 px; title never cut</span></div>
+    <div><b>9 Colour meaning</b><span>red act now, yellow attention, blue information, green good; always words too</span></div>
+    <div><b>10 Readable</b><span>contrast 4.5 : 1; keyboard reachable; little movement</span></div>
+  </div>
+</section>
+
+<section class="box">
+  <h3>Where the program stands today (measured on 15 screens)</h3>
+  <table class="stand"><thead><tr><th>Rule</th><th>Measured</th><th></th></tr></thead><tbody>
+    <tr><td>Six text sizes</td><td><b>19</b> different sizes on screen</td><td class="x">✗</td></tr>
+    <tr><td>Nothing under 12 px</td><td><b>151</b> texts at 10–11.5 px</td><td class="x">✗</td></tr>
+    <tr><td>4-pixel grid</td><td>off-grid spacing used <b>1,496</b> times (10, 14, 9, 7, 5 px …)</td><td class="x">✗</td></tr>
+    <tr><td>Short labels on one line</td><td><b>100</b> breaks at three widths</td><td class="x">✗</td></tr>
+    <tr><td>Two button heights</td><td><b>4</b> heights (24, 25, 31, 35 px)</td><td class="x">✗</td></tr>
+    <tr><td>Clickable at least 24 px</td><td><b>5</b> misses: three tick boxes, the search field</td><td class="x">✗</td></tr>
+    <tr><td>Text contrast 4.5 : 1</td><td><b>0</b> texts below</td><td class="v">✓</td></tr>
+    <tr><td>Not by colour alone</td><td>every pill and notice has words</td><td class="v">✓</td></tr>
+  </tbody></table>
+  <p class="muted" style="font-size:13.5px">The uneven sizes and spacing are the main reason it feels clunky: the program has a fixed set of sizes, but over the months many places got a size typed by hand (13.5 here, 14.5 there, a 10-pixel gap next to a 12).</p>
+</section>
+
+<section class="box">
+  <h3>Part 1, tried: the labels (rules 5, 7, 8)</h3>
+  <ul class="rules">
+    <li><span class="n">L1</span><span><b>The program's name stays on one line</b> in the menu ("REACH Medical Suite" broke in two on every screen).</span></li>
+    <li><span class="n">L2</span><span><b>Short labels never break:</b> column headings, status pills ("At or above required"), dates, and a number with its unit ("42 pack").</span></li>
+    <li><span class="n">L3</span><span><b>A table that no longer fits gives way in a planned order</b> instead of squeezing every column. Which order is the question below (Q88).</span></li>
+    <li><span class="n">L4</span><span><b>The page title is never cut.</b> In a narrow window the search box moves to its own row, not your name and the title.</span></li>
+    <li><span class="n">L5</span><span><b>Tiles move to a new row before their text breaks</b> (the coloured strips on Overview).</span></li>
+    <li><span class="n">L6</span><span><b>Summaries break between their parts, never inside one:</b> "1 out · 1 expired" never becomes "1 / out".</span></li>
+    <li><span class="n keep">✓</span><span><b>Kept on purpose:</b> long sentences and item names may wrap; the measure skips them.</span></li>
+  </ul>
+</section>
+
+<section class="box">
+  <h3>Before and after (real photos, made-up demo data)</h3>
+  <div id="pairs" class="col"></div>
+</section>
+
+<section class="box" id="q88">
+  <h2>Q88 · In a narrow window, what gives way in a table?</h2>
+  <h3>What it's about</h3>
+  <p>A narrow window is a program window at half the screen, for example beside a spreadsheet, or a smaller Mac. Store and bags has seven columns. At full width they all fit. When the window is narrow, they don't, and something has to give.</p>
+  <h3>Why it came up</h3>
+  <p>Today every column gets squeezed, so labels break: "At or above / required", "1 Oct / 2028". With rule L2 they no longer break, so the table needs a plan for when it doesn't fit. In the trial, the table scrolled sideways, and the <b>Stock</b> column (the one you look for) disappeared off the right edge.</p>
+  <div class="bad-note"><b>If answered wrongly:</b> either the most important column hides behind a sideways scroll, or useful columns vanish without anyone noticing. Either way, nothing gets lost: the full table is there again as soon as the window is wider.</div>
+  <h3>Your answer</h3>
+  <div class="grid"><div class="col"><div class="opts" id="opts"></div>
+    <label for="note" class="muted" style="font-size:13.5px">Anything to add (optional)</label><textarea id="note"></textarea>
+    <div class="saved" id="saved">Not answered yet.</div></div>
+    <div class="col"><div class="mockcap muted" id="mockcap"></div><div id="mock"></div></div></div>
+</section>
+
+<section class="box" id="gobox">
+  <h2>GO, in two parts</h2>
+  <p><b>Part 1: labels</b> (rules 5, 7, 8 with your Q88 answer): what the photos above show. Small and safe.</p>
+  <div class="go" id="go1"></div><div class="saved" id="go1saved"></div>
+  <p style="margin-top:8px"><b>Part 2: sizes, spacing, buttons</b> (rules 2, 3, 6): every screen moves to six text sizes, the 4-pixel grid, two button heights and 24-pixel tick boxes. Everything shifts a little, so I'd show you before/after photos of every screen first, then you decide again.</p>
+  <div class="go" id="go2"></div><div class="saved" id="go2saved"></div>
+  <p class="muted" style="font-size:13.5px">After each part: the screen check runs again, the full test pass runs, and the new version installs itself on your Mac.</p>
+</section>
+</div>
+
+<script>
+(()=>{
+// All texts below are fixed strings written here; the viewer's note is set with .value only.
+const PAIRS=[
+ {id:"name",t:"The menu: the program's name",f:"<b>Before:</b> “REACH Medical Suite” breaks in two on every screen, pushing the whole menu down. <b>After (L1):</b> one line."},
+ {id:"table",t:"Store and bags: headings and status pills (normal window)",f:"<b>Before:</b> “Required / reorder at” and pills like “At or above / required” break in two, so every row is taller and the pills look lumpy. <b>After (L2, L3):</b> one line each, and rows are even."},
+ {id:"overview",t:"Overview: the coloured strips and bag cards",f:"<b>Before:</b> “1 below required or reorder / level” breaks; card summaries break mid-part (“· 1 / out”). <b>After (L5, L6):</b> strips keep their text on one line; summaries break only between parts."},
+ {id:"topbar",t:"Top bar in a narrow window",f:"<b>Before:</b> your name, Sign out and the status drop to a second row under the title. <b>After (L4):</b> the title and your name stay in the top row; the search box gets its own full-width row."},
+];
+const $=id=>document.getElementById(id);
+$("pairs").replaceChildren(...PAIRS.map(p=>{ const d=document.createElement("div"); d.className="pair";
+  d.innerHTML=`<b>${p.t}</b><div class="toggle" role="group" aria-label="Before or after"><button type="button" aria-pressed="true" data-v="before">Before</button><button type="button" aria-pressed="false" data-v="after">After</button></div><div class="shot"><img alt="${p.t}: before" src="img/${p.id}-before.jpg" loading="lazy"></div><p class="find">${p.f}</p>`;
+  d.querySelectorAll(".toggle button").forEach(b=>b.onclick=()=>{ d.querySelectorAll(".toggle button").forEach(x=>x.setAttribute("aria-pressed",String(x===b))); const img=d.querySelector("img"); img.src=`img/${p.id}-${b.dataset.v}.jpg`; img.alt=`${p.t}: ${b.dataset.v}`; });
+  return d; }));
+
+const ROWS=[["Gauze 10×10 cm","Dressings","Bag 1 (adult)","12 pack","10",["ok","At or above required"],["ok","1 Dec 2027"]],
+ ["Gloves, size M","PPE","Store (main)","6 box","10",["warn","Below reorder level"],["grey","No expiry"]],
+ ["IV cannula 18G","Airway and IV","Bag 2 (child)","0","4",["bad","Out of stock"],["ok","1 Mar 2028"]],
+ ["Saline 0.9% 500 ml","Fluids","Store (main)","24 bag","12",["ok","In stock"],["bad","Expired"]]];
+const COLS=["Item","Category","Place","On hand","Required","Stock","Expiry"];
+const pill=([c,t])=>`<span class="pill ${c}">${t}</span>`;
+function table(show, scroll){ const idx=COLS.map((c,i)=>i).filter(i=>show.includes(COLS[i]));
+  const th=idx.map(i=>`<th>${COLS[i]}</th>`).join(""); const tr=ROWS.map(r=>`<tr>${idx.map(i=>`<td>${i>=5?pill(r[i]):i===0?`<b>${r[i]}</b>`:r[i]}</td>`).join("")}</tr>`).join("");
+  return `<div class="win"><span class="w">narrow window</span><div class="app tablemock"><div class="bar">Store and bags<small>half the screen</small></div><div class="body"><div class="card" style="${scroll?"overflow:hidden":""}"><table><thead><tr>${th}</tr></thead><tbody>${tr}</tbody></table>${scroll?`<div class="scrollhint">⟷ scroll sideways for Required, Stock, Expiry</div>`:""}</div></div></div></div>`; }
+const Q={id:"Q88",opts:[
+ {k:"A",t:"Less important columns give way",s:"First Category, then Place, then Required. Item, On hand, Stock and Expiry always stay in view.",prop:true,mock:()=>table(["Item","On hand","Stock","Expiry"],false),cap:"A: what stays in a narrow window (all seven come back when it's wider)"},
+ {k:"B",t:"The table scrolls sideways",s:"All seven columns keep their width; you scroll right to see Stock and Expiry.",mock:()=>table(["Item","Category","Place","On hand"],true),cap:"B: the first view; Stock and Expiry are off to the right"},
+ {k:"?",t:"Not sure",s:"I'll explain it differently.",mock:null}]};
+let answer=null, note="", gos={"GO-layout":null,"GO-sizes":null}, db=null;
+function mock(k){ const o=Q.opts.find(x=>x.k===k&&x.mock)||Q.opts[0]; $("mock").innerHTML=o.mock(); $("mockcap").textContent=o.cap+(answer?"":" (proposed, until you pick one)"); }
+function render(){
+  $("opts").replaceChildren(...Q.opts.map(o=>{ const b=document.createElement("button"); b.type="button"; b.className="opt"; b.setAttribute("aria-pressed",String(answer===o.k));
+    b.innerHTML=`<span class="l">${o.k}</span><span class="t"><b>${o.t}${o.prop?'<span class="prop">Proposed</span>':""}</b><span>${o.s}</span></span>`;
+    b.onmouseenter=()=>{ if(o.mock) mock(o.k); }; b.onmouseleave=()=>mock(answer&&answer!=="?"?answer:"A");
+    b.onclick=()=>{ answer=o.k; save("Q88"); render(); }; return b; }));
+  mock(answer&&answer!=="?"?answer:"A");
+  $("saved").textContent = answer ? (db?`Saved: ${answer}. Claude can read it.`:`Picked ${answer}. Saving isn't available in this view: tell Claude in chat.`) : "Not answered yet.";
+  $("saved").className = answer&&db ? "saved ok" : "saved";
+  [["GO-layout","go1","GO: build part 1"],["GO-sizes","go2","GO: show me part 2 on every screen"]].forEach(([id,el,label])=>{
+    $(el).replaceChildren(...[["GO",label],["NO","Not yet"]].map(([k,t])=>{ const b=document.createElement("button"); b.type="button"; b.className="opt"; b.style.gridTemplateColumns="1fr"; b.setAttribute("aria-pressed",String(gos[id]===k)); b.innerHTML=`<b>${t}</b>`; b.onclick=()=>{ gos[id]=k; save(id); render(); }; return b; }));
+    $(el+"saved").textContent = gos[id] ? (db?`Saved: ${gos[id]==="GO"?"GO":"not yet"}. Claude can read it.`:`Picked ${gos[id]==="GO"?"GO":"not yet"}. Saving isn't available in this view: tell Claude in chat.`) : "";
+    $(el+"saved").className = gos[id]&&db ? "saved ok" : "saved"; });
+}
+async function save(id){
+  if(!db) return;
+  try{ await db.collection("answers").doc(id).set(id==="Q88"?{question:"Q88",answer,note:note.slice(0,2000),at:new Date().toISOString()}:{question:id,answer:gos[id],at:new Date().toISOString()}); }
+  catch(e){ $("saved").textContent="Couldn't save just now. Try clicking your answer again."; }
+}
+let t=null; $("note").oninput=()=>{ note=$("note").value; clearTimeout(t); t=setTimeout(()=>save("Q88"),800); };
+render();
+(async()=>{
+  try{ db=await window.claude?.use?.("db"); }catch(e){ db=null; }
+  if(!db){ render(); return; }
+  try{ const a=await db.collection("answers").doc("Q88").get(); const v=a&&(typeof a.data==="function"?a.data():a.data); if(v&&v.answer){ answer=String(v.answer).slice(0,1); note=typeof v.note==="string"?v.note:""; $("note").value=note; }
+       for(const id of Object.keys(gos)){ const g=await db.collection("answers").doc(id).get(); const w=g&&(typeof g.data==="function"?g.data():g.data); if(w&&w.answer) gos[id]=w.answer==="GO"?"GO":"NO"; } }catch(e){}
+  render();
+})();
+})();
+</script>

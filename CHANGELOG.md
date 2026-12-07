@@ -1,5 +1,21 @@
 # CHANGELOG — REACH Medical Suite
 
+## 2026-12-07 — 0.3.6: design rules part 1, labels stay on one line (B430; Q88 = A)
+- Why: Danny found the program "clunky", text breaking onto two lines. The screen check counted 100 broken short labels (35 different) at 1470, 1240 and 900 px.
+- New rule book docs/design/LAYOUT-RULES.md (10 areas after Apple's Mac guidelines and WCAG 2.2 AA, each with a measure). Part 1 built: R5 (short labels on one line), R7 (tables), R8 (window sizes).
+- Tables keep fixed column widths and, when their own space runs short, give way in Danny's order (Q88 = A): Category, then Place (then shown under the item's name), then Required. Item, On hand, Stock and Expiry stay.
+- Heading "Password on this computer" is now "Password here" (the full words as a tooltip). The top bar puts the search on its own row below 1100 px; Overview and Home tiles move to a new row before their words break; summaries break only between parts.
+- Files: apps/desktop/src/screens/StockList.jsx, ItemList.jsx, Overview.jsx, Settings.jsx, styles/app.css, package.json (0.3.6); new tests/app/layout-rules.spec.mjs (2 tests); docs/design/.
+- Tests: screen check after: 0 broken labels (before 100). 968 unit passed; program 316 passed, 2 skipped; the run ends with the known teardown timeout (B426).
+- Not done: part 2 (19 text sizes, 151 texts under 12 px, 1,496 spacings off the grid, 4 button heights, 5 small targets) waits for Danny's GO. Colours unchanged (F53).
+- Also: a general design rule book for all of Danny's apps now lives in ~/.claude/DESIGN-RULES.md (outside this repo), loaded in every session.
+
+## 2026-12-07 — Every Mac build installs itself on Danny's Mac (Danny's request)
+- Danny: "Please always install the latest Version on my Computer right away as well as save the latest version in the said places." New apps/desktop/scripts/install-local.cjs, called by latest.cjs after both Latest Version folders are filled.
+- Program closed: the new version goes into Applications at once. Program open: it is never quit for him; a background helper waits (checks every 15 s, up to 24 h) and installs as soon as he quits it. A newer build replaces an older waiting one.
+- The old copy goes to the Trash (recoverable). The new copy is checked (version, both chips) before the old one is moved; anything wrong: the old copy stays. Data is not touched. Log: ~/Library/Logs/REACH Medical Suite install.log.
+- Tested in a scratch folder (MD_INSTALL_DIR): fresh install; replace (old to Trash); wrong version refused, old kept; "open" (a stand-in process) → waited, then installed 40 s later once it ended. Test files and test log lines removed afterwards. Then started for real: 0.3.4 is open, so 0.3.5 waits for Danny to quit it.
+
 ## 2026-12-07 — Doctor wording and a ✕ on Home notices (B427, B428; Q86 = A, Q87 = A)
 - Why: Danny's test doctor read "only a doctor changes this" although she is a doctor; she was refused because she isn't on the doctors' list yet, which the words didn't say. And three information notices stayed on Home for a week with no way to put them away.
 - B427: the controlled-drug box on an item page now tells a doctor what is missing and who fixes it. Not on the list: a doctor on the list adds you (Controlled drugs › Who may approve controlled drugs). View level: Management raises it. No code yet: it is typed at sign-in. Everyone else still reads "only a doctor changes this". The rule itself is unchanged.

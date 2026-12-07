@@ -93,7 +93,7 @@ export default function ItemList({ inv, door, me, today, dateStyle, openItem, st
         {shown.length === 0 ? <p className="empty">{rows.length ? "No items match." : "No items yet."}</p> : (
           <div className="tscroll">   {/* B423: in a very narrow window the list scrolls sideways instead of chopping words */}
           <table className="table stock fixed" data-testid="items">
-            <thead><tr><th className={work ? "c-no c-no-tick" : "c-no"}>{work ? <input type="checkbox" className="tickbox" aria-label="Tick all shown items" checked={allTicked} onChange={() => setPicked(allTicked ? new Set() : new Set(pickable.map(r => r.id)))} /> : null}No.</th><th>Item</th><th className="hide-sm c-cat">Category</th><th className="c-num">Total</th><th className="hide-sm c-places">Places</th><th className="c-date">Next expiry</th><th className="c-stock">Stock</th></tr></thead>
+            <thead><tr><th className={work ? "c-no c-no-tick" : "c-no"}>{work ? <input type="checkbox" className="tickbox" aria-label="Tick all shown items" checked={allTicked} onChange={() => setPicked(allTicked ? new Set() : new Set(pickable.map(r => r.id)))} /> : null}No.</th><th>Item</th><th className="hide-sm c-cat gw-1">Category</th><th className="c-num">Total</th><th className="hide-sm c-places gw-2">Places</th><th className="c-date">Next expiry</th><th className="c-stock">Stock</th></tr></thead>
             <tbody>
               {shown.map(r => (
                 <tr key={r.id} data-item={r.id} className={`click${r.archived ? " archived" : ""}`} onClick={() => openItem(r.id)}>
@@ -101,9 +101,9 @@ export default function ItemList({ inv, door, me, today, dateStyle, openItem, st
                   <td><button type="button" className="rowlink" onClick={(e) => { e.stopPropagation(); openItem(r.id); }}>{r.name}</button>
                     {r.controlled ? <span className="badge b-danger nodot arch" title="Controlled drug">CD</span> : null}
                     {r.archived ? <span className="badge b-muted nodot arch">Archived</span> : null}</td>
-                  <td className="muted hide-sm">{r.categoryId ? catName(r.categoryId) : "—"}</td>
-                  <td data-testid="total"><b>{r.total}</b> <span className="muted">{r.unit}</span></td>
-                  <td className="muted hide-sm" data-testid="places">{r.places}</td>
+                  <td className="muted hide-sm gw-1">{r.categoryId ? catName(r.categoryId) : "—"}</td>
+                  <td className="c-num" data-testid="total"><b>{r.total}</b> <span className="muted">{r.unit}</span></td>
+                  <td className="muted hide-sm gw-2" data-testid="places">{r.places}</td>
                   <td>{r.nextExpiry ? <ExpiryBadge expiry={r.nextExpiry} today={today} dateStyle={dateStyle} /> : <span className="muted">—</span>}</td>
                   <td><span className={`badge ${STATUS_BADGE[r.status]}`} data-stock={r.status}>{ITEM_STATUS_WORD[r.status]}</span></td>
                 </tr>

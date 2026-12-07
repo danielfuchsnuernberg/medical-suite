@@ -41,7 +41,7 @@ export default function Overview({ inv, today, dateStyle, open, openItem, openIt
               return (
                 <button type="button" className="appcard rcard" key={lc.id} data-loc={lc.id} data-verdict={r.verdict} onClick={() => open({ locationId: lc.id })}>
                   <span className="rtop"><span className="appcard-name">{String(lc.name)}</span><span className={`badge ${VERDICT_CLASS[r.verdict]}`} data-testid="verdict">{verdictWord(r.verdict, store)}</span></span>
-                  <span className="appcard-desc">{readinessLine(r, store)}</span>
+                  <span className="appcard-desc">{readinessLine(r, store).split(" · ").map((p, i, a) => <span key={i}><span className="part">{p}{i < a.length - 1 ? " ·" : ""}</span>{i < a.length - 1 ? " " : null}</span>)}</span>
                 </button>
               );
             })}

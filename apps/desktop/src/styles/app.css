@@ -574,3 +574,43 @@ body:has(.wrong-build) #root{flex:1 1 auto;min-height:0;height:auto}
 .notice-x{position:absolute;top:5px;right:6px;width:28px;height:28px;display:flex;align-items:center;justify-content:center;background:none;border:0;border-radius:var(--r-md);cursor:pointer;color:var(--warning-text);font-size:14px;font-weight:700;line-height:1}
 .notice-x:hover{background:rgba(0,0,0,.08)}
 .notice-x:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+
+/* Design rules, part 1 (docs/design/LAYOUT-RULES.md; Danny's GO and Q88 = A, 7 Dec 2026): short labels never break onto two lines. */
+/* R5.2 the program's name on one line (13 px, one of the six sizes) */
+.logo .name{font-size:var(--fs-sm);white-space:nowrap}
+/* R5.1 R7.1 column headings, status pills, dates, a number with its unit: one line each */
+.table th{white-space:nowrap}
+.table.fixed td .badge{white-space:nowrap;line-height:inherit}
+.table td.c-num,.table td.c-date{white-space:nowrap}
+/* Fixed column widths (B420–B422: columns don't move while filtering); the Item column takes the rest and keeps at least 220 px. */
+[data-testid="lines"] .c-cat{width:130px} [data-testid="lines"] .c-place{width:120px} [data-testid="lines"] .c-num{width:84px}
+[data-testid="lines"] .c-req{width:160px} [data-testid="lines"] .c-stock{width:184px} [data-testid="lines"] .c-date{width:118px}
+[data-testid="lines"]:has(th.c-acts) .c-cat{width:130px} [data-testid="lines"]:has(th.c-acts) .c-place{width:120px} [data-testid="lines"]:has(th.c-acts) .c-num{width:84px}
+[data-testid="lines"]:has(th.c-acts) .c-req{width:160px} [data-testid="lines"]:has(th.c-acts) .c-stock{width:184px} [data-testid="lines"]:has(th.c-acts) .c-date{width:118px}
+[data-testid="items"] .c-cat{width:130px} [data-testid="items"] .c-num{width:84px} [data-testid="items"] .c-places{width:72px}
+[data-testid="items"] .c-date{width:118px} [data-testid="items"] .c-stock{width:184px}
+/* R7.2 (Q88 = A): when the table's own space runs short (window, folded menu, the + − column all count), Category gives way first,
+   then Place (then shown under the item's name), then Required. Item, On hand, Stock and Expiry stay. Below 600 px the table scrolls
+   sideways as the last resort (B423). Each step: the fixed columns still shown + 220 px for the Item column. */
+.tscroll:has(> .table.stock){container-type:inline-size}
+.place-under{display:none}
+.table.stock.fixed{min-width:600px} .table.stock.fixed[data-testid="items"]:has(th.c-no-tick){min-width:640px}
+@container (max-width:1015px){ [data-testid="lines"]:not(:has(th.c-acts)) .gw-1{display:none} }
+@container (max-width:1103px){ [data-testid="lines"]:has(th.c-acts) .gw-1{display:none} }
+@container (max-width:885px){ [data-testid="lines"]:not(:has(th.c-acts)) .gw-2{display:none} [data-testid="lines"]:not(:has(th.c-acts)) .place-under{display:block} }
+@container (max-width:973px){ [data-testid="lines"]:has(th.c-acts) .gw-2{display:none} [data-testid="lines"]:has(th.c-acts) .place-under{display:block} }
+@container (max-width:765px){ [data-testid="lines"]:not(:has(th.c-acts)) .gw-3{display:none} }
+@container (max-width:853px){ [data-testid="lines"]:has(th.c-acts) .gw-3{display:none} }
+@container (max-width:883px){ [data-testid="items"]:not(:has(th.c-no-tick)) .gw-1{display:none} }
+@container (max-width:907px){ [data-testid="items"]:has(th.c-no-tick) .gw-1{display:none} }
+@container (max-width:753px){ [data-testid="items"]:not(:has(th.c-no-tick)) .gw-2{display:none} }
+@container (max-width:777px){ [data-testid="items"]:has(th.c-no-tick) .gw-2{display:none} }
+/* R8.2 the page title is never cut: in a narrower window the search box moves to its own row */
+@media (max-width:1100px){ .topbar .search{order:3;flex:1 1 100%;margin-left:0} .tb-right{margin-left:auto} }
+/* R8.3 tiles and cards move to a new row before their text breaks */
+.attention .att{min-width:340px}
+.home-grid{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+@media (max-width:1100px){ .staff .stats{grid-template-columns:repeat(2,minmax(0,1fr))} }
+/* R5.3 a summary breaks between its parts, never inside one */
+.part{white-space:nowrap}
+
