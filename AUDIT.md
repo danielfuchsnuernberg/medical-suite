@@ -1,5 +1,10 @@
 # AUDIT — REACH Inventory
 
+## 2026-12-08 — B426, B429 (tests only)
+- **Diff checked:** tests/app/final-fix7.spec.mjs (B395 ends with empty boxes; afterEach stops a copy that hasn't closed in 8 s), new tests/app/zzz-handles.spec.mjs; project files. No program file changed. Diagnostic files used during the search (aaa-track, the B429 probe) were removed.
+- **Proven able to fail:** zzz-handles with the old final-fix7 file: fails naming the open program, run ends with the teardown timeout (42.7 s); with the fix: passes, 5.0 s, no timeout.
+- **Full pass:** unit 968 of 968; program 319 passed, 0 failed, 2 skipped; no teardown timeout (the first full run without it since 5 Dec).
+
 ## 2026-12-08 — 0.3.9: B441 (Q97 = A, Q98 = A)
 - **Diff checked** (git diff --stat, 12 files + 1 new): program: apps/desktop/src/App.jsx (list search, menu clears Count's search), components/SearchBox.jsx (list mode), screens/ItemList.jsx and Count.jsx (own boxes removed), package.json (0.3.9). Tests: layout-rules.spec.mjs (one-box measure, B441 test), b420-layout.spec.mjs (ring now on the top box). Project files; new docs/design/b441-search-question.html (the question page). Nothing else touched.
 - **Proven able to fail:** with the 0.3.8 program code the one-box measure reports 18 screens with 2 boxes (Item list and Count a bag, 3 people, 3 widths) and the B441 test fails; with the fix both pass.

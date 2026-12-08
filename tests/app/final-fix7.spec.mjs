@@ -19,7 +19,8 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 let open = [];
 const dirs = [];
 test.setTimeout(240000);
-test.afterEach(async () => { for (const a of open) await Promise.race([a.close().catch(() => {}), sleep(8000)]); open = []; });
+// B426: a copy that doesn't close within 8 s (a question on screen) is stopped, so nothing stays open after the run
+test.afterEach(async () => { for (const a of open) { const done = await Promise.race([a.close().then(() => true, () => true), sleep(8000).then(() => false)]); if (!done) try { a.process().kill("SIGKILL"); } catch { /* already gone */ } } open = []; });
 test.afterAll(() => { for (const d of dirs) fs.rmSync(d, { recursive: true, force: true }); });
 async function launch(who = "Cara Demo") {
   const d = tmp("md-fix7-"); dirs.push(d);
@@ -83,6 +84,8 @@ test("B395 Count tells two lines of one item without lot numbers apart, and each
   await page.getByLabel("Counted Cannula 20G (B395), no lot number, expires 1 Jun 2029", { exact: true }).fill("1");
   await expect(page.locator(`[data-line="${id.b}"] [data-testid="diff"]`)).toHaveText("-1");
   await expect(page.locator(`[data-line="${id.a}"] [data-testid="diff"]`)).toHaveText("same");
+  // B426: empty the boxes again, as a nurse would before closing; typed counts would make closing ask "Counts not saved yet"
+  for (const l of ["expires 1 Apr 2028", "expires 1 Jun 2029"]) await page.getByLabel(`Counted Cannula 20G (B395), no lot number, ${l}`, { exact: true }).fill("");
 });
 
 test("B396 the controlled-drug count box and its answer name the lot and what the place holds in all", async () => {

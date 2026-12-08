@@ -1,5 +1,11 @@
 # CHANGELOG — REACH Medical Suite
 
+## 2026-12-08 — tests only: B426 closed, B429 closed (not reproducible)
+- Why: every full run ended with "Worker teardown timeout" (B426), and one run on 7 Dec failed its first test (B429). Danny asked to fix both.
+- B426: one test (final-fix7 › B395) left a program open: it ended with typed counts, so closing asked "Counts not saved yet" and waited. The test now empties its boxes; that file's close stops a copy that hasn't closed in 8 s. A new last test (zzz-handles) fails and names the program if any test leaves one open. The program itself is unchanged.
+- B429: not reproducible (3 of 3 right after a fresh build; every full run since 7 Dec passed it). The suspected sign-out race was measured and ruled out (0 of 24, slowed 20×). No change.
+- Tests: unit 968 of 968; program 319 passed, 0 failed, 2 skipped; no teardown timeout.
+
 ## 2026-12-08 — 0.3.9: one search box per screen (B441, Q97 = A, Q98 = A)
 - Why: in the walkthrough Cara typed "gauze" in the top-bar search on the Item list; a drop-down covered the table and the list did not filter, because the list had a second box of its own. Danny's answers on https://claude.ai/artifact/PmdFNFJKnmukmzwJNErmvs: Q97 A, Q98 A.
 - On Item list and Count a bag the top-bar box now searches that list (placeholder "Search items…" / "Find in this list…"), with no drop-down; the lists' own boxes are gone. Everywhere else it finds staff and stock as before. It stays in the same place on every screen.

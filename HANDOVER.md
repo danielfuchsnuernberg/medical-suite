@@ -25,18 +25,19 @@ It runs with DEMO data (invented people and stock, marked DEMO). The June protot
 
 ## How to test it
 - **Unit tests:** `npx vitest run` → 968 tests in 119 files (7 Dec 2026: 968 pass) (rules, stores, the three permanent random testers hostile5-chaos, chaos2, chaos3), 3 Dec 2026.
-- **Program tests, in the real program:** `npm run test:app` → 313 tests (7 Dec 2026: 311 pass, 2 skipped without the 143d8e6 fixture; the run reports a teardown timeout at the end, B426) (every Master Checklist line, the Stage 7 and 8 bugs, Danny's requests A1–A10, the hostile pass B81–B115, and the installed Mac app when one is built). They run in test mode (MD_TEST=1: a stand-in server and a second "computer") with their own data folder (MD_USER_DATA), so they run even while the program is open. Never set test mode by hand.
+- **Program tests, in the real program:** `npm run test:app` → 321 tests (8 Dec 2026: 319 pass, 2 skipped without the 143d8e6 fixture; the last one, zzz-handles, fails if a test leaves a program open) (every Master Checklist line, the Stage 7 and 8 bugs, Danny's requests A1–A10, the hostile pass B81–B115, and the installed Mac app when one is built). They run in test mode (MD_TEST=1: a stand-in server and a second "computer") with their own data folder (MD_USER_DATA), so they run even while the program is open. Never set test mode by hand.
 - **Real Excel files:** Settings › Backup and import › Check a stock list. The check lists every problem; loading is refused while a row must be fixed.
 - How the tests were proven able to fail (each rule broken on purpose): `CHECKLIST.md` › Stage 6–8 and `AUDIT.md`.
 
 ## Chat handover (8 Dec 2026)
 - **Stage:** [Workflow B · steady and say it once — 🟢 signed off, 0.3.8 installed and pushed (bcaaacf)]
 - **Done this chat:** 0.3.7 (design rules part 2, fold by dragging, no "Comes from") and 0.3.8 (Q92–Q96: steady top bar, stock rule once on Home, no builder words, B436–B442). Rules D12–D14 + walkthrough D11.4 in ~/.claude/DESIGN-RULES.md, R12–R14 in docs/design/LAYOUT-RULES.md. Tests: unit 968/968, program 315 passed 0 failed, installed program 17/17; walkthrough 15 steps as Cara, Anna, Dr Ben.
-- **Still missing:** B426 and B429 (test teardown, cold start) open; cosmetic: "Staff" as tile label and list heading.
+- **8 Dec:** B426 closed (a test left a program open; new end-of-run check zzz-handles), B429 closed as not reproducible. Full pass 319/0 failed, no teardown timeout.
+- **Still missing:** cosmetic: "Staff" as tile label and list heading.
 - **8 Dec, 6.0 Inventory:** B441 done: question page https://claude.ai/artifact/PmdFNFJKnmukmzwJNErmvs (Q97 A, Q98 A), built and installed as **0.3.9** (one search box per screen; it empties on a screen change). Unit 968/968, program 318 passed 0 failed, built-program 29/29. Pushed as 4991184.
 - **Waiting for Danny:** install 0.3.9 on Dr L.'s Mac · make GitHub private (Q58).
 - **Decisions made:** 7 Dec Q92 A, Q93 A, Q94 A, Q95 B, Q96 GO; Count a bag keeps its reason next to the greyed-out boxes; an item's movements say "this item" and the place only · 8 Dec B442 sign-out clears messages (DECISIONS.md).
-- **Next step:** B426 and B429 (test teardown, cold start).
+- **Next step:** Danny's new problems (Workflow B).
 - **Keep the Mac awake** (lid open or plugged in) during test passes.
 
 ## Current state
