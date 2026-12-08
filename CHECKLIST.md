@@ -1,5 +1,32 @@
 # CHECKLIST — REACH Medical Suite
-**Now:** Workflow B · B426, B429 closed and pushed (e801fc5) · waiting for Danny: his new problems; install 0.3.9 on Dr L.'s Mac; make GitHub private (Q58)
+**Now:** MD5 Medical Library · Stage 1 — Plan mode (chat 8.0) · waiting for Danny: is anything missing from the Library brief; quit the program so 0.3.11 installs (evening pass pending); install 0.3.11 on Dr L.'s Mac; make GitHub private (Q58)
+
+### STAGE 1 — MD5 Medical Library: Plan mode (Workflow A, 8 Dec 2026)
+**Goal:** Danny's whole idea of the Library for the medics, written down in his own words, before any solution.
+**Checklist:**
+- [x] Danny's first words copied verbatim: PLAN.md › MD5 — Original brief
+- [x] What REACH already decided about MD5 collected (D4, Q22, Q24, ACCESS MD5 row, F20): PLAN.md › MD5 — What is already written down elsewhere
+- [x] Danny tells everything he knows; written into the brief verbatim, dated (8 Dec, chat 8.0)
+- [ ] Danny confirms nothing is missing
+**Tests for this stage:**
+- [ ] Every sentence Danny gave about the Library is in PLAN.md word for word (compare with the chat)
+**Status:** 🟡 in progress
+**Open questions:** none yet (Stage 2 asks them, illustrated, one at a time)
+
+### STEP 11 — Doctors list and PIN; Item list gap; Settings and Activity width (B443–B446, Workflow B, 8 Dec 2026)
+**Goal:** Danny's findings of 8 Dec: the Item list has no gap under its filters; the “Give the right to…” row reads as Dr G.'s; a doctor without a PIN is sent away from the box she is in.
+**Checklist:**
+- [x] Written down: PLAN.md › Additional thoughts; BUGS.md B443, B444, B445 (cause read in the code)
+- [x] Question page with Q99–Q101 and live mocks: https://claude.ai/artifact/NZYnAG8i4eSJhivQsQYqXj (source docs/design/b443-b445-question.html, answers in its `answers` collection)
+- [x] Danny answers Q99 B (any doctor gives, nobody removes the Head Doctor), Q100 B (on the doctor's own line), Q101 A, and says GO (8 Dec)
+- [x] B446 (Settings and Activity narrower) added the same day, tiny change
+- [x] Built; screen check measures the gap between boxes and the screen width; tests for the changed parts; 0.3.10 built, installs when Danny quits the program
+- [ ] Full pass at midnight
+**Tests for this stage:**
+- [x] Gap 16 px between boxes on every screen: 126 findings on 0.3.9, 0 now (3 widths)
+- [x] Rights and PIN as answered: program test as Dr Ben (Head), Dr Mia (no PIN) and Dr Noa; 4 store tests
+**Status:** 🟡 built, evening pass pending
+**Open questions:** none (Home fills the window: Danny, 8 Dec; built in 0.3.11)
 
 ### STEP 5 — Screen check: layout rules L1–L6 (Workflow B, 7 Dec 2026)
 **Goal:** short labels never break onto two lines; the program looks orderly at every window width. Layout only: colours stay (F53).

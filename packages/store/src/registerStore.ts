@@ -317,8 +317,10 @@ export class RegisterStore {
   }
   /** B125 (Q53 = A): a doctor sets their own PIN; changing one they have needs the old PIN (wrong ones count towards the pause). */
   setPin(actor: StoredRecord, pin: string, repeat: string, old?: string) {
-    return this.one(async () => {
-      const me = this.doctor(actor);
+    return this.one(async () => this.storePin(this.doctor(actor), pin, repeat, old));
+  }
+  private async storePin(me: StoredRecord, pin: string, repeat: string, old?: string): Promise<void> {
+    {
       const why = pinProblem(pin, repeat); if (why) throw new Refused(why);
       if (this.hasPin(me.id) === "own") {
         if (!old) throw new Refused("Type your old PIN first. Forgot it? Another doctor (or Management, if you are the only doctor) resets it.");
@@ -350,7 +352,7 @@ export class RegisterStore {
         throw new Refused(`Your new PIN is stored (the activity log says it was being set), but this computer couldn't finish the log${open.length ? " or clear the PIN-reset notice. Confirm the notice with your new PIN (Home)" : ""}. Your new PIN is the one to use.`);
       }
       if (partly) throw partly;
-    });
+    }
   }
   /** B169: the doctor confirms a PIN-reset notice with her PIN on this computer (when she still has one here, for example because
    *  the reset was on another computer). Wrong PINs count towards the pause. Logged, never the PIN. */
@@ -408,6 +410,14 @@ export class RegisterStore {
   }
   /** B125 (Q53 = A): every controlled-drug action by a doctor needs their own PIN, checked on this computer at that moment. */
   private async ownPin(me: StoredRecord, pin: unknown): Promise<void> {
+    // B445 (Q101 = A, 8 Dec 2026): a doctor with no PIN on this computer chooses one in the same box ({ newPin, repeat }); it is
+    // stored (and logged, never the PIN) as by "Set my PIN", then counts as typed. Only while she has none: never replaces a PIN.
+    if (pin !== null && typeof pin === "object" && "newPin" in (pin as object)) {
+      if (this.hasPin(me.id) !== "none") throw new Refused("You have a PIN on this computer now: type it.");
+      const p = pin as { newPin: unknown; repeat: unknown };
+      await this.storePin(me, String(p.newPin ?? ""), String(p.repeat ?? ""));
+      return;
+    }
     if (this.hasPin(me.id) === "none") throw new Refused("Set your PIN first (Controlled drugs › My PIN). Every controlled-drug action by a doctor needs it.");
     if (pin === undefined || pin === null || String(pin) === "") throw new Refused("Type your PIN. Every controlled-drug action by a doctor needs it.");
     await this.pinTry(me.id, pin, me);
@@ -1063,6 +1073,11 @@ export class RegisterStore {
         const t = this.person(personId); if (!t || !mayApprove(t)) throw new Refused("That person doesn't have the right.");
         if (this.doctors().length <= 1) throw new Refused(`${String(t.name)} is the only person who can approve controlled drugs. Give the right to someone else first.`);
         head = this.isHead(t.id) || t.headDoctor === true;
+        // B444 (Q99 = B, Danny 8 Dec 2026): nobody removes the Head Doctor's right, not even with her PIN. Management names the next
+        // Head Doctor first (Settings, with her PIN); then she is an ordinary doctor and her right can be removed.
+        if (head) throw new Refused(t.id === me.id
+          ? "You are the Head Doctor. Management names the next Head Doctor first (Settings › People and access, with your PIN); then you can remove your right."
+          : `Nobody removes the Head Doctor's right. Management names the next Head Doctor first (Settings › People and access, with ${String(t.name)}'s PIN).`);
         if (!head) return [{ recordType: "person", recordId: personId, op: "set", data: { cdRight: false }, by: me.id }];
         if (t.id === me.id) throw new Refused("You are the Head Doctor. Hand the Head Doctor mark over first (Management names the next Head Doctor with your PIN), then remove your right.");
         return [{ recordType: "person", recordId: personId, op: "set", data: { cdRight: false, headDoctor: false }, by: t.id },   // B97

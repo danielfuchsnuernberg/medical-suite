@@ -71,7 +71,7 @@ test("F12.2 only a doctor takes out or approves; Manage level gives no right her
   await launch("Cara Demo");                                                                       // Manage, not a doctor
   await page.click('.side [data-view="cd"]');
   await expect(page.getByRole("button", { name: "Take out", exact: true })).toHaveCount(0);       // B95 (Q49 = A): not clinical, no booking at all
-  await expect(page.getByTestId("doctors-lock")).toHaveText(/Only a doctor can change this list. Manage level doesn't change that./);
+  await expect(page.getByTestId("doctors-lock")).toHaveText(/Only a doctor on this list adds another. Manage level doesn't change that./);
   const why = await page.evaluate(async () => {
     const t = window.__mdTest; const cara = t.door.get("person", "demo-p3");
     try { await t.register.takeOut(cara, { itemId: "demo-i5", lineId: "demo-s7", qty: 1, witness: "demo-p4", reason: "x", how: "self" }); return "booked"; } catch (e) { return e.message; }
@@ -165,15 +165,18 @@ test("F12.6 only a doctor gives the right, never to themselves; the first doctor
   await launch("Dr Ben Sample");
   await page.evaluate(() => window.__mdTest.door.apply({ recordType: "person", recordId: "demo-p4", op: "set", data: { profession: "Doctor", medicalCode: "DEMO-MD-0004" }, by: "demo-p3" }));   // entered as a doctor, with a code (F12.12)
   const doctors = page.getByTestId("doctors");
-  const offered = await doctors.getByLabel("Give the right to").locator("option").allTextContents();
+  await expect(doctors.locator(".grantrow")).toHaveCount(0);                                          // B444 (Q100 = B): no row under the list
+  await doctors.locator("li", { hasText: "Dr Ben Sample" }).getByTestId("add-doctor").click();       // his own line
+  const offered = await dlg("grant").getByLabel("Give the right to").locator("option").allTextContents();
   expect(offered.some(o => o.startsWith("Dr Ben Sample"))).toBe(false);                             // not himself
-  await doctors.getByLabel("Give the right to").selectOption({ label: "Dina Test · Nurse" });
-  await doctors.getByRole("button", { name: "Give the right" }).click();
+  await dlg("grant").getByLabel("Give the right to").selectOption({ label: "Dina Test · Nurse" });
+  await dlg("grant").getByRole("button", { name: "Give the right" }).click();
   await expect(doctors.locator("li[data-doctor]")).toHaveCount(2);
   await expect(page.getByTestId("rights-log")).toContainText("Dr Ben Sample gave Dina Test the right");
   // Manage level can't
   await switchTo("Cara Demo");
   await expect(page.getByTestId("doctors").getByLabel("Give the right to")).toHaveCount(0);
+  await expect(page.getByTestId("add-doctor")).toHaveCount(0);
   const why = await page.evaluate(async () => { const t = window.__mdTest; try { await t.register.grant(t.door.get("person", "demo-p3"), "demo-p1"); return "given"; } catch (e) { return e.message; } });
   expect(why).toBe("Only a doctor can give this right. Manage level can't change the list.");   // not behind the screen either
   // the first doctor: when nobody has the right, Management sets one, once
@@ -185,15 +188,14 @@ test("F12.6 only a doctor gives the right, never to themselves; the first doctor
   await expect(page.getByTestId("doctors").getByLabel("Give the right to")).toHaveCount(0);        // once: then it's doctors only
 });
 
-test("F12.7 a doctor removes a right with ✕; logged and every doctor sees it; the last doctor can't be removed", async () => {
+test("F12.7 a doctor removes a right with ✕; logged and every doctor sees it; nobody removes the Head Doctor (B444)", async () => {
   await launch("Dr Ben Sample");
   await page.evaluate(() => window.__mdTest.door.apply({ recordType: "person", recordId: "demo-p4", op: "set", data: { profession: "Doctor", medicalCode: "DEMO-MD-0004" }, by: "demo-p3" }));   // entered as a doctor, with a code (F12.12)
-  await page.getByRole("button", { name: "Remove Dr Ben Sample's right to approve" }).click();
-  await dlg("revoke").getByRole("button", { name: "Remove" }).click();
-  await expect(dlg("revoke").getByTestId("refusal")).toContainText("Dr Ben Sample is the only person who can approve controlled drugs. Give the right to someone else first.");
-  await dlg("revoke").getByRole("button", { name: "Cancel" }).click();
-  await page.getByTestId("doctors").getByLabel("Give the right to").selectOption({ label: "Dina Test · Nurse" });
-  await page.getByTestId("doctors").getByRole("button", { name: "Give the right" }).click();
+  await expect(page.getByRole("button", { name: "Remove Dr Ben Sample's right to approve" })).toHaveCount(0);   // the only doctor is Head Doctor: no ✕ (Q99 = B)
+  await page.getByTestId("add-doctor").click();
+  await dlg("grant").getByLabel("Give the right to").selectOption({ label: "Dina Test · Nurse" });
+  await dlg("grant").getByRole("button", { name: "Give the right" }).click();
+  await expect(page.getByRole("button", { name: "Remove Dr Ben Sample's right to approve" })).toHaveCount(0);   // still Head Doctor: still no ✕
   await page.getByRole("button", { name: "Remove Dina Test's right to approve" }).click();
   await dlg("revoke").getByRole("button", { name: "Remove" }).click();
   await expect(page.getByTestId("doctors").locator("li[data-doctor]")).toHaveCount(1);

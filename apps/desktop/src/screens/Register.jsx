@@ -45,6 +45,7 @@ export default function Register({ door, me, reg, tick, timeZone, dateStyle, toa
       <Doctors door={door} me={me} reg={reg} name={name} when={when} setDlg={setDlg} toast={toast} />
       {dlg?.kind === "revoke" ? <Revoke me={me} reg={reg} person={dlg.person} close={close} done={done} /> : null}
       {dlg?.kind === "pin" ? <SetPin me={me} reg={reg} close={close} done={done} /> : null}
+      {dlg?.kind === "grant" ? <Grant door={door} me={me} reg={reg} name={name} close={close} toast={toast} /> : null}
       {dlg?.kind === "reset-pin" ? <ResetPin me={me} reg={reg} person={dlg.person} close={close} done={done} /> : null}
     </div>
   );
@@ -197,6 +198,7 @@ export default function Register({ door, me, reg, tick, timeZone, dateStyle, toa
       {dlg?.kind === "revoke" ? <Revoke me={me} reg={reg} person={dlg.person} close={close} done={done} /> : null}
       {dlg?.kind === "open" ? <OpenRegister door={door} me={me} reg={reg} drug={drug} close={close} done={done} /> : null}
       {dlg?.kind === "pin" ? <SetPin me={me} reg={reg} close={close} done={done} /> : null}
+      {dlg?.kind === "grant" ? <Grant door={door} me={me} reg={reg} name={name} close={close} toast={toast} /> : null}
       {dlg?.kind === "reset-pin" ? <ResetPin me={me} reg={reg} person={dlg.person} close={close} done={done} /> : null}
     </div>
   );
@@ -404,42 +406,40 @@ function ImportWaits({ door, me, reg, waits, name, when, toast }) {
 }
 
 // ---- the doctors' list (F12.6, F12.7) ----
+// B444 (Q99 = B, Q100 = B, Danny 8 Dec 2026): any doctor gives the right, from her own line ("Add a doctor…", with "Set my PIN"
+// there too, B445); nobody removes the Head Doctor's right (no ✕ on her line). Management names the first doctor below the list, once.
 function Doctors({ door, me, reg, name, when, setDlg, toast }) {
   const docs = reg.doctors();
   const doctor = reg.isDoctor(me.id);
   const first = docs.length === 0;
-  const canGrant = first ? can(me.level, "changeLevels") : doctor;
+  const canFirst = first && can(me.level, "changeLevels");
   // only doctors by profession (entered as Doctor, with their medical code) who aren't on the list yet (F12.13)
   const people = door.records("person").filter(p => isDoctorByProfession(p) && !mayApprove(p) && (first || p.id !== me.id)).sort((a, b) => String(a.name).localeCompare(String(b.name)));
   const [pick, setPick] = useState("");
   const [why, setWhy] = useState("");
-  // B347: the store says whether the only doctor stays Head Doctor, or whether nobody is Head now
-  const grant = async () => { setWhy(""); try { const r = (await reg.grant(me, pick)) || {};
-    if (r.headEnds) toast(`${name(pick)} may now approve controlled drugs. Nobody is Head Doctor now: Management ticks one in Settings › People and access.`, "danger");
-    else toast(`${name(pick)} may now approve controlled drugs.${r.staysHead ? ` ${r.staysHead} stays Head Doctor.` : ""} Logged, and every doctor sees it here.`, "success");
-    setPick(""); } catch (e) { setWhy(e.message); } };
+  const grantFirst = async () => { setWhy(""); try { await reg.grant(me, pick); toast(`${name(pick)} may now approve controlled drugs. Logged, and every doctor sees it here.`, "success"); setPick(""); } catch (e) { setWhy(e.message); } };
   return (
     <section className="panel" data-testid="doctors">
-      <div className="panel-head"><div><h2>Who may approve controlled drugs</h2><p className="muted">Only a doctor gives this right, never to themselves. Levels don't count here.</p></div>
-        {doctor ? <button type="button" className="btn small" onClick={() => setDlg({ kind: "pin" })}>{reg.hasPin(me.id) === "own" ? "Change my PIN" : "Set my PIN"}</button> : null}</div>
-      {first ? <div className="att att-warning" data-testid="no-doctor"><Icon name="alertT" width={16} stroke={2} /><span>Nobody can approve controlled drugs yet. {canGrant ? "Set the first doctor now: this is done once." : "Management sets the first doctor, once."}</span></div> : null}
+      <div className="panel-head"><div><h2>Who may approve controlled drugs</h2><p className="muted">Any doctor on this list adds another, never themselves. Nobody removes the Head Doctor. Levels don't count here.</p></div></div>
+      {first ? <div className="att att-warning" data-testid="no-doctor"><Icon name="alertT" width={16} stroke={2} /><span>Nobody can approve controlled drugs yet. {canFirst ? "Set the first doctor now: this is done once." : "Management sets the first doctor, once."}</span></div> : null}
       <ul className="entries">
-        {docs.map(p => (
-          <li key={p.id} data-doctor={p.id}><span className="en"><b>{String(p.name)}</b>{reg.isHead(p.id) ? <span className="badge b-accent nodot" data-testid="head-badge">Head Doctor</span> : null}<small>{String(p.job ?? "")}{p.medicalCode && visibleFields(me, p).has("medicalCode") ? ` · code ${String(p.medicalCode)}` : ""}{p.id === me.id ? " · you" : ""}</small></span>
+        {docs.map(p => { const mine = p.id === me.id && doctor; const head = reg.isHead(p.id); return (
+          <li key={p.id} data-doctor={p.id}><span className="en"><b>{String(p.name)}</b>{head ? <span className="badge b-accent nodot" data-testid="head-badge">Head Doctor</span> : null}<small>{String(p.job ?? "")}{p.medicalCode && visibleFields(me, p).has("medicalCode") ? ` · code ${String(p.medicalCode)}` : ""}{p.id === me.id ? " · you" : ""}</small></span>
+            {mine ? <button type="button" className="btn small" data-testid="add-doctor" onClick={() => setDlg({ kind: "grant" })}>Add a doctor…</button> : null}
+            {mine ? <button type="button" className="btn small" data-testid="my-pin-btn" onClick={() => setDlg({ kind: "pin" })}>{reg.hasPin(me.id) === "own" ? "Change my PIN" : "Set my PIN"}</button> : null}
             {p.id !== me.id && (doctor || (docs.length === 1 && can(me.level, "changeLevels"))) ? <button type="button" className="btn small" onClick={() => setDlg({ kind: "reset-pin", person: p })}>Reset PIN</button> : null}
-            {doctor ? <button type="button" className="iconbtn danger" aria-label={`Remove ${String(p.name)}'s right to approve`} title="Remove the right" onClick={() => setDlg({ kind: "revoke", person: p })}>✕</button> : null}</li>
-        ))}
+            {doctor && !head ? <button type="button" className="iconbtn danger" aria-label={`Remove ${String(p.name)}'s right to approve`} title="Remove the right" onClick={() => setDlg({ kind: "revoke", person: p })}>✕</button> : null}</li>
+        ); })}
       </ul>
-      {canGrant ? (
+      {canFirst ? (
         <div className="grantrow">
           <select aria-label="Give the right to" value={pick} onChange={e => setPick(e.target.value)}>
-            <option value="">{first ? "Pick the first doctor…" : "Give the right to…"}</option>
+            <option value="">Pick the first doctor…</option>
             {people.map(p => <option key={p.id} value={p.id}>{String(p.name)} · {String(p.job ?? "")}</option>)}
           </select>
-          <button type="button" className="btn small" disabled={!pick} onClick={grant}>{first ? "Set as first doctor" : "Give the right"}</button>
-          {!first ? <span className="muted small">Your own name isn't in the drop-down: nobody can give the right to themselves.</span> : null}
+          <button type="button" className="btn small" disabled={!pick} onClick={grantFirst}>Set as first doctor</button>
         </div>
-      ) : !first ? <p className="lockm" data-testid="doctors-lock"><Icon name="lock" width={13} /> Only a doctor can change this list.{can(me.level, "changeLevels") ? " Manage level doesn't change that." : ""}</p> : null}
+      ) : !first && !doctor ? <p className="lockm" data-testid="doctors-lock"><Icon name="lock" width={13} /> Only a doctor on this list adds another.{can(me.level, "changeLevels") ? " Manage level doesn't change that." : ""}</p> : null}
       {why ? <div className="form-err" role="alert" data-testid="refusal">{why}</div> : null}
       {doctor ? (
         <div className="rightslog" data-testid="rights-log"><b>Changes to this list</b>
@@ -447,6 +447,31 @@ function Doctors({ door, me, reg, name, when, setDlg, toast }) {
         </div>
       ) : null}
     </section>
+  );
+}
+
+// B444 (Q100 = B): "Add a doctor…" on the doctor's own line opens this box
+function Grant({ door, me, reg, name, close, toast }) {
+  const people = door.records("person").filter(p => isDoctorByProfession(p) && !mayApprove(p) && p.id !== me.id).sort((a, b) => String(a.name).localeCompare(String(b.name)));
+  const [pick, setPick] = useState("");
+  const [why, run] = useRun();
+  // B347: the store says whether the only doctor stays Head Doctor, or whether nobody is Head now
+  const ok = (r) => { r = r || {}; close();
+    if (r.headEnds) toast(`${name(pick)} may now approve controlled drugs. Nobody is Head Doctor now: Management ticks one in Settings › People and access.`, "danger");
+    else toast(`${name(pick)} may now approve controlled drugs.${r.staysHead ? ` ${r.staysHead} stays Head Doctor.` : ""} Logged, and every doctor sees it here.`, "success"); };
+  return (
+    <Dialog title="Add a doctor" onClose={close} testid="grant" footer={<><button type="button" className="btn" onClick={close}>Cancel</button><button type="button" className="btn primary" disabled={!pick} onClick={() => run(() => reg.grant(me, pick), ok)}>Give the right</button></>}>
+      <p>The doctor you pick may approve controlled drugs, like you. Logged, and every doctor sees it in this list's changes.</p>
+      {people.length ? (
+        <label className="field"><span>Doctor</span>
+          <select aria-label="Give the right to" value={pick} onChange={e => setPick(e.target.value)}>
+            <option value="">Pick a doctor…</option>
+            {people.map(p => <option key={p.id} value={p.id}>{String(p.name)} · {String(p.job ?? "")}</option>)}
+          </select>
+          <small className="hint">Only people entered as Doctor, with their medical code, who aren't on the list yet. Your own name isn't offered.</small></label>
+      ) : <p className="muted" data-testid="grant-none">Nobody to add. Management enters a person as Doctor (Settings › People and access); they type their medical code at sign-in. Then they show here.</p>}
+      <Err why={why} what="Nothing was changed." />
+    </Dialog>
   );
 }
 
@@ -605,27 +630,14 @@ function Ask({ me, reg, row, name, close, done }) {
   );
 }
 
-// B260: removing the Head Doctor's right takes the Head Doctor mark with it, so it is a handover: the Head Doctor types their
-// PIN, and the doctor removing it types their own. The Head Doctor removing their own right hands the mark over first.
+// B444 (Q99 = B, 8 Dec 2026): nobody removes the Head Doctor's right (the ✕ isn't on her line; the store refuses it too). Removing an
+// ordinary doctor's right needs no PIN (B173, Q62 = B).
 function Revoke({ me, reg, person, close, done }) {
   const [why, run] = useRun();
-  const [myPin, setMyPin] = useState("");
-  const [headPin, setHeadPin] = useState("");
   const self = person.id === me.id;
-  const head = reg.isHead(person.id) || person.headDoctor === true;
-  if (head && self && reg.doctors().length > 1) return (   // (the only doctor: the store says why not, below)
-    <Dialog title="Remove your right?" onClose={close} testid="revoke" footer={<button type="button" className="btn" onClick={close}>Close</button>}>
-      <p data-testid="revoke-handover">You are the Head Doctor. Hand the Head Doctor mark over first: Management names the next Head Doctor in Settings › People and access, and you type your PIN there. Then you can remove your right here.</p>
-    </Dialog>
-  );
   return (
-    <Dialog title="Remove the right?" onClose={close} testid="revoke" footer={<><button type="button" className="btn" onClick={close}>Cancel</button><button type="button" className="btn primary danger-fill" disabled={head && !self && (!headPin || (needsMyPin(me) && !myPin))} onClick={() => run(() => reg.revoke(me, person.id, myPin, head ? headPin : undefined), () => done(`${String(person.name)} can no longer approve controlled drugs.`))}>Remove</button></>}>
+    <Dialog title="Remove the right?" onClose={close} testid="revoke" footer={<><button type="button" className="btn" onClick={close}>Cancel</button><button type="button" className="btn primary danger-fill" onClick={() => run(() => reg.revoke(me, person.id), () => done(`${String(person.name)} can no longer approve controlled drugs.`))}>Remove</button></>}>
       <p>{self ? "You" : String(person.name)} will no longer be able to approve controlled drugs. Lines already in the register stay as they are.</p>
-      {head ? <>
-        <div className="att att-warning" data-testid="revoke-head"><span>{String(person.name)} is the Head Doctor. Removing the right also takes the Head Doctor mark, so {String(person.name)} has to agree: they type their PIN here, and you type yours.</span></div>
-        <label className="field"><span>{String(person.name)}'s PIN (Head Doctor)</span><input aria-label="Head Doctor's PIN" type="password" inputMode="numeric" autoComplete="off" value={headPin} onChange={e => setHeadPin(e.target.value)} /></label>
-        <MyPin me={me} reg={reg} value={myPin} onChange={setMyPin} />
-      </> : null}
       <p className="muted small">Logged, and every doctor sees it in this list's changes.</p>
       <Err why={why} what="Nothing was changed." />
     </Dialog>

@@ -247,7 +247,8 @@ test("B252 B257 B259 the register: archived controlled drugs under “Former con
   await expect(page.getByTestId("ledger").locator("tbody tr").first()).toBeVisible();   // its register is shown
 });
 
-test("B260 removing the Head Doctor's right asks the Head Doctor's PIN and the remover's own; the Head removing their own right is sent to the handover", async () => {
+// B444 (Q99 = B, 8 Dec 2026) replaces B260: nobody removes the Head Doctor's right, not with both PINs either; no ✕ on her line
+test("B444 nobody has a ✕ on the Head Doctor's line; behind the screen the store refuses it too", async () => {
   await demoIn("Cara Demo");
   // a second doctor, Mia, named Head Doctor by a handover (Ben's PIN); both with PINs
   await page.evaluate(async () => {
@@ -264,26 +265,12 @@ test("B260 removing the Head Doctor's right asks the Head Doctor's PIN and the r
   await page.getByRole("button", { name: "Sign out" }).click();
   await signIn(page, "Dr Ben Sample"); await page.waitForSelector(".shell");
   await go("cd");
-  await page.getByRole("button", { name: "Remove Mia Second's right to approve" }).click();
-  await expect(page.getByTestId("revoke-head")).toContainText("Mia Second is the Head Doctor");
-  await page.getByTestId("revoke").getByLabel("Your PIN").fill("13572468");
-  await expect(page.getByTestId("revoke").getByRole("button", { name: "Remove" })).toBeDisabled();   // no Head Doctor's PIN: never sent (B311, round 7)
+  await expect(page.getByRole("button", { name: "Remove Mia Second's right to approve" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Remove Dr Ben Sample's right to approve" })).toBeVisible();   // an ordinary doctor's own ✕
+  const why = await page.evaluate(async () => { const t = window.__mdTest, d = t.door; const mia = d.records("person").find(p => p.name === "Mia Second");
+    try { await t.register.revoke(d.get("person", "demo-p2"), mia.id, "13572468", "24681357"); return "removed"; } catch (e) { return e.message; } });
+  expect(why).toMatch(/Nobody removes the Head Doctor's right/);
   expect(await page.evaluate(() => window.__mdTest.register.heads().map(p => p.name))).toEqual(["Mia Second"]);
-  await page.getByTestId("revoke").getByLabel("Head Doctor's PIN").fill("24681357");
-  await page.getByTestId("revoke").getByRole("button", { name: "Remove" }).click();
-  await expect(page.getByTestId("revoke")).toHaveCount(0);
-  expect(await page.evaluate(() => window.__mdTest.register.doctors().map(p => p.name))).toEqual(["Dr Ben Sample"]);
-  expect(await page.evaluate(() => window.__mdTest.register.heads().map(p => p.name))).toEqual(["Dr Ben Sample"]);
-  // Mia gets the right back and Management names Ben Head Doctor; Ben on his own row
-  await page.evaluate(async () => { const t = window.__mdTest, d = t.door, P = (id) => d.get("person", id); const mia = d.records("person").find(p => p.name === "Mia Second");
-    await t.register.grant(P("demo-p2"), mia.id); await t.register.setHead(P("demo-p3"), "demo-p2", true); if (!t.register.isHead("demo-p2") || t.register.doctors().length !== 2) throw new Error("set-up"); });
-  // Ben (Head Doctor, with a second doctor on the list) on his own row: the handover message, no Remove
-  await page.getByRole("button", { name: "Remove Dr Ben Sample's right to approve" }).click();
-  await expect(page.getByTestId("revoke-handover")).toContainText("Hand the Head Doctor mark over first");
-  await expect(page.getByTestId("revoke").getByRole("button", { name: "Remove" })).toHaveCount(0);
-  // B268: the grant row's note
-  await page.keyboard.press("Escape");
-  await expect(page.getByTestId("doctors")).toContainText("Your own name isn't in the drop-down");
 });
 
 test("B261 an item named like a controlled drug, waiting for the Head Doctor: its page says so and offers no Restock, Dispense, Move or Edit", async () => {

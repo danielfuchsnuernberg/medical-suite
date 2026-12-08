@@ -1,5 +1,13 @@
 # AUDIT — REACH Inventory
 
+## 2026-12-08 — 0.3.11: Home width (B446), Home notice gap (B443)
+- **Diff checked:** app.css (Home fills the window; `.home .home-alert` no margin), layout-rules.spec.mjs (Home no longer left out), apps/desktop/package.json (0.3.11). Nothing else.
+
+## 2026-12-08 — 0.3.10: B443–B446
+- **Diff checked:** program: App.jsx, MyPin.jsx, Home.jsx, Register.jsx, app.css, registerStore.ts, apps/desktop/package.json (0.3.10). Tests: layout-rules (2 measures), hostile/hostile5-people (5 store tests to B444), f12-head-doctor, f12-register, hostile5-program (old buttons), new b444-b445 unit and program tests. Files: BUGS, PLAN, DECISIONS, CHECKLIST, CHANGELOG, HANDOVER, AUDIT; question page docs/design/b443-b445-question.html. No other program file touched.
+- **Proven able to fail:** the gap measure found 126 findings on 0.3.9 and 0 after; the store rule failed 5 old tests that removed the Head Doctor; the old program tests failed on the new screen (5) until changed.
+- **Not yet:** the full pass (midnight); the width measure was added with its fix, so it has not been seen failing.
+
 ## 2026-12-08 — B426, B429 (tests only)
 - **Diff checked:** tests/app/final-fix7.spec.mjs (B395 ends with empty boxes; afterEach stops a copy that hasn't closed in 8 s), new tests/app/zzz-handles.spec.mjs; project files. No program file changed. Diagnostic files used during the search (aaa-track, the B429 probe) were removed.
 - **Proven able to fail:** zzz-handles with the old final-fix7 file: fails naming the open program, run ends with the teardown timeout (42.7 s); with the fix: passes, 5.0 s, no timeout.

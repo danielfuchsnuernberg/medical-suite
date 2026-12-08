@@ -76,6 +76,17 @@ const measure = () => {
   // R13.1 / B441 (Q97 = A): one search box per screen
   const boxes = [...document.querySelectorAll("input")].filter(e => e.offsetWidth > 0 && /search|find/i.test(`${e.getAttribute("aria-label") || ""} ${e.placeholder || ""}`));
   if (boxes.length > 1) once(`${boxes.length} search boxes: ${boxes.map(e => e.getAttribute("aria-label")).join(", ")}`);
+  // B443 (R3.2): the boxes of a screen stand 16 px apart, the same on every screen (Item list once had 0 under its filters)
+  const scr = document.querySelector(".content > div");
+  if (scr && !scr.matches(".placeholder")) { const kids = [...scr.children].filter(e => { const cs = getComputedStyle(e); return vis(e) && cs.position !== "absolute" && cs.position !== "fixed"; });
+    for (let i = 1; i < kids.length; i++) { const a = kids[i - 1].getBoundingClientRect(), b = kids[i].getBoundingClientRect();
+      if (b.top < a.bottom - 1) continue;                                       // side by side, not one under the other
+      const nm = (e) => String(e.getAttribute("class") || "").split(" ")[0] || e.tagName.toLowerCase();
+      const g = Math.round(b.top - a.bottom); if (g !== 16) once(`gap ${g} px between boxes: ${nm(scr)} › ${nm(kids[i - 1])} / ${nm(kids[i])}`); } }
+  // B446: a screen's boxes fill the window like every other screen's (Settings, Activity and Home were held to 1000 px)
+  const main = document.querySelector(".content");
+  if (scr && main && !scr.matches(".placeholder")) { const cs = getComputedStyle(main); const room = main.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const wdt = scr.getBoundingClientRect().width; if (Math.abs(wdt - room) > 1) once(`screen narrower than the window: ${String(scr.getAttribute("class") || "").split(" ")[0]} ${Math.round(wdt)} of ${Math.round(room)} px`); }
   const codes = String(document.body.innerText).match(/\b(F\d{1,2}|Q\d{2,3}|B\d{2,3}|release \d)\b/g);
   if (codes) once(`builder words on screen: ${[...new Set(codes)].join(", ")}`);
   return out;

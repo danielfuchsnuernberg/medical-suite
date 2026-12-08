@@ -29,19 +29,27 @@ It runs with DEMO data (invented people and stock, marked DEMO). The June protot
 - **Real Excel files:** Settings › Backup and import › Check a stock list. The check lists every problem; loading is refused while a row must be fixed.
 - How the tests were proven able to fail (each rule broken on purpose): `CHECKLIST.md` › Stage 6–8 and `AUDIT.md`.
 
-## Chat handover (8 Dec 2026)
-- **Stage:** [Workflow B · steady and say it once — 🟢 signed off, 0.3.8 installed and pushed (bcaaacf)]
-- **Done this chat:** 0.3.7 (design rules part 2, fold by dragging, no "Comes from") and 0.3.8 (Q92–Q96: steady top bar, stock rule once on Home, no builder words, B436–B442). Rules D12–D14 + walkthrough D11.4 in ~/.claude/DESIGN-RULES.md, R12–R14 in docs/design/LAYOUT-RULES.md. Tests: unit 968/968, program 315 passed 0 failed, installed program 17/17; walkthrough 15 steps as Cara, Anna, Dr Ben.
-- **8 Dec:** B426 closed (a test left a program open; new end-of-run check zzz-handles), B429 closed as not reproducible. Full pass 319/0 failed, no teardown timeout.
-- **Still missing:** cosmetic: "Staff" as tile label and list heading.
-- **8 Dec, 6.0 Inventory:** B441 done: question page https://claude.ai/artifact/PmdFNFJKnmukmzwJNErmvs (Q97 A, Q98 A), built and installed as **0.3.9** (one search box per screen; it empties on a screen change). Unit 968/968, program 318 passed 0 failed, built-program 29/29. Pushed as 4991184.
-- **Waiting for Danny:** install 0.3.9 on Dr L.'s Mac · make GitHub private (Q58).
-- **Decisions made:** 7 Dec Q92 A, Q93 A, Q94 A, Q95 B, Q96 GO; Count a bag keeps its reason next to the greyed-out boxes; an item's movements say "this item" and the place only · 8 Dec B442 sign-out clears messages (DECISIONS.md).
-- **Evening tests (8 Dec):** full pass every day at 21:00 by the scheduled task `medical-suite-evening-tests`, only when something changed; results in docs/test-runs.md, failures as bugs. During the day: only the tests for what changed (rule book §0.11).
-- **Next step:** Danny's new problems (Workflow B).
-- **Keep the Mac awake** (lid open or plugged in) during test passes.
+## Chat handover (8 Dec 2026, end of 7.0 Inventory)
+- **Stage:** [Workflow B — 🟡 B443–B446 built in 0.3.10, evening pass pending] · [MD5 Medical Library — Stage 1, brief — 🔴 open] · next chat: **8.0 Inventory**
+- **Done in 7.0:** Danny's design flaws written as bugs B443–B446; page https://claude.ai/artifact/NZYnAG8i4eSJhivQsQYqXj (Q99 B, Q100 B, Q101 A). 0.3.10: even 16 px gaps; Settings and Activity full width; any doctor adds a doctor from her own line, nobody removes the Head Doctor; a doctor with no PIN sets it in the box she is in, Home reminds her. Tests (day): unit 972/972; program tests for the changed screens 97 passed, 5 updated to the new buttons and passing; new b444-b445 test passes; screen check 3/3 with two new measures. 0.3.10 built; installs when Danny quits the program.
+- **Still missing:** evening full pass for 0.3.10. Nothing of 7.0 is committed (6.0's handover edits included). Known gap: an older program on the other Mac could still remove the Head Doctor's right (update both Macs together).
+- **After the handover (still 7.0):** Danny: “Yes, Home should fill the window too” → 0.3.11 (Home full width; its notice no longer doubles the gap above the tiles). Screen check 3/3.
+- **Waiting for Danny:** quit the program so 0.3.11 installs · install 0.3.11 on Dr L.'s Mac · make GitHub private (Q58) · the Library brief (8.0).
+- **Decisions made:** 8 Dec Q99 = B with a limit, Q100 = B, Q101 = A (DECISIONS.md).
+- **Next step:** 8.0 starts MD5 Medical Library at Stage 1: Danny's words into PLAN.md verbatim, then what REACH already says about MD5.
+- **Start prompt:** “8.0 Inventory. Read HANDOVER.md › Chat handover (8 Dec, end of 7.0) and CHECKLIST.md. Start MD5 Medical Library at Stage 1.”
 
+## Chat handover (8 Dec 2026, end of 6.0 Inventory)
+- **Stage:** [Workflow B — 🟢 B441, B426, B429 closed; 0.3.9 installed and pushed] · next chat: **7.0 Inventory**
+- **Done in 6.0:** B441 question page (https://claude.ai/artifact/PmdFNFJKnmukmzwJNErmvs, Q97 A, Q98 A) → 0.3.9: one search box per screen, it empties on a screen change (4991184). B426: a test left a program open; fixed, new end-of-run check zzz-handles (e801fc5). B429 closed, not reproducible. Full pass: unit 968/968, program 319 passed 0 failed, no teardown timeout. Evening test task set up (63166ae).
+- **Rule files changed (global, ~/.claude):** HOW-I-WORK.md: new **Stage 3 — Research** (10 stages now; projects past Stage 2 on 8 Dec keep old numbers), §0.11 test by day / full pass at midnight, design rules tied into Stage 6, Stage 8 and Workflow B step 7. CLAUDE.md: model table renumbered + "keep it current" rule. DESIGN-RULES.md: stage references.
+- **Still missing:** cosmetic: "Staff" as tile label and list heading.
+- **Waiting for Danny:** his design flaws (start of 7.0) · install 0.3.9 on Dr L.'s Mac · make GitHub private (Q58).
+- **Decisions made:** 8 Dec Q97 A (top box searches the list), Q98 A (clears on screen change) — DECISIONS.md.
+- **Next step:** Danny lists the design flaws; write each as a bug (Workflow B step 1–3) before fixing. During the day run only the tests for what changed (§0.11).
+- **Keep the Mac on, plugged in, lid open, Claude app open at midnight** for the evening test pass.
 ## Current state
+- **8 Dec 2026, 0.3.10 (built, installs when Danny quits the program; not committed):** B443 even 16 px gaps on every screen; B446 Settings and Activity fill the window; B444 any doctor adds a doctor from her own line, nobody removes the Head Doctor (Q99 = B, Q100 = B); B445 a doctor with no PIN sets it in the box she is in, Home reminds her (Q101 = A). Page: https://claude.ai/artifact/NZYnAG8i4eSJhivQsQYqXj. Evening pass pending. Open: Home width (asked).
 - **8 Dec 2026, 0.3.9 (installed, pushed 4991184):** B441: on Item list and Count a bag the top-bar box searches the list; the lists' own boxes are gone; the top box empties when you change screen, Back to a list keeps its words (Q97 = A, Q98 = A). Rule R13.4, measured by the screen check.
 - **8 Dec 2026, 0.3.8 (installed, not committed):** Q92–Q96 built: the top bar names the screen and never moves (B436); the stock rule is said once, on Home, closable (B437); builder notes and empty boxes gone (B438); no heading repeats the title, an item's movements say "this item" (B439); messages clear on sign-out (B442). New rules D12–D14 + walkthrough D11.4 (~/.claude/DESIGN-RULES.md; R12–R14 here). Open: B441 two search boxes (question for Danny). Keep the Mac awake (lid open or plugged in) during full test passes: asleep, a pass took 2.4 h with false failures.
 - **7 Dec 2026, 0.3.7:** design rules part 2 built (Q89 = GO): six text sizes, every gap on the 4-px grid, buttons 32/26 px, targets ≥ 24 px; the program measures exactly as the After photos on https://claude.ai/artifact/D5HKX2vMNdspkoMurrkHp8. The screen check (tests/app/layout-rules.spec.mjs) now also checks sizes, grid, button heights, targets and that nothing covers a button. Fixed on the way: B432 (item page buttons under the next box, an old 600 px rule), B433 (REAL DATA tag band). Danny's thoughts of 7 Dec built: the menu folds by dragging its edge left, no fold button (Q90 = A, B434); the profile row "Comes from" removed (Q91 = A, B435).

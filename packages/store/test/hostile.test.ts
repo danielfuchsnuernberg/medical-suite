@@ -284,8 +284,9 @@ describe("B94–B98 rights in the stores", () => {
     expect(reg.heads().map(h => h.id)).toEqual(["demo-p2"]);
     await acc.setDetails(P(d, "demo-p3"), "demo-p4", { job: "Doctor (edited)" });
     expect(reg.heads().map(h => h.id)).toEqual(["demo-p2"]);                          // an unrelated edit changes nothing
-    await reg.revoke(P(d, "demo-p4"), "demo-p2", "1234", "1234");                     // Ben loses the right: his mark goes (B260: a handover, both PINs)
-    expect(d.get("person", "demo-p2")!.headDoctor).toBe(false);
+    // B444 (Q99 = B, 8 Dec 2026): nobody removes the Head Doctor's right (it was a handover with both PINs, B260): the mark stays
+    await expect(reg.revoke(P(d, "demo-p4"), "demo-p2", "1234", "1234")).rejects.toThrow(/Nobody removes the Head Doctor's right/);
+    expect(reg.heads().map(h => h.id)).toEqual(["demo-p2"]);
   });
   it("B98 a doctor without a medical code changes no stock yet (Q50 = A)", async () => {
     const { d, inv } = await demo();

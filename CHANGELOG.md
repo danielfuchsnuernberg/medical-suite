@@ -1,5 +1,17 @@
 # CHANGELOG — REACH Medical Suite
 
+## 2026-12-08 — 0.3.11: Home fills the window too (B446, Danny's answer); Home's notice no longer doubles the gap above the tiles (B443)
+- Tests (day): screen check 3 of 3 (Home now included in the width measure), Home notices test 2 of 2. Built; installs when Danny quits the program (replaces the waiting 0.3.10).
+
+## 2026-12-08 — 0.3.10: Danny's design flaws B443–B446 (Q99 = B, Q100 = B, Q101 = A)
+- Why: Danny's screenshots of 8 Dec: no gap under the Item list's filters; the “Give the right to…” row read as Dr G.'s; a doctor without a PIN was sent to another screen; Settings and Activity narrower than the rest. Question page: https://claude.ai/artifact/NZYnAG8i4eSJhivQsQYqXj.
+- B443: the boxes of every screen stand 16 px apart (were 0, 12 or 24 on 7 kinds of screen). B446: Settings and Activity fill the window.
+- B444: any doctor adds a doctor from her own line (“Add a doctor…”, a small box); no row under the list; nobody removes the Head Doctor's right (no ✕ on her line; the store refuses it). Management still names the first doctor under the list, once.
+- B445: a doctor with no PIN chooses it twice inside the box she is in, saved with the step; “Set my PIN” / “Change my PIN” on her own line; Home reminds her until she has one.
+- Screen check: two new measures (gap between boxes, screen width). New tests: packages/store/test/b444-b445.test.ts (4), tests/app/b444-b445.spec.mjs (1). Old tests changed to the new rule: 5 store tests (B260 → B444), 5 program tests (old buttons).
+- Tests (day, §0.11): unit 972 of 972; program tests for the changed screens: 97 passed, 5 failed on old buttons, those 5 changed and passing, plus the new one; screen check 3 of 3. Full pass: tonight at midnight.
+- Model: Opus 5.5 did Workflow B steps 1–10 for this change.
+
 ## 2026-12-08 — tests only: B426 closed, B429 closed (not reproducible)
 - Why: every full run ended with "Worker teardown timeout" (B426), and one run on 7 Dec failed its first test (B429). Danny asked to fix both.
 - B426: one test (final-fix7 › B395) left a program open: it ended with typed counts, so closing asked "Counts not saved yet" and waited. The test now empties its boxes; that file's close stops a copy that hasn't closed in 8 s. A new last test (zzz-handles) fails and names the program if any test leaves one open. The program itself is unchanged.

@@ -147,6 +147,9 @@ Asked on the illustrated questions page (26 Nov 2026). Answers read back from th
 | Q96 | (7 Dec, Danny: "How do we solve these kinds of issues?") GO to fix flaws 1–5 as answered and to work this way: rules D12 steady frame, D13 say it once, D14 no builder words; the screen check measures them; a walkthrough as manager, nurse and doctor before every version | GO / Not yet | **GO** (Danny, 7 Dec 2026) · rules D12–D14 in ~/.claude/DESIGN-RULES.md, R12–R14 in docs/design/LAYOUT-RULES.md, measured by tests/app/layout-rules.spec.mjs |
 | Q97 | (8 Dec, B441, walkthrough as Cara) On a list screen (Item list, Count a bag), which search box does the work? Page: https://claude.ai/artifact/PmdFNFJKnmukmzwJNErmvs | A: one box, the top box filters this list there and finds staff and stock elsewhere; the list's own box goes (proposed) / B: keep both, labelled "Go to a person or item…" and "Filter this list" / C: list box only, top box hidden on list screens (breaks D12.1) / ?: not sure | **A** (Danny, 8 Dec 2026) |
 | Q98 | (8 Dec, B441) The top box keeps its words when you change screen. What should happen? Page: https://claude.ai/artifact/PmdFNFJKnmukmzwJNErmvs | A: it clears when you choose another screen; Back brings the words and the filtered list back (proposed) / B: it keeps them until deleted (as today) / ?: not sure | **A** (Danny, 8 Dec 2026) |
+| Q99 | (8 Dec, B444) Who may give a doctor the right to approve controlled drugs, and take it away? Page: https://claude.ai/artifact/NZYnAG8i4eSJhivQsQYqXj | A: only the Head Doctor (proposed) · B: any doctor on the list (as Q16) | **B, with a limit** (Danny, on the page, 8 Dec 2026): “any doctor can Give the right to, but can Not remove the head doctor.” |
+| Q100 | (8 Dec, B444) Where does “Give the right to…” sit? | A: its own box under the list (proposed) · B: on the doctor's own line | **B** (Danny, on the page, 8 Dec 2026): “It makes more sense to add that box next to any doctors name because thats their Job, to add a doctors. The below idea is very confusing, cause it looks like Dr G. is giving the right now.” Built as: “Add a doctor…” on the signed-in doctor's own line |
+| Q101 | (8 Dec, B445) A doctor without a PIN starts a controlled-drug action | A: she sets it in the same box; “Set my PIN” on her own line; Home reminds (proposed) · B: only move the button | **A** (Danny, on the page, 8 Dec 2026). His note: “that "Choose your PIN" window only comes up first time, cause she doesnt have a PIN yet, correct?” Yes: only while she has no PIN on that computer (first time, or after a reset) |
 | Q25 | (found 28 Nov while building F9; to ask as an illustrated page before F12) Moving a controlled drug between the Store and a bag doesn't change its balance. Does it need its own register line (with a witness)? Until answered, a controlled drug can't be moved, edited in amount, restocked or dispensed outside the register. | A (proposed): a “Moved” register line with a witness, no doctor; balance unchanged. B: a “Moved” line without a witness. C: an Out (with a doctor) and an In (with a witness). D: not in the register, only in Activity. Page: https://claude.ai/artifact/STUm8975FUBe7zamEputZ5 (source `docs/stage6/cd-move-question.html`, answer in its `q25` collection). Found while showing it: the approved register demo gave each drug only one place | **A** (28 Nov, typed in chat; the page didn't save): moving a controlled drug between places is a “Moved” register line with a witness, no doctor; the balance doesn't change; F12.1 gains the line type “moved”, and a new line F12.11 |
 | Q24 | (found 28 Nov while building F8) When all of a line is moved away, does the emptied line stay (at 0) or get archived? The checklist says nothing; demo batch 2 archived it. Archiving a bag line makes the bag forget what it must carry, so it can show “Ready” with nothing in it (B25 kind). | A: always keep it at 0 (as built for now). B: always archive it (as the demo). **C (proposed):** keep it at 0 if it has a required amount or reorder level; otherwise archive it. Page: https://claude.ai/artifact/1QgMRcRqYBihnspJahsjqF (source `docs/stage6/move-question.html`, answer in its `q24` collection) | **C** (28 Nov, on the page): an emptied line stays at 0 if it has a required amount or reorder level; otherwise it is archived, in the same save; the message says which |
 | Q23 | (found 28 Nov while building F2; for F5, not blocking) F2.3 says a Work-level person “can't open Settings”; F5.7 says “only Manage changes settings; everyone else can look”. Which one? | A: locked below Manage (as F2.3, as built). B: everyone looks at all of Settings, read-only. **C (proposed):** everyone looks at the base's settings and lists; People and access stays Manage-only. Changing stays Manage-only in all three. | **C** (28 Nov, on the page): nurses look at the base's settings and lists; People and access stays Manage-only; F2.3 and F5.7 reworded |
@@ -395,3 +398,56 @@ Also: REACH Q12 asks for a REACH section in this CLAUDE.md (needs Danny's OK). S
 - **7 Dec 2026, Danny:** “Please always install the latest Version on my Computer right away as well as save the latest version in the said places. I don't want to install the latest version everytime you're fixing something.” Tiny (§0.9) build-script change: scripts/install-local.cjs; tested; logged. Same day: “the Program itself looks still a little clunky. text sometimes in 2 lines” → a screen check against written layout rules (no restyle; colours stay until F53), findings shown before any change.
 - **7 Dec 2026, Danny (during design rules part 2, Workflow B):** “No need to have a button called "Fold menu". You can just make it that once you drag it to the left minus a certain pixel it automatically goes into fold mode. Also in the personal profile of people, there a section something like "Where they are from". I don't understand why it matters.” Not tiny (changes Q38 = A and removes a row): Workflow B after part 2 is finished. Found: the row is **"Comes from"** in a profile's Details; it does not say where the person is from, only which list the record lives in ("This app's people list … Ops Management keeps the one REACH list later"), a note for us. Questions Q90 (fold by dragging) and Q91 (remove the row) go on a page.
 - **7 Dec 2026, Danny (after installing 0.3.7):** “Some of the Things you do make 0 Sense. For example: Item list the banner ([my name], Manager, sign out) is on the right. You click on a item, that banner goes down. … can you do some research on how you are suppose to look at these issues properly and fix them. … Also that banner "Only doctors and nurses change stock (your profession is Other). …" No point. you are repeating yourself, because it says it below next to controlled drug. You have way too many double and tripple explanations in this program. How do we solve these kinds of issues? They are not bugs, they are UI flaws, right? or Logic flaws? What do I do about these problems?” Not tiny: research + a measured audit of every screen, then a proposal (design rules part 3) on a page; nothing changes without GO.
+- **8 Dec 2026, Danny (start of 7.0, Workflow B, with 6 screenshots):** “No gab between "All Categories" and "All Items". Adjust gab so it matches every other page, please.” · “Dr L. gave Dr G. the right. But now Dr L. can not give someone else the right, correct? This needs to change. It looks like that the "Give the right to" window is at the wrong spot. It should be at Dr L.'s (the head doctor) always.” · “Dr G. is trying to make a drug Controlled, has no pin set yet. So she goes to controlled drug site, and the set my pin is on top. The logic doesnt make sense.” Classified: one tiny (B443, gap) and two changes to controlled-drug rights and flow (B444, B445): Workflow B, written as bugs first, asked as Q99–Q101 before building.
+- **8 Dec 2026, Danny (during Workflow B testing of 0.3.10, chat 7.0):** “an Add on, another Feature to add below the Patient archive and Roster. A Library for the Medics. It is noted in the REACH Ecosystem and I believe its nothing crazy.” Classified: not tiny, a new part (REACH MD5 Medical Library; REACH PLAN Q22: two libraries, one per desktop suite; Q24: the medics' checklist templates go into it; reach/ACCESS.md MD5 row). Runs through its own stages (Workflow A, 10 stages, from Stage 1) in chat 8.0 Inventory. 0.3.10's Workflow B (B443–B446) is paused at its evening pass, not abandoned.
+
+---
+
+# MD5 Medical Library (new part, Workflow A, started 8 Dec 2026, chat 8.0 Inventory)
+
+## MD5 — Original brief (verbatim)
+**8 Dec 2026, Danny (chat 7.0, during Workflow B testing of 0.3.10):**
+> an Add on, another Feature to add below the Patient archive and Roster. A Library for the Medics. It is noted in the REACH Ecosystem and I believe its nothing crazy.
+
+**8 Dec 2026, Danny (chat 8.0, Stage 1), verbatim:**
+> Medical Suite - Library
+>
+> Upload / download PDF’s, powerpoint docs, word docs, exel docs, pages docs, numbers docs, keynotes docs, videos, photos, and anything else you can think of.
+>
+> Search option by date, name of file, kind,
+>
+> Be able to sort into folders, sort folders by name, alphabet and so on.
+> Be able to create folders within folders.
+> All for organization purposes.
+>
+> View each stage either as list or column or tiles.
+> On tiles version size of tiles should be adjustable.
+
+> I am open to suggestions and additions.
+
+*(Danny's further words go here, verbatim and dated, as he gives them. His "open to suggestions and additions" is answered in Stage 2 (questions) and Stage 3 (research), not here.)*
+
+## MD5 — What is already written down elsewhere (for reference, not new decisions)
+Danny's own earlier words, from the REACH brief (`../reach/PLAN.md`, 26 Nov 2026), verbatim:
+> * Library (for Quick "looking up stuff)
+> No connection.
+
+*(that line is in the aviation list; in the Medical Suite list:)*
+> 1. Library
+> No connection at all.
+
+> What we need as an App for the iPhone / Ipad is:
+> * Roster
+> * Library
+
+Decisions already made in REACH:
+- **REACH D4** (`../reach/DECISIONS.md`): MD5 = Medical Library, "with the medics' checklists". Its aviation twin is AV5 Aviation Library (with the pilots' checklists).
+- **REACH Q22:** two libraries, one in each desktop suite. One shared iPhone/iPad library app may be considered later.
+- **REACH Q24:** the medics' checklist templates go into the Medical Library (the pilots' go into the Aviation Library). SOPs go into the Medical Suite as their own part (MD6).
+- **`../reach/ACCESS.md`, MD5 row:** Medics = Full; Dispatch, Pilots, Engineering, Ground Crew = none; Management = not set.
+- **This app:** Q21 = A (27 Nov): MD5 is a later part of REACH Medical Suite; feature list F20 "Medical Library, MD5 (with the medics' checklists)", today only a placeholder in the menu (J14).
+- **Existing material on disk:** the medics' Checklist Builder, iCloud › AI Projects › `7 Checklist Template - Medics` › index.html ("MAMA MedEvac PNG — Checklist Builder", 2 Jun 2026), and three printed MAMA MedEvac PDFs (Desktop › Desktop, 17 Aug). Not opened yet.
+- **To clear up in Stage 2:** "Belongs elsewhere" above still says "Calendar, Library … shared REACH tools; to decide". REACH Q22 (later) decided one library per suite. Which holds is a question for Danny, not settled here.
+
+## MD5 — Brief confirmed
+*(open: waiting for Danny to say nothing is missing)*

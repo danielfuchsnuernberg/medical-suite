@@ -1,4 +1,4 @@
-# Evening test runs (21:00, set up 8 Dec 2026)
+# Evening test runs (midnight, set up 8 Dec 2026)
 
 Written by the scheduled task `medical-suite-evening-tests` (rule book §0.11). One row per run that had changes to test.
 

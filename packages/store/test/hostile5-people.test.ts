@@ -8,10 +8,10 @@ const own = (d: any, before: number) => d.messages().slice(before).filter((c: an
 describe("B248 a sync landing during the PIN check", () => {
   it("(chaos C6) a revoke arriving while Dr L.'s PIN is checked: refused plainly, nothing saved", async () => {
     const { A, B, PB, regB } = await twoMacs();
-    await regB.setPin(PB(A.drL), PIN_L, PIN_L);
-    await A.reg.revoke(A.P(A.drM), A.drL, PIN_M, PIN_L);                       // A: Dr M. takes Dr L.'s right away (B hasn't read it)
+    await regB.setPin(PB(A.drM), PIN_M, PIN_M);
+    await A.reg.revoke(A.P(A.drL), A.drM);                                     // A: Dr L. takes Dr M.'s right away (B hasn't read it; B444: never the Head Doctor's)
     const before = B.messages().length;
-    const p = regB.takeOut(PB(A.anna), { itemId: A.morphine, lineId: A.mLine, qty: 1, witness: A.drM, reason: "case 3", how: "pin", doctor: A.drL, pin: PIN_L });
+    const p = regB.takeOut(PB(A.anna), { itemId: A.morphine, lineId: A.mLine, qty: 1, witness: A.drL, reason: "case 3", how: "pin", doctor: A.drM, pin: PIN_M });
     await B.sync();                                                 // the background sync, during the PIN check
     await expect(p).rejects.toThrow(/Pick a doctor from the doctors' list.*changed on another computer while the PIN was being checked/);
     expect(own(B, before)).toEqual([]);                             // nothing saved, nothing refused later
@@ -118,10 +118,10 @@ describe("B256 a line that arrived late is marked, balances stay the same on bot
 describe("B259 refused register lines are listed for the register", () => {
   it("a take-out approved by a doctor who had just lost the right on the other Mac: refused on both Macs and listed with the reason", async () => {
     const { A, B, f, PB, regB } = await twoMacs();
-    await regB.setPin(PB(A.drL), PIN_L, PIN_L); await B.sync(); await A.d.sync();
+    await regB.setPin(PB(A.drM), PIN_M, PIN_M); await B.sync(); await A.d.sync();
     await A.d.setTransport(null); await B.setTransport(null);
-    await A.reg.revoke(A.P(A.drM), A.drL, PIN_M, PIN_L);
-    await regB.takeOut(PB(A.anna), { itemId: A.morphine, lineId: A.mLine, qty: 1, witness: A.drM, reason: "case 8", how: "pin", doctor: A.drL, pin: PIN_L });
+    await A.reg.revoke(A.P(A.drL), A.drM);                                     // B444: an ordinary doctor loses the right (never the Head Doctor)
+    await regB.takeOut(PB(A.anna), { itemId: A.morphine, lineId: A.mLine, qty: 1, witness: A.drL, reason: "case 8", how: "pin", doctor: A.drM, pin: PIN_M });
     expect(regB.refusedLines(A.morphine)).toEqual([]);              // not refused yet on B (it hasn't read the revoke)
     await A.d.setTransport(f.transport("mac-aaaaaaaaaa"), { all: true }); await B.setTransport(f.transport("mac-bbbbbbbbbb"), { all: true });
     for (let i = 0; i < 3; i++) { await A.d.sync(); await B.sync(); }
@@ -150,23 +150,17 @@ describe("B259 refused register lines are listed for the register", () => {
   }, T);
 });
 
-describe("B260 removing the Head Doctor's right is a handover", () => {
-  it("Dr M. removes Dr L. (Head): needs Dr L.'s PIN and her own; without them nothing changes", async () => {
+describe("B444 (Q99 = B, 8 Dec 2026): nobody removes the Head Doctor's right (replaces B260's handover with both PINs)", () => {
+  it("Dr M. can't remove Dr L. (Head), with or without PINs; nothing changes", async () => {
     const A = await trialMac();
-    await expect(A.reg.revoke(A.P(A.drM), A.drL)).rejects.toThrow(/Type your PIN/);
-    await expect(A.reg.revoke(A.P(A.drM), A.drL, PIN_M)).rejects.toThrow(/handover: Dr L. Example \(Head Doctor now\) types their PIN/);
-    await expect(A.reg.revoke(A.P(A.drM), A.drL, PIN_M, "999999")).rejects.toThrow(/That isn't Dr L. Example's PIN/);
+    for (const pins of [[], [PIN_M], [PIN_M, PIN_L]]) await expect(A.reg.revoke(A.P(A.drM), A.drL, ...pins)).rejects.toThrow(/Nobody removes the Head Doctor's right. Management names the next Head Doctor first/);
     expect(A.reg.heads().map(h => h.id)).toEqual([A.drL]);
     expect(A.d.get("person", A.drL)!.cdRight).toBe(true);
-    await A.reg.revoke(A.P(A.drM), A.drL, PIN_M, PIN_L);
-    expect(A.d.get("person", A.drL)!.cdRight).toBe(false);
-    expect(A.d.get("person", A.drL)!.headDoctor).toBe(false);
-    expect(A.d.records("event").some(e => e.what === "Head Doctor's right removed with the Head Doctor's PIN" && e.removedBy === A.drM)).toBe(true);
     expect(A.d.refused()).toEqual([]);
   }, T);
-  it("the Head Doctor removing her own right is told to hand the mark over first", async () => {
+  it("the Head Doctor removing her own right is told Management names the next Head Doctor first", async () => {
     const A = await trialMac();
-    await expect(A.reg.revoke(A.P(A.drL), A.drL, PIN_L, PIN_L)).rejects.toThrow(/Hand the Head Doctor mark over first/);
+    await expect(A.reg.revoke(A.P(A.drL), A.drL, PIN_L, PIN_L)).rejects.toThrow(/You are the Head Doctor. Management names the next Head Doctor first/);
     expect(A.reg.heads().map(h => h.id)).toEqual([A.drL]);
   }, T);
   it("removing an ordinary doctor's right still needs no PIN (B173, Q62 = B)", async () => {

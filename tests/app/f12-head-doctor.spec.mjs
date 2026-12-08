@@ -51,7 +51,9 @@ test("F12.12 Management sets the profession; someone entered as a doctor types t
 test("F12.13 only a doctor with a medical code can be on the doctors' list", async () => {
   await launch("Dr Ben Sample");
   await page.click('.side [data-view="cd"]');
-  const offered = () => page.getByTestId("doctors").getByLabel("Give the right to").locator("option").allTextContents();
+  // B444 (Q100 = B): offered in the "Add a doctor" box, opened from the doctor's own line
+  const offered = async () => { await page.getByTestId("add-doctor").click(); const g = page.getByTestId("grant");
+    const o = await g.getByLabel("Give the right to").locator("option").allTextContents().catch(() => []); await g.getByRole("button", { name: "Cancel" }).click(); return o; };
   expect((await offered()).some(o => o.startsWith("Anna") || o.startsWith("Dina"))).toBe(false);   // nurses aren't offered
   await page.evaluate(() => window.__mdTest.door.apply({ recordType: "person", recordId: "demo-p4", op: "set", data: { profession: "Doctor" }, by: "demo-p3" }));
   expect((await offered()).some(o => o.startsWith("Dina"))).toBe(false);                            // no code yet

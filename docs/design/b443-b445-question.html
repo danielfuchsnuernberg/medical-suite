@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Doctors list and PIN</title>
+<meta name="claude:search" content="A question page about a stock program's controlled-drug screen: who gives doctors the right to approve, where that control sits, and how a doctor without a PIN sets one. A working mock of the screen changes as each answer is picked, one question at a time, and the chosen answers are saved. Similar to a design review or a decision form.">
+<style>
+/* VOICE: calm, clinical, plain words for a pilot who decides, not codes.
+   IDEA: a design review sheet pinned next to the real screen.
+   PICTURE: a working mock of the program's Controlled drugs screen (and the item box) that changes with each answer.
+   COLOUR and TYPE: the app's own teal and greys; Inter.
+   LAYOUT: one question at a time; picture first, then why, then the answers. */
+:root{color-scheme:light dark;
+--bg:light-dark(#F4F4F6,#121218);--surface:light-dark(#fff,#1c1c24);--side:light-dark(#F0F0F3,#17171e);
+--border:light-dark(#E4E4EA,#2e2e38);--ink:light-dark(#1B1B23,#ececf2);--muted:light-dark(#5E5E6A,#a4a4b2);
+--accent:light-dark(#0E7490,#3fb3cf);--soft:light-dark(#e3f3f7,#173640);--warn:light-dark(#b45309,#f0a54a);
+--warnbg:light-dark(#fff4e0,#33260f);--red:light-dark(#b91c1c,#f07a7a);--redbg:light-dark(#fde8e8,#3a1717);
+--green:light-dark(#15803d,#5fd08a);--greenbg:light-dark(#e6f6ec,#14301f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow-x:clip}
+.wrap{max-width:1180px;margin:0 auto;padding:24px max(4vw,16px) 64px}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.08;margin:0 0 8px;text-wrap:balance}
+h2{font-size:24px;line-height:1.2;margin:0 0 8px}
+p{margin:0 0 12px;max-width:68ch}
+.lead{color:var(--muted);font-size:17px}
+.steps{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0}
+.steps button{font:inherit;font-size:14px;padding:8px 16px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--ink);cursor:pointer;min-height:44px}
+.steps button[aria-current=step]{background:var(--accent);border-color:var(--accent);color:#fff}
+.steps .done::after{content:" ✓"}
+.grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px}
+.why{display:grid;gap:12px}
+.why div{border-left:4px solid var(--border);padding:4px 0 4px 12px}
+.why b{display:block}
+.opts{display:grid;gap:12px;margin-top:16px}
+.opt{display:block;text-align:left;font:inherit;color:var(--ink);background:var(--surface);border:2px solid var(--border);border-radius:12px;padding:14px 16px;cursor:pointer;min-height:44px}
+.opt:hover{border-color:var(--accent)}
+.opt[aria-pressed=true]{border-color:var(--accent);background:var(--soft)}
+.opt .t{font-weight:700;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.opt .d{color:var(--muted);font-size:15px;margin-top:4px;display:block}
+.pill{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.rec{background:var(--accent);color:#fff}.bad{background:var(--redbg);color:var(--red)}.ok{background:var(--greenbg);color:var(--green)}.mid{background:var(--warnbg);color:var(--warn)}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+textarea{width:100%;font:inherit;font-size:16px;padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--ink);min-height:70px;margin-top:12px}
+.save{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.btn{font:inherit;font-weight:600;border-radius:8px;padding:10px 18px;border:0;background:var(--accent);color:#fff;cursor:pointer;min-height:44px}
+.btn.ghost{background:var(--surface);color:var(--ink);border:1px solid var(--border)}
+.status{font-size:14px;color:var(--muted)}
+.say{display:inline-block;font-size:12px;font-weight:600;background:var(--warn);color:#fff;border-radius:6px;padding:2px 8px;margin:0 0 8px}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 0;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:999px;overflow:hidden}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--surface);color:var(--ink);padding:8px 14px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--accent);color:#fff}
+/* mock window */
+.win{border:1px solid var(--border);border-radius:12px;overflow:hidden;background:var(--bg);box-shadow:0 8px 30px rgba(0,0,0,.08);font-size:13px}
+.bar{height:26px;background:var(--side);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:6px;padding:0 10px}
+.bar i{width:10px;height:10px;border-radius:50%;background:var(--border)}
+.top{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--surface);border-bottom:1px solid var(--border)}
+.top .ttl{font-weight:700;font-size:15px;white-space:nowrap}
+.top .who{margin-left:auto;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.body{padding:12px;display:flex;flex-direction:column}
+.pan{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px}
+.ph{display:flex;gap:8px;align-items:flex-start}
+.ph h3{margin:0;font-size:14px}
+.ph p{margin:0;font-size:12px;color:var(--muted)}
+.sb{margin-left:auto;font:inherit;font-size:12px;border:1px solid var(--border);border-radius:6px;padding:3px 8px;background:var(--surface);color:var(--ink);white-space:nowrap}
+.sb.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.sb.off{opacity:.45}
+.row{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)}
+.row .n{display:flex;flex-direction:column}
+.row small{color:var(--muted)}
+.row .acts{margin-left:auto;display:flex;gap:6px;align-items:center}
+.x{border:1px solid var(--border);border-radius:6px;color:var(--red);width:26px;height:26px;display:grid;place-items:center;flex:none}
+.badge{font-size:11px;font-weight:600;background:var(--soft);color:var(--accent);border-radius:999px;padding:1px 8px;margin-left:6px;white-space:nowrap}
+.grant{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 0 4px}
+.sel{border:1px solid var(--border);border-radius:6px;padding:4px 8px;background:var(--surface);white-space:nowrap}
+.sub{font-weight:700;font-size:13px;margin:12px 0 2px}
+.lock{color:var(--muted);font-size:12px;padding-top:8px}
+.log{font-size:12px;color:var(--muted);border-top:1px solid var(--border);margin-top:8px;padding-top:8px}
+.hl{outline:3px dashed var(--warn);outline-offset:3px;border-radius:6px}
+.note{font-size:12px;color:var(--muted);padding:8px 12px;border-top:1px solid var(--border);background:var(--surface)}
+/* item list mock for the gap */
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:600px){.pair{grid-template-columns:minmax(0,1fr)}}
+.mini{border:1px solid var(--border);border-radius:10px;background:var(--bg);padding:10px;font-size:12px}
+.mini .k{font-weight:700;margin-bottom:6px}
+.fb{display:flex;gap:8px;align-items:center}
+.gapmark{position:relative;background:repeating-linear-gradient(45deg,var(--warnbg),var(--warnbg) 4px,transparent 4px,transparent 8px)}
+/* dialog mock */
+.dlg{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px;box-shadow:0 14px 40px rgba(0,0,0,.18);max-width:420px;margin:12px auto}
+.dlg h4{margin:0 0 6px;font-size:14px}
+.dlg p{font-size:12px;margin:0 0 8px}
+.fld{display:flex;flex-direction:column;gap:2px;margin-bottom:8px;font-size:12px}
+.fld span{font-weight:600}
+.inp{border:1px solid var(--border);border-radius:6px;height:28px;background:var(--bg)}
+.inp.focus{border:2px solid var(--accent)}
+.hint{color:var(--muted);font-size:11px}
+.foot{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+@media(max-width:700px){.tl{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tl div{border:1px solid var(--border);border-radius:8px;background:var(--surface);padding:8px;font-size:12px}
+.tl b{display:block;font-size:11px;color:var(--muted)}
+.tl .badstep{border-color:var(--red);background:var(--redbg)}
+.tl .okstep{border-color:var(--green);background:var(--greenbg)}
+.sum li{margin-bottom:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Who adds doctors, and setting a PIN</h1>
+  <p class="lead">Your three findings from 8 Dec. One is a small fix (the gap); two need your answer (Q99, Q100, Q101). The window shows the program; it changes as you pick an answer.</p>
+  <nav class="steps" id="steps" aria-label="Questions"></nav>
+  <main id="view"></main>
+</div>
+<script>
+{
+const Q=[
+ {id:"what",tab:"What you found"},
+ {id:"Q99",tab:"Q99 · Who adds doctors",title:"Q99 · Who may give a doctor the right to approve controlled drugs (and take it away)?",
+  opts:[
+   {k:"A",t:"Only the Head Doctor",tag:["rec","Proposed"],d:"Dr L. gives and removes the right. Dr G. sees the list and who runs it, but no drop-down and no ✕ on other people. Any doctor can still give up her own right (✕ on her own line). If there is no Head Doctor, nobody adds doctors until Management names one: the same rule as ticking drugs today."},
+   {k:"B",t:"Any doctor on the list (as today, Q16 of 27 Nov)",tag:["mid","No change"],d:"Dr G. can also give the right to a test account, or start removing Dr L.'s. Only the row's place changes (Q100)."},
+   {k:"?",t:"Not sure",d:"I'll explain it a different way."}]},
+ {id:"Q100",tab:"Q100 · Where it sits",title:"Q100 · Where does “Give the right to…” sit?",
+  opts:[
+   {k:"A",t:"Its own box under the list: “Add a doctor”",tag:["rec","Proposed"],d:"A heading, a gap above it, then the drop-down and the button. It belongs to the whole list, so it can't be read as Dr G.'s (or anyone's) line."},
+   {k:"B",t:"On the Head Doctor's own line",tag:["mid","Your words"],d:"A button “Add a doctor…” on Dr L.'s line, next to her name, opening a small box. Reads as “Dr L. does this”; but a line usually holds things done to that person (Reset PIN, ✕), so two kinds of button would sit together."},
+   {k:"?",t:"Not sure",d:"I'll explain it a different way."}]},
+ {id:"Q101",tab:"Q101 · No PIN yet",title:"Q101 · A doctor without a PIN starts a controlled-drug action. What happens?",
+  opts:[
+   {k:"A",t:"She sets her PIN right there, in the same box",tag:["rec","Proposed"],d:"The box shows “Choose your PIN (6–8 digits)” and “PIN again”. Pressing “Yes, make it controlled” saves her PIN and does the job in one go. On Controlled drugs, “Set my PIN” moves from the top of the list onto her own line (“you”). Home reminds a doctor who has none."},
+   {k:"B",t:"Only move the button onto her own line",tag:["mid","Still a detour"],d:"The box still sends her away: cancel, go to Controlled drugs, find her own line, set the PIN, come back to the item, tick again."},
+   {k:"?",t:"Not sure",d:"I'll explain it a different way."}]},
+ {id:"done",tab:"Your answers"}];
+const IDS=["Q99","Q100","Q101"],KEY="b443-answers";
+let ans={};try{ans=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){}
+let cur=0,as="L",db=null,saveMsg="",step=0;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pick=q=>ans[q]?.answer||"A";
+
+/* the Controlled drugs list. rule: "now" | A | B (Q99); place: "now" | A | B (Q100); pin: "now" | A | B (Q101) */
+function doctors(rule,place,pin,hl){
+  const me=as==="L"?"Dr L.":"Dr G.", head=as==="L";
+  const any=rule!=="A";             // any doctor gives / removes
+  const may=head||any;
+  const myPin=pin==="A"||pin==="B";
+  const headBtn=!myPin?`<span class="sb ${hl==="pin"?"hl":""}">${head?"Change my PIN":"Set my PIN"}</span>`:"";
+  const ownPin=(isMe)=>isMe&&myPin?`<span class="sb ${hl==="pin"?"hl":""}">${head?"Change my PIN":"Set my PIN"}</span>`:"";
+  const addOnRow=place==="B"&&head;
+  const row=(n,b,job,isMe)=>{const other=!isMe;
+    return `<div class="row"><span class="n"><b>${n}${b?'<span class="badge">Head Doctor</span>':""}</b><small>${job}${isMe?" · you":""}</small></span>
+    <span class="acts">${b&&addOnRow?`<span class="sb pri ${hl==="grant"?"hl":""}">Add a doctor…</span>`:""}${ownPin(isMe)}${other?'<span class="sb">Reset PIN</span>':""}${(any||head||isMe)?'<span class="x">✕</span>':""}</span></div>`};
+  const grantRow=`<div class="grant ${hl==="grant"?"hl":""}"><span class="sel">Give the right to… ▾</span><span class="sb">Give the right</span>${place==="now"?'<span class="hint">Your own name isn\'t in the drop-down: nobody can give the right to themselves.</span>':""}</div>`;
+  let grant="";
+  if(place==="now"){grant=may?grantRow:""}
+  else if(place==="A"){grant=may?`<div style="height:12px"></div><div class="sub">Add a doctor</div><p class="hint" style="margin:0">Only doctors with a medical code are offered. Nobody adds themselves.</p>${grantRow}`:""}
+  if(!may)grant=`<div class="lock">🔒 Dr L. (Head Doctor) adds doctors to this list.</div>`;
+  return `<div class="win" aria-label="Mock of the Controlled drugs screen">
+   <div class="bar"><i></i><i></i><i></i></div>
+   <div class="top"><div><div class="hint">Inventory</div><div class="ttl">Controlled drugs</div></div><span class="who">${me} · ${head?"Manage":"Work"}</span></div>
+   <div class="body"><div class="pan"><div class="ph"><div><h3>Who may approve controlled drugs</h3><p>${rule==="A"?"The Head Doctor gives this right, never to herself.":"Only a doctor gives this right, never to themselves."}</p></div>${headBtn}</div>
+    ${row("Dr L.",true,"Physician",head)}${row("Dr G.",false,"Childrens Doctor",!head)}
+    ${grant}
+    <div class="log"><b>Changes to this list</b><br>8 Dec, 08:33 · Dr L. gave Dr G. the right</div></div></div>
+   <div class="note">${noteFor(rule,place,pin)}</div></div>`;
+}
+function noteFor(rule,place,pin){
+  if(Q[cur].id==="Q99") return rule==="A"?(as==="L"?"Dr L. (Head Doctor) gives and removes the right.":"Dr G. sees who runs the list; she can only give up her own right."):(as==="L"?"Dr L. can give the right.":"Dr G. can give the right too, and ✕ is on Dr L.'s line as well.");
+  if(Q[cur].id==="Q100") return place==="A"?"The drop-down has a heading and space of its own: it belongs to the list, not to Dr G.'s line.":"The button sits on Dr L.'s line, beside her name.";
+  if(Q[cur].id==="Q101") return pin==="A"||pin==="B"?"Set my PIN sits on your own line, next to “you”.":"Set my PIN is at the top of the box, far from your own line.";
+  return as==="L"?"Signed in as Dr L.: the drop-down sits right under Dr G.'s line.":"Signed in as Dr G.: she sees the drop-down and a ✕ on Dr L.'s line.";
+}
+function whoSwitch(){return `<div class="ctl"><span class="status">See it as:</span><span class="seg"><button type="button" data-as="L" aria-pressed="${as==="L"}">Dr L. (Head Doctor)</button><button type="button" data-as="G" aria-pressed="${as==="G"}">Dr G. (doctor)</button></span></div>`}
+
+/* Q101: Dr G.'s journey */
+function journey(a){
+  const box=a==="A"?`<div class="dlg ${"hl"}"><h4>Make Morphine 10 mg a controlled drug?</h4><p>From now on its stock changes only through the controlled-drug register. You mark it alone, with your PIN: no witness needed.</p>
+     <div class="two"><label class="fld"><span>Choose your PIN (6–8 digits)</span><span class="inp focus"></span></label><label class="fld"><span>PIN again</span><span class="inp"></span></label></div>
+     <span class="hint">You have no PIN on this computer yet. It is saved now and asked for every controlled-drug action.</span>
+     <div class="foot"><span class="sb">Cancel</span><span class="sb pri">Save PIN and make it controlled</span></div></div>`
+   :`<div class="dlg"><h4>Make Morphine 10 mg a controlled drug?</h4><p>From now on its stock changes only through the controlled-drug register. You mark it alone, with your PIN: no witness needed.</p>
+     <label class="fld"><span>Your PIN</span><span class="inp focus"></span></label><span class="hint hl">You have no PIN on this computer yet: set it first under Controlled drugs › Set my PIN.</span>
+     <div class="foot"><span class="sb">Cancel</span><span class="sb pri off">Yes, make it controlled</span></div></div>`;
+  const steps=a==="A"?[["1 · Item page","Ticks “Controlled drug”","okstep"],["2 · Same box","Types a new PIN twice","okstep"],["3 · Done","Drug is controlled, PIN saved","okstep"]]
+   :[["1 · Item page","Ticks “Controlled drug”: button grey",""],["2 · Cancel","Goes to Controlled drugs","badstep"],["3 · Her own line","Set my PIN, twice","badstep"],["4 · Back to the item","Ticks again, types the PIN",""]];
+  return `<span class="say">Outlined: what Dr G. meets</span>${box}<div class="tl">${steps.map(s=>`<div class="${s[2]}"><b>${s[0]}</b>${s[1]}</div>`).join("")}</div>`;
+}
+function steps(){document.getElementById("steps").innerHTML=Q.map((q,i)=>`<button type="button" data-i="${i}" ${i===cur?'aria-current="step"':""} class="${ans[q.id]&&!ans[q.id].draft?"done":""}">${q.tab}</button>`).join("")}
+function render(){
+  steps();const q=Q[cur],v=document.getElementById("view");
+  if(q.id==="what"){
+    v.innerHTML=`<div class="grid"><div><span class="say">Outlined: the drop-down and Set my PIN, as today</span>${doctors("now","now","now","grant")}${whoSwitch()}
+      <h2 style="margin-top:24px">1 · The gap on Item list (small fix)</h2>
+      <div class="pair"><div class="mini"><div class="k">Today: Item list, 0 px</div><div class="fb"><span class="sel">All categories ▾</span><span>☐ Show archived</span></div><div class="pan" style="padding:8px"><b>All items</b></div></div>
+      <div class="mini"><div class="k">After: 16 px, like Count a bag</div><div class="fb"><span class="sel">All categories ▾</span><span>☐ Show archived</span></div><div class="gapmark" style="height:16px"></div><div class="pan" style="padding:8px"><b>All items</b></div></div></div>
+      <p class="status" style="margin-top:8px">Cause: each screen sets its own gap; Item list never got one. Activity and the item page use 12 px, the rest 16 px. I'll make them all 16 px, and the screen check will measure the gap between boxes on every screen so it can't come back. No question: tiny change.</p></div>
+    <div class="card why"><h2>What you found</h2>
+     <div><b>Your question: can Dr L. still give the right?</b>Yes, she still can: her drop-down offers a test account (your 4th screenshot). But the row sits straight under Dr G.'s line, with no heading, so it reads as Dr G.'s.</div>
+     <div><b>Where the rule came from</b>Q16 (27 Nov): “only a doctor can make someone else a doctor, never themselves”. So today every doctor on the list, Dr G. too, sees the drop-down and a ✕ on everyone, Dr L. included. Switch the window to Dr G. to see it.</div>
+     <div><b>What goes wrong</b>A list that controls who can sign off morphine is run by whoever is on it. Your words: “it should be at Dr L.'s, the head doctor, always”. → Q99 (who) and Q100 (where).</div>
+     <div><b>The PIN dead end</b>Dr G. ticks a drug, the box asks for a PIN she doesn't have, the button stays grey and she is sent to another screen, where the button is at the top of the box, not on her own line. The same dead end is in all 12 controlled-drug boxes. → Q101.</div>
+     <button class="btn" id="next">Next: Q99</button></div></div>`;
+  } else if(q.opts){
+    const a=pick(q.id), r=pick("Q99"), p=pick("Q100");
+    let pic;
+    if(q.id==="Q99") pic=`<span class="say">Outlined: who gets the drop-down</span>${doctors(a==="?"?"now":a,"A","now","grant")}${whoSwitch()}`;
+    else if(q.id==="Q100") {if(as!=="L")as="L";pic=`<span class="say">Outlined: where it sits (seen as Dr L.)</span>${doctors(r==="B"?"B":"A",a==="?"?"now":a,"now","grant")}`;}
+    else pic=`${journey(a==="?"?"B":a)}<div style="height:16px"></div><span class="say">Outlined: where “Set my PIN” sits (seen as Dr G.)</span>${(as="G",doctors(r==="B"?"B":"A",p==="B"?"B":"A",a==="?"?"now":a,"pin"))}`;
+    v.innerHTML=`<div class="grid"><div>${pic}</div><div class="card"><h2>${esc(q.title)}</h2>
+      <p class="status">${q.id==="Q99"?"Pick one; the window changes. Switch between Dr L. and Dr G. to see both screens.":q.id==="Q100"?`Drawn with Q99 = ${esc(r)}.`:"Pick one; the box and the steps change."} The proposal is marked.</p>
+      <div class="opts">${q.opts.map(o=>`<button type="button" class="opt" data-k="${o.k}" aria-pressed="${a===o.k}"><span class="t">${o.k==="?"?"":o.k+" · "}${esc(o.t)} ${o.tag?`<span class="pill ${o.tag[0]}">${o.tag[1]}</span>`:""}</span><span class="d">${esc(o.d)}</span></button>`).join("")}</div>
+      <textarea id="note" placeholder="A note for Claude (optional)">${esc(ans[q.id]?.note||"")}</textarea>
+      <div class="save"><button class="btn" id="save">Save ${q.id} = ${esc(a)}</button><span class="status" id="msg">${esc(ans[q.id]&&!ans[q.id].draft?"Saved: "+ans[q.id].answer:saveMsg)}</span></div></div></div>`;
+  } else {
+    v.innerHTML=`<div class="card"><h2>Your answers</h2><ul class="sum">${Q.filter(x=>x.opts).map(x=>`<li><b>${x.id}</b>: ${ans[x.id]&&!ans[x.id].draft?esc(ans[x.id].answer)+" · "+esc((x.opts.find(o=>o.k===ans[x.id].answer)||{}).t||"")+(ans[x.id].note?" — “"+esc(ans[x.id].note)+"”":""):"not answered yet"}</li>`).join("")}</ul>
+    <p>${db?"Saved where Claude can read them. Tell Claude in chat when you're done (and GO if you want it built).":"Saved in this browser only. Tell Claude your answers in chat (for example “Q99 A, Q100 A, Q101 A”)."}</p>
+    <p class="status">The gap fix (B443) is built with the rest. Nothing changes in the program until you say GO.</p></div>`;
+  }
+  bind();
+}
+function bind(){
+  document.querySelectorAll("#steps button").forEach(b=>b.onclick=()=>{cur=+b.dataset.i;saveMsg="";render();window.scrollTo(0,0)});
+  document.querySelectorAll("[data-as]").forEach(b=>b.onclick=()=>{as=b.dataset.as;render()});
+  const n=document.getElementById("next");if(n)n.onclick=()=>{cur=1;render();window.scrollTo(0,0)};
+  document.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{const id=Q[cur].id;ans[id]={...(ans[id]||{}),answer:b.dataset.k,draft:true};render()});
+  const s=document.getElementById("save");if(s)s.onclick=save;
+}
+async function save(){
+  const id=Q[cur].id,note=document.getElementById("note").value.trim();
+  const rec={answer:pick(id),note,at:new Date().toLocaleString()};
+  ans[id]=rec;try{localStorage.setItem(KEY,JSON.stringify(ans))}catch(e){}
+  let ok=false;if(db){try{await db.collection("answers").doc(id).set(rec);ok=true}catch(e){}}
+  saveMsg=ok?"Saved for Claude.":"Saved in this browser.";
+  if(cur<Q.length-1)cur++;render();window.scrollTo(0,0);
+}
+render();
+try{window.claude&&window.claude.use&&window.claude.use("db").then(d=>{db=d;if(!d)return;
+  Promise.all(IDS.map(k=>d.collection("answers").doc(k).get().then(x=>{const v=x&&(typeof x.data==="function"?x.data():(x.data??x));if(v&&v.answer)ans[k]=v}).catch(()=>{}))).then(render)}).catch(()=>{})}catch(e){}
+}
+</script>
+</body>
+</html>

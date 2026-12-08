@@ -643,3 +643,13 @@ body:has(.wrong-build) #root{flex:1 1 auto;min-height:0;height:auto}
 :where(p){margin-top:12px;margin-bottom:12px}
 /* R2.1 the small ✕ buttons use a named size */
 :root .iconbtn{font-size:var(--fs-sm)}
+/* B443 (R3.2, 8 Dec 2026): the boxes of every screen stand 16 px apart (Item list had 0, Activity/Staff/item page 12, Home and
+   Controlled drugs 24). The screen check measures it on every screen. */
+.itemlist,.activity,.itempage,.staff,.home,.register{display:flex;flex-direction:column;gap:16px}
+:root :is(.itemlist,.activity,.itempage,.staff,.home,.register)>*{margin-top:0;margin-bottom:0}
+/* B444 (Q100 = B): on the doctors' list a line's buttons sit together at its right end (Add a doctor, Set my PIN, Reset PIN, ✕) */
+[data-testid=doctors] .entries .en{margin-right:auto}
+/* B446 (Danny, 8 Dec 2026): Settings, Activity and Home fill the window like every other screen (they were held to 1000 px, centred) */
+.settings,.activity,.home{max-width:none;margin:0}
+/* B443: Home's notices keep no margin of their own (Home's 16 px gap spaces them; a closable notice doubled it to 32 px) */
+:root .home .home-alert{margin-bottom:0}
