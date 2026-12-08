@@ -1,5 +1,5 @@
 # CHECKLIST — REACH Medical Suite
-**Now:** Workflow B · B426, B429 closed (tests only, not committed) · waiting for Danny: commit and push?; his new problems; install 0.3.9 on Dr L.'s Mac; make GitHub private (Q58)
+**Now:** Workflow B · B426, B429 closed and pushed (e801fc5) · waiting for Danny: his new problems; install 0.3.9 on Dr L.'s Mac; make GitHub private (Q58)
 
 ### STEP 5 — Screen check: layout rules L1–L6 (Workflow B, 7 Dec 2026)
 **Goal:** short labels never break onto two lines; the program looks orderly at every window width. Layout only: colours stay (F53).

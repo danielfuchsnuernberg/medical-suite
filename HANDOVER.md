@@ -37,6 +37,7 @@ It runs with DEMO data (invented people and stock, marked DEMO). The June protot
 - **8 Dec, 6.0 Inventory:** B441 done: question page https://claude.ai/artifact/PmdFNFJKnmukmzwJNErmvs (Q97 A, Q98 A), built and installed as **0.3.9** (one search box per screen; it empties on a screen change). Unit 968/968, program 318 passed 0 failed, built-program 29/29. Pushed as 4991184.
 - **Waiting for Danny:** install 0.3.9 on Dr L.'s Mac · make GitHub private (Q58).
 - **Decisions made:** 7 Dec Q92 A, Q93 A, Q94 A, Q95 B, Q96 GO; Count a bag keeps its reason next to the greyed-out boxes; an item's movements say "this item" and the place only · 8 Dec B442 sign-out clears messages (DECISIONS.md).
+- **Evening tests (8 Dec):** full pass every day at 21:00 by the scheduled task `medical-suite-evening-tests`, only when something changed; results in docs/test-runs.md, failures as bugs. During the day: only the tests for what changed (rule book §0.11).
 - **Next step:** Danny's new problems (Workflow B).
 - **Keep the Mac awake** (lid open or plugged in) during test passes.
 
