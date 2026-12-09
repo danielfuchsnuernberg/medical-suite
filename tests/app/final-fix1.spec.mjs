@@ -136,7 +136,7 @@ test("B362 at 375 px the REAL DATA tag never covers the Home cards (scrolled to 
     for (const el of c.querySelectorAll("button, a, .appcard")) {
       const r = el.getBoundingClientRect(); if (r.width < 4 || r.height < 4 || r.bottom <= 0 || r.top >= innerHeight) continue;
       for (const [x, y] of [[r.right - 6, r.bottom - 4], [r.left + r.width / 2, r.bottom - 4]]) {
-        if (y >= innerHeight || x >= innerWidth) continue;
+        if (y >= innerHeight || x >= innerWidth || y < 8) continue;   // the 4 px red line at the very top is not the tag
         const at = document.elementFromPoint(x, y);
         if (at && !el.contains(at) && at.closest(".trial-stripe")) out.push(el.textContent.trim().slice(0, 30));
       }

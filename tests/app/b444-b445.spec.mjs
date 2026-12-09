@@ -35,12 +35,12 @@ test("B444 B445: Add a doctor and Set my PIN on your own line, no ✕ on the Hea
   // Dr Ben (Head Doctor): his own jobs on his own line; nothing on top of the list or under it; no ✕ on his own line
   await page.locator(".topbar").getByRole("button", { name: "Sign out" }).click(); await signIn(page, "Dr Ben Sample"); await page.waitForSelector(".shell");
   await page.click('.side [data-view="cd"]');
-  await expect(line("Dr Ben Sample").getByTestId("add-doctor")).toBeVisible();
+  await expect(list.locator(".panel-head").getByTestId("add-doctor")).toBeVisible();   // Danny, 9 Dec 2026: "Add a doctor…" is in the card heading, not on a doctor's line
   await expect(line("Dr Ben Sample").getByTestId("my-pin-btn")).toBeVisible();
   await expect(line("Dr Ben Sample").getByRole("button", { name: /Remove/ })).toHaveCount(0);
-  await expect(line("Dr Mia Second").getByTestId("add-doctor")).toHaveCount(0);
+  await expect(line("Dr Mia Second").getByTestId("add-doctor")).toHaveCount(0);   // never on a doctor's line
   await expect(line("Dr Mia Second").getByRole("button", { name: "Remove Dr Mia Second's right to approve" })).toBeVisible();
-  await expect(list.locator(".panel-head").getByRole("button")).toHaveCount(0);
+  await expect(list.locator(".panel-head").getByRole("button")).toHaveCount(1);   // only "Add a doctor…"
   await expect(list.locator(".grantrow")).toHaveCount(0);
 
   // Dr Mia, first sign-in: Home reminds her that she has no PIN
@@ -52,12 +52,12 @@ test("B444 B445: Add a doctor and Set my PIN on your own line, no ✕ on the Hea
   await expect(page.getByTestId("home-no-pin")).toContainText("You have no controlled-drug PIN on this computer yet.");
   // Controlled drugs: her own line has her jobs; the Head Doctor's line has Reset PIN but no ✕ (Q99 = B)
   await page.click('.side [data-view="cd"]');
-  await expect(line("Dr Mia Second").getByTestId("add-doctor")).toBeVisible();
+  await expect(list.locator(".panel-head").getByTestId("add-doctor")).toBeVisible();
   await expect(line("Dr Mia Second").getByTestId("my-pin-btn")).toHaveText("Set my PIN");
   await expect(line("Dr Ben Sample").getByRole("button", { name: "Reset PIN" })).toBeVisible();
   await expect(line("Dr Ben Sample").getByRole("button", { name: /Remove/ })).toHaveCount(0);
   // she adds Dr Noa from her own line
-  await line("Dr Mia Second").getByTestId("add-doctor").click();
+  await list.locator(".panel-head").getByTestId("add-doctor").click();
   const g = page.getByTestId("grant");
   await g.getByLabel("Give the right to").selectOption({ label: "Dr Noa Third · Doctor" });
   await g.getByRole("button", { name: "Give the right" }).click();

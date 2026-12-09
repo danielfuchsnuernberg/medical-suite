@@ -420,12 +420,11 @@ function Doctors({ door, me, reg, name, when, setDlg, toast }) {
   const grantFirst = async () => { setWhy(""); try { await reg.grant(me, pick); toast(`${name(pick)} may now approve controlled drugs. Logged, and every doctor sees it here.`, "success"); setPick(""); } catch (e) { setWhy(e.message); } };
   return (
     <section className="panel" data-testid="doctors">
-      <div className="panel-head"><div><h2>Who may approve controlled drugs</h2><p className="muted">Any doctor on this list adds another, never themselves. Nobody removes the Head Doctor. Levels don't count here.</p></div></div>
+      <div className="panel-head"><div><h2>Who may approve controlled drugs</h2><p className="muted">Any doctor on this list adds another, never themselves. Nobody removes the Head Doctor. Levels don't count here.</p></div>{doctor ? <button type="button" className="btn small" data-testid="add-doctor" onClick={() => setDlg({ kind: "grant" })}>Add a doctor…</button> : null}</div>
       {first ? <div className="att att-warning" data-testid="no-doctor"><Icon name="alertT" width={16} stroke={2} /><span>Nobody can approve controlled drugs yet. {canFirst ? "Set the first doctor now: this is done once." : "Management sets the first doctor, once."}</span></div> : null}
       <ul className="entries">
         {docs.map(p => { const mine = p.id === me.id && doctor; const head = reg.isHead(p.id); return (
           <li key={p.id} data-doctor={p.id}><span className="en"><b>{String(p.name)}</b>{head ? <span className="badge b-accent nodot" data-testid="head-badge">Head Doctor</span> : null}<small>{String(p.job ?? "")}{p.medicalCode && visibleFields(me, p).has("medicalCode") ? ` · code ${String(p.medicalCode)}` : ""}{p.id === me.id ? " · you" : ""}</small></span>
-            {mine ? <button type="button" className="btn small" data-testid="add-doctor" onClick={() => setDlg({ kind: "grant" })}>Add a doctor…</button> : null}
             {mine ? <button type="button" className="btn small" data-testid="my-pin-btn" onClick={() => setDlg({ kind: "pin" })}>{reg.hasPin(me.id) === "own" ? "Change my PIN" : "Set my PIN"}</button> : null}
             {p.id !== me.id && (doctor || (docs.length === 1 && can(me.level, "changeLevels"))) ? <button type="button" className="btn small" onClick={() => setDlg({ kind: "reset-pin", person: p })}>Reset PIN</button> : null}
             {doctor && !head ? <button type="button" className="iconbtn danger" aria-label={`Remove ${String(p.name)}'s right to approve`} title="Remove the right" onClick={() => setDlg({ kind: "revoke", person: p })}>✕</button> : null}</li>

@@ -166,7 +166,7 @@ test("F12.6 only a doctor gives the right, never to themselves; the first doctor
   await page.evaluate(() => window.__mdTest.door.apply({ recordType: "person", recordId: "demo-p4", op: "set", data: { profession: "Doctor", medicalCode: "DEMO-MD-0004" }, by: "demo-p3" }));   // entered as a doctor, with a code (F12.12)
   const doctors = page.getByTestId("doctors");
   await expect(doctors.locator(".grantrow")).toHaveCount(0);                                          // B444 (Q100 = B): no row under the list
-  await doctors.locator("li", { hasText: "Dr Ben Sample" }).getByTestId("add-doctor").click();       // his own line
+  await doctors.getByTestId("add-doctor").click();       // Danny, 9 Dec 2026: in the card heading, not on a doctor's line
   const offered = await dlg("grant").getByLabel("Give the right to").locator("option").allTextContents();
   expect(offered.some(o => o.startsWith("Dr Ben Sample"))).toBe(false);                             // not himself
   await dlg("grant").getByLabel("Give the right to").selectOption({ label: "Dina Test · Nurse" });

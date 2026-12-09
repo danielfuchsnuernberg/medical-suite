@@ -32,6 +32,8 @@ export default function StockList({ inv, today, dateStyle, filter, setFilter, op
   const statusOf = (l) => ps.get(l.id) ?? stockStatus(l, { store: isStore(l.locationId) });
   const toCheck = lines.filter(l => l.toCheck).length;                        // B76: lines the trial loaded with a guess
   const shown = listLines(lines, archivedLines, f, today, itemOf).filter(l => !f.toCheck || l.toCheck);
+  // Danny, 9 Dec 2026: a column that is "—" in every shown row gives its room to the names
+  const noCat = shown.length > 0 && shown.every(l => !itemOf(l.itemId)?.categoryId), noReq = shown.length > 0 && shown.every(l => l.required === null || l.required === undefined);
   const r = loc ? readiness(lines.filter(l => l.locationId === loc.id), today) : null;
   const filtered = !!(f.locationId || f.categoryId || f.stock || f.expiry || f.toCheck);   // B69: the place is a filter too
   const usedCats = new Set([...lines, ...archivedLines].map(l => items.get(l.itemId)?.categoryId).filter(Boolean));
@@ -108,7 +110,7 @@ export default function StockList({ inv, today, dateStyle, filter, setFilter, op
         {shown.length === 0 ? <p className="empty">No lines match these filters.</p> : (
           <div className="tscroll">   {/* B423: in a very narrow window the list scrolls sideways instead of chopping words */}
           <table className="table stock fixed" data-testid="lines">
-            <thead><tr><th>Item</th><th className="hide-sm c-cat gw-1">Category</th>{loc ? null : <th className="c-place gw-2">Place</th>}<th className="c-num">On hand</th><th className="c-req gw-3" title={loc ? undefined : "Required in a bag, reorder level in the Store"}>{loc ? (loc.kind === "store" ? "Reorder at" : "Required") : "Required"}</th><th className="c-stock">Stock</th><th className="c-date">Expiry</th>{work ? <th className="c-acts"><span className="sr">Restock or dispense</span></th> : null}</tr></thead>
+            <thead><tr><th>Item</th><th className={"hide-sm c-cat gw-1" + (noCat ? " col-empty" : "")}>Category</th>{loc ? null : <th className="c-place gw-2">Place</th>}<th className="c-num">On hand</th><th className={"c-req gw-3" + (noReq ? " col-empty" : "")} title={loc ? undefined : "Required in a bag, reorder level in the Store"}>{loc ? (loc.kind === "store" ? "Reorder at" : "Required") : "Required"}</th><th className="c-stock">Stock</th><th className="c-date">Expiry</th>{work ? <th className="c-acts"><span className="sr">Restock or dispense</span></th> : null}</tr></thead>
             <tbody>
               {shown.map(l => {
                 const store = isStore(l.locationId);
@@ -122,10 +124,10 @@ export default function StockList({ inv, today, dateStyle, filter, setFilter, op
                       {loc ? null : <div className="muted lot place-under" data-testid="place-under">{placeName(l.locationId)}</div>}{l.lot ? <div className="muted lot">Lot {String(l.lot)}</div> : null}
                       {l.toCheck ? <span className="badge b-warning nodot arch" title={String(l.toCheck)} data-testid="to-check">To check</span> : null}
                       {lossIds && lossIds.has(`line:${l.id}`) ? <span className="badge b-warning nodot arch" data-testid="loss-check">made after a right was lost: check</span> : null}</td>
-                    <td className="muted hide-sm gw-1">{it?.categoryId ? String(categories.find(c => c.id === it.categoryId)?.name ?? inv.categoryName(it.categoryId)) : "—"}</td>
+                    <td className={"muted hide-sm gw-1" + (noCat ? " col-empty" : "")}>{it?.categoryId ? String(categories.find(c => c.id === it.categoryId)?.name ?? inv.categoryName(it.categoryId)) : "—"}</td>
                     {loc ? null : <td className="muted gw-2">{placeName(l.locationId)}</td>}
                     <td className="c-num"><b>{Number(l.qty)}</b><span className="muted u">{String(it?.unit ?? "")}</span></td>
-                    <td className="muted gw-3" data-testid="required" data-label={store ? "Reorder at" : "Required"}>{l.required === null || l.required === undefined ? "—" : Number(l.required)}</td>
+                    <td className={"muted gw-3" + (noReq ? " col-empty" : "")} data-testid="required" data-label={store ? "Reorder at" : "Required"}>{l.required === null || l.required === undefined ? "—" : Number(l.required)}</td>
                     <td><span className={`badge ${cls}`} data-stock={Number(l.qty) < 0 ? "below" : statusOf(l)}>{word}</span></td>
                     <td><ExpiryBadge expiry={l.expiry} bad={l.expiryBad} today={today} dateStyle={dateStyle} /></td>
                     {work ? <td className="acts-cell" onClick={e => e.stopPropagation()}>{arch ? null : <>
