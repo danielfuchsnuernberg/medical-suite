@@ -32,7 +32,7 @@ test("F1.1 menu as in the June app, Home cards, Settings at the bottom", async (
   expect(groups).toEqual(["Inventory", "Team", "Later"]);
   const items = (await page.locator(".side .nav button[data-view]").allTextContents()).map(t => t.replace(/Later$/, "").trim());
   expect(items).toEqual(["Home", "Overview", "Store and bags", "Item list", "Count a bag", "Stock takes", "Controlled drugs", "Activity",
-    "Staff and training", "Roster", "Patient Archive", "Settings"]);
+    "Staff and training", "Roster", "Patient Archive", "Library", "Settings"]);   // MD5 (F20.1)
   await expect(page.locator(".side .bottom button[data-view]")).toHaveText("Settings");
   expect(await page.locator(".home-grid .appcard").count()).toBe(6);
   // every menu entry opens: Home, or a screen that says which feature brings it

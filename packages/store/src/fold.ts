@@ -25,7 +25,7 @@ export interface Folded { records: Map<string, Map<string, StoredRecord>>; flags
   settled?: string[] }
 export type Tables = Map<string, Map<string, StoredRecord>>;
 /** Records that can never change after they are made (F11.1). B168: notes in the log (events) too. */
-export const FROZEN = new Set(["stocktake", "cdline", "cddecision", "check", "event"]);   // F11.1; F12.8: register lines and doctors' decisions never change
+export const FROZEN = new Set(["stocktake", "cdline", "cddecision", "check", "event", "libedition", "libextra"]);   // F11.1; F12.8: register lines and doctors' decisions never change
 
 /** Applies one message. Returns the record before and after (undefined = didn't exist / was removed). */
 export function step(records: Tables, c: Change, country = ""): { before?: StoredRecord; after?: StoredRecord } {

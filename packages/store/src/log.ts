@@ -4,7 +4,7 @@
 import { changeOrder, APP_CODE, type Change, type StoredRecord } from "@md/core";
 import { step, type Tables, baseCountry } from "./fold";
 
-export type LogArea = "Inventory" | "People" | "Settings" | string;   // or another app's code, e.g. "EDP"
+export type LogArea = "Inventory" | "People" | "Settings" | "Library" | string;   // or another app's code, e.g. "EDP"
 export interface FieldChange { field: string; from: unknown; to: unknown }
 export interface LogEntry {
   messageId: string; at: number; by: string; app: string; area: LogArea; device?: string;
@@ -14,7 +14,7 @@ export interface LogEntry {
   data: Record<string, unknown>;          // the message's own data (e.g. an event's "what")
 }
 
-const AREA: Record<string, LogArea> = { item: "Inventory", line: "Inventory", location: "Inventory", stocktake: "Inventory", cdline: "Inventory", cddecision: "Inventory", importwait: "Inventory", person: "People", event: "People", settings: "Settings", department: "Settings", category: "Settings", course: "Settings", training: "People", country: "Settings", check: "Inventory" };
+const AREA: Record<string, LogArea> = { item: "Inventory", line: "Inventory", location: "Inventory", stocktake: "Inventory", cdline: "Inventory", cddecision: "Inventory", importwait: "Inventory", person: "People", event: "People", settings: "Settings", department: "Settings", category: "Settings", course: "Settings", training: "People", country: "Settings", check: "Inventory", libfolder: "Library", libitem: "Library", libedition: "Library", libextra: "Library", libstar: "Library" };
 /** Stamps and bookkeeping, not "what changed". */
 export const NOT_SHOWN = new Set(["id", "createdAt", "createdBy", "changedAt", "changedBy", "demo", "lastCountAt", "lastCountBy"]);
 // The country stamp is set when a record is made; a later change to it (the base moving country, F5.1) is shown.

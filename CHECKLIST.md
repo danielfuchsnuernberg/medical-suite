@@ -1,5 +1,162 @@
 # CHECKLIST — REACH Medical Suite
-**Now:** MD5 Medical Library · Stage 1 — Plan mode (chat 8.0) · waiting for Danny: is anything missing from the Library brief; quit the program so 0.3.11 installs (evening pass pending); install 0.3.11 on Dr L.'s Mac; make GitHub private (Q58)
+**Now:** MD5 Medical Library · Stage 7 — build 🟡 F20.1–F20.10 built, 49 of 51 lines proven · waiting for Danny: print one page and judge it (page pictures instead of the planned way); make GitHub private (Q58) · 0.3.11 is what's installed; the Library is not installed yet
+
+### STAGE 7 — MD5 Medical Library: Execution (Workflow A, 9 Dec 2026)
+**Goal:** F20.1–F20.10 built as approved, each Master Checklist line proven by a test.
+**Checklist:**
+- [x] F20.1–F20.10 built (core/library, store/libraryStore, electron/library.cjs, screen and parts)
+- [x] Master Checklist: 49 of 51 lines ticked
+- [x] PDF copy run with the real Pages, Numbers and Keynote: 6 of 6 files (B448)
+- [ ] The 2 open lines: iPad (no iPad version yet) and Windows (not run)
+- [ ] Danny judges a real print (the one difference from the plan, CHANGELOG 9 Dec)
+**Tests for this stage:**
+- [x] Unit tests: 997 of 997 (122 files)
+- [x] Program tests for what changed: Library 7 of 7, screen check, menu and request tests: 28 of 28
+- [x] Pictures of the Library looked at (1470, 1240, 900 px)
+- [ ] Midnight full pass
+**Status:** 🟡 in progress (built, evening pass pending)
+**Open questions:** see “Waiting for Danny” in HANDOVER.md
+
+### STAGE 6 — MD5 Medical Library: UI / Architecture / Structure (Workflow A, 9 Dec 2026)
+**Goal:** the Library's screen and its build plan shown, written into ARCHITECTURE.md, DECISIONS.md and LAYOUT-RULES.md, and approved; nothing built before GO.
+**Checklist:**
+- [x] Code read as it is today (0.3.11): menu, store door, shared-folder sharing, rights, log, search, Home, print, Electron main (9 Dec)
+- [x] UI: the Library in the program's own tokens, three views, three widths, states empty / loading / error / check due / greyed; Library values added to docs/design/LAYOUT-RULES.md
+- [x] Architecture: records, file shelf, shared folder, PDF copies, words for search, rights, security gates, two borrowed parts with versions; real alternatives named → ARCHITECTURE.md › “MD5 Medical Library — PROPOSED”
+- [x] Page: https://claude.ai/artifact/UmbvzPQKP57c2DUiErtjKT (source docs/md5/stage6-ui-architecture.html, answers in its `stage6` collection); saving now reads each answer back and has a copy-to-chat fallback
+- [x] Q120 answered: A, one tick for photos and videos plus the name check (9 Dec, on the page; read back)
+- [x] Danny approves the screen and the build plan (GO): screen approve, build approve, GO (9 Dec, on the page; 4 of 4 answers read back from the `stage6` collection)
+**Tests for this stage:**
+- [x] Page checked in the browser: 54 view × width × state combinations with 0 broken labels and 0 overflow; 4 tabs at 375 px with no sideways scroll; the save shows its result (offline case: “kept in this browser”), 0 script errors
+- [x] Every Master Checklist line (50) maps to a place in the architecture: 50 of 50, line by line (one gap found and closed: a new edition moves check-by 3 years on, now in the libitem rules)
+**Status:** 🟢 signed off 9 Dec 2026
+**Open questions:** none
+
+### STAGE 5 — MD5 Medical Library: Demo version (Workflow A, 8 Dec 2026)
+**Goal:** every part of the Library demoed with a how-to, approved by Danny; then the Master Checklist.
+**Checklist:**
+- [x] Feature list F20.1–F20.10 in PLAN.md › MD5 — Feature list, each traced to the brief, Q102–Q115 or ideas 1–21
+- [x] One working demo with all ten parts, each with how-to, a task to try and what the program must do: https://claude.ai/artifact/13gDrp4X5VaTawzMvcWav4 (source docs/md5/stage5-demo.html, answers in its `approvals` collection)
+- [x] Danny approves every part (or says what to change) — 9 Dec 2026: “I approved all parts on the page”, all ten, no changes
+- [x] Master Checklist: one block per part in this file, from the approved “must” lists (below, 50 lines) 
+- [x] Danny approves the Master Checklist — 9 Dec 2026, “Yes, approve”
+**Tests for this stage:**
+- [x] Every part's task run in the browser: 32 checks, 32 passed, 0 script errors; no sideways scroll at 800 and 375 px
+- [x] Approvals: the page store stayed empty (0 of 10, second time after Stage 4); Danny confirmed all ten in chat on 9 Dec, which is the record. The page save is to be fixed before the next question page
+**Status:** 🟢 signed off 9 Dec 2026
+**Open questions:** none
+
+## MD5 Medical Library — Master Checklist (from the approved Stage 5 demo, 9 Dec 2026)
+The hard reference for Stages 7–9 of MD5. Each line is ticked only when a test that can fail proves it in the real program.
+
+#### F20.1 · The Library screen
+- [x] Menu entry “Library” sits under Patient Archive and Roster, in the Medical Suite only
+- [x] Folders inside folders, any depth; the path above the list goes back up
+- [x] List, Columns and Tiles; Tiles has a size slider; file names stay visible in every view
+- [x] List sorts by name, kind, date or size; a second click reverses
+- [ ] At about 900 px and on iPad: one “View” menu, the path starts with “…”, no Columns — *open: proven at 900 px; there is no iPad version yet*
+- [x] An empty folder says so and offers Add files / New folder (to those allowed)
+
+#### F20.2 · Adding files, folders and links
+- [x] Add files and New folder buttons; dragging files in does the same
+- [x] Each new file: owner, edition 1, check-by suggested 3 years out (can change or clear), source and licence
+- [x] A file that looks like a patient's is stopped with “Patient files go to Patient Archive”
+- [x] Adding photos or videos needs one tick: “None of these show a patient or a patient's details” (Q120 = A); Add stays greyed, with the reason, until it is set
+- [x] Links can be added as items; they open in the web browser
+- [x] Keynote and Pages files get a PDF copy made on the Mac *(run with the real apps on Danny's Mac, 9 Dec)*
+- [x] The new file shows at once on this computer and is sent to the other computers
+
+#### F20.3 · Sharing between computers, and working offline
+- [x] Every file says in words whether it is on this computer (never an icon alone)
+- [x] Everything is kept on every computer, except videos over 200 MB, which download when first opened
+- [x] “Keep on this computer” keeps a big video for good
+- [x] Opening a missing file with no internet says why and what to do
+- [x] Files reach the other computers through the shared iCloud folder; the program keeps its own copy and never relies on iCloud's own storage saving
+- [x] Signing out never removes the offline copies
+
+#### F20.4 · Search
+- [x] One search box at the top of the screen (the program's own, Q97)
+- [x] Finds names, kind and date, and words inside PDF, Word, Excel, Pages, Numbers and Keynote files (photos and videos by name) *(Pages and Numbers words proven with the real apps, 9 Dec)*
+- [x] Results as you type, with the line where the word was found
+- [x] Whole Library or this folder
+- [x] Recent searches offered in the empty box
+- [x] “Nothing found” offers to search the whole Library
+
+#### F20.5 · Opening, saving a copy and printing
+- [ ] Preview inside the program for PDF, photos, videos and (on a Mac) Office and Apple files; Windows uses the PDF copy — *open: all proven on a Mac, Office and Apple files with the real apps; not run on Windows*
+- [x] “Open in its own app” and “Save a copy” always present
+- [x] Printed pages carry “Uncontrolled when printed · printed <date> · Edition N” *(checked on the program's print job; no real printer used)*
+- [x] The pane shows edition, owner, check-by, source, offline status and editions
+- [x] The pane can be closed; on narrow windows it covers the list
+
+#### F20.6 · New editions
+- [x] A new edition replaces the file in the list; the list shows one file, the newest
+- [x] Earlier editions kept, with date, who and what changed
+- [x] An earlier edition previews with a “Superseded” stamp, on screen and in print
+- [x] Bringing one back makes it current as a new edition; nothing is overwritten
+- [x] Two new editions made offline at once: both kept, the newest current, Manage told; never a duplicate file
+
+#### F20.7 · Check-by dates
+- [x] Check-by is optional, suggested at 3 years when a file is added
+- [x] A due file shows “Check due” in every view
+- [x] Home lists due files for Manage
+- [x] The owner or a manager sets a new date or adds a new edition; a new edition moves the date 3 years on
+
+#### F20.8 · Stars and the pinned shelf
+- [x] Each person stars their own files; stars are personal
+- [x] Managers pin files for everyone; the shelf sits near the top of the menu
+- [x] One click on a star or pin opens the file in its folder
+
+#### F20.9 · Who may do what
+- [x] Work: add files and folders, change own files
+- [x] Manage: change anyone's, pin, see Archived, bring back
+- [x] Management: open, search, save a copy; no add or change
+- [x] Every greyed button says why next to it
+- [x] Dispatch, pilots, engineering and ground crew don't see the Library
+
+#### F20.10 · Archive instead of delete
+- [x] Archive asks first and names what happens
+- [x] Archived files can be brought back by Manage
+- [x] Delete for good only for a file added in the last 24 hours, Manage level, written in the change log
+- [x] Nothing else is ever deleted
+
+### STAGE 4 — MD5 Medical Library: Explain it back (Workflow A, 8 Dec 2026)
+**Goal:** the whole Library shown back to Danny as one picture, including what the research changed, until he says “yes, that's it”.
+**Checklist:**
+- [x] Page: where it sits and who opens it, the screen, a file's life from adding to archiving, what is not in it, what the research changed: https://claude.ai/artifact/GDonQvuuKMfTa96nfvKSgb (source docs/md5/stage4-explain-back.html, answer in its `verdict` collection); checked at 800 and 375 px, no sideways scroll, save works
+- [x] Every element traced to Danny's brief, a Stage 2 answer or a Stage 3 pick (nothing new slipped in)
+- [x] Danny says “yes, that's it” (or new questions go back to Stage 2) (8 Dec, in chat)
+**Tests for this stage:**
+- [x] Each statement on the page names its source (brief, Q102–Q115, idea 1–21)
+**Status:** 🟢 signed off 8 Dec 2026
+**Open questions:** none
+
+### STAGE 3 — MD5 Medical Library: Research (Workflow A, 8 Dec 2026)
+**Goal:** know what libraries like this already exist and what works, before anything is designed.
+**Checklist:**
+- [x] Similar products (team file libraries, medical reference and protocol apps): what they do well, complaints, cost, buy or build (11 products, sources P1–P17)
+- [x] How others do it (remote and mission medicine, document control, review cycles) (M1–M13)
+- [x] Best layout and interaction (Apple HIG, Windows, WCAG 2.2) (L1–L20)
+- [x] Rules and standards; pitfalls (copyright WHO/MSF, PNG privacy, incident study M8)
+- [x] RESEARCH.md › MD5: sources with link and date, comparison table, take / avoid / open questions
+- [x] Research page shown to Danny with one recommendation (build it in the program): https://claude.ai/artifact/14v1MRdLZDq3u3mdyeuBXn (source docs/md5/stage3-research.html, choices in its `picks` collection); checked in the browser: 63 buttons, 0 errors, a skipped idea leaves the sketch, no sideways scroll at 800 and 375 px
+- [x] Danny says which ideas to take; written in PLAN.md › MD5 — Research decisions (8 Dec: 16 take, 4 later, 1 skip, Microsoft 365: no; read back 21 of 21)
+**Tests for this stage:**
+- [x] Every “take” names its source; every source has a link and the date read (50 sources; summary-only ones marked)
+**Status:** 🟢 signed off 8 Dec 2026
+**Open questions:** none yet
+
+### STAGE 2 — MD5 Medical Library: Q&A (Workflow A, 8 Dec 2026)
+**Goal:** every open question about the Library asked, illustrated, answered and written down.
+**Checklist:**
+- [x] Questions drafted with a proposed answer each (users, devices, data, files in and out, offline, failures, out of scope): Q102–Q115 in PLAN.md › MD5 — Q&A
+- [x] Question page: one question at a time, explained in a picture first, a working mock of the Library that changes with each answer: https://claude.ai/artifact/1ELgSXaFZp3tg2o55XijZW (source docs/md5/stage2-questions.html); checked in the browser: 14 questions × every answer × 3 views, 0 script errors, no sideways scroll at 800 and 375 px
+- [x] Danny answers every question; answers logged in PLAN.md › MD5 — Q&A and DECISIONS.md (8 Dec: 14 of 14, all the proposed answers)
+- [x] Zero open questions, Danny confirms (8 Dec: “Yes, start Stage 3”)
+**Tests for this stage:**
+- [x] Every question in PLAN.md has Danny's answer, read back from the page's saved answers (14 of 14)
+**Status:** 🟢 signed off 8 Dec 2026
+**Open questions:** none
 
 ### STAGE 1 — MD5 Medical Library: Plan mode (Workflow A, 8 Dec 2026)
 **Goal:** Danny's whole idea of the Library for the medics, written down in his own words, before any solution.
@@ -7,10 +164,10 @@
 - [x] Danny's first words copied verbatim: PLAN.md › MD5 — Original brief
 - [x] What REACH already decided about MD5 collected (D4, Q22, Q24, ACCESS MD5 row, F20): PLAN.md › MD5 — What is already written down elsewhere
 - [x] Danny tells everything he knows; written into the brief verbatim, dated (8 Dec, chat 8.0)
-- [ ] Danny confirms nothing is missing
+- [x] Danny confirms nothing is missing (8 Dec: “Nothing missing”)
 **Tests for this stage:**
-- [ ] Every sentence Danny gave about the Library is in PLAN.md word for word (compare with the chat)
-**Status:** 🟡 in progress
+- [x] Every sentence Danny gave about the Library is in PLAN.md word for word (compared with the chat, 8 Dec)
+**Status:** 🟢 signed off 8 Dec 2026
 **Open questions:** none yet (Stage 2 asks them, illustrated, one at a time)
 
 ### STEP 11 — Doctors list and PIN; Item list gap; Settings and Activity width (B443–B446, Workflow B, 8 Dec 2026)

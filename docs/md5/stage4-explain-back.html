@@ -1,0 +1,221 @@
+<title>Medical Library explained back</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="Explain-back page for a medical team's document library inside a stock program: where it sits, who opens it, the screen, a file's life from adding to archiving, what is left out, and what research changed. The reader confirms or corrects it.">
+<style>
+/* VOICE work: calm, a briefing to a pilot before sign-off.
+   IDEA a pre-flight briefing board: route (a file's life), crew (who opens it), the panel (the screen), not on board (left out).
+   PICTURE the Library screen drawn large with numbered call-outs, then the file's route as a line of stations.
+   COLOUR the app's teal and greys; yellow = needs attention; green = done.
+   TYPE Inter (system fallback).
+   LAYOUT title and verdict ask on top; screen picture beside its legend; route full width; two columns for who and left out; answer box last. */
+:root{color-scheme:light dark;
+--bg:light-dark(#F4F4F6,#121218);--surface:light-dark(#fff,#1c1c24);--side:light-dark(#EDEDF1,#17171e);
+--border:light-dark(#E1E1E8,#2e2e38);--ink:light-dark(#1B1B23,#ececf2);--muted:light-dark(#5E5E6A,#a4a4b2);
+--accent:light-dark(#0E7490,#3fb3cf);--soft:light-dark(#e3f3f7,#173640);--warn:light-dark(#a15c07,#f0a54a);
+--warnbg:light-dark(#fff4e0,#33260f);--red:light-dark(#b91c1c,#f07a7a);--redbg:light-dark(#fde8e8,#3a1717);
+--green:light-dark(#15803d,#5fd08a);--greenbg:light-dark(#e6f6ec,#14301f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding-block:24px 64px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.08;letter-spacing:-.02em;margin:0 0 8px;text-wrap:balance}
+h2{font-size:24px;line-height:1.2;margin:40px 0 12px}
+h3{font-size:16px;margin:0 0 4px}
+p{margin:0 0 12px;max-width:70ch}
+.lead{color:var(--muted);font-size:17px}
+.src{font-size:13px;color:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px}
+.two{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:960px){.two{grid-template-columns:minmax(0,1fr)}}
+.half{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;align-items:start}
+@media(max-width:760px){.half{grid-template-columns:minmax(0,1fr)}}
+.legend{display:grid;gap:8px}
+.legend div{display:flex;gap:10px;align-items:flex-start;font-size:15px}
+.legend .src{display:block}
+.mk{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--warn);color:#fff;font-size:11px;font-weight:700;flex:none;vertical-align:middle}
+/* screen */
+.win{border:1px solid var(--border);border-radius:12px;overflow:hidden;background:var(--bg);box-shadow:0 8px 30px rgba(0,0,0,.08);font-size:12px}
+.tbar{height:22px;background:var(--side);border-bottom:1px solid var(--border);display:flex;gap:6px;align-items:center;padding:0 10px}
+.tbar i{width:9px;height:9px;border-radius:50%;background:var(--border)}
+.app{display:grid;grid-template-columns:126px minmax(0,1fr)}
+@media(max-width:560px){.app{grid-template-columns:minmax(0,1fr)}.menu{display:none}}
+.menu{background:var(--side);border-right:1px solid var(--border);padding:8px;display:flex;flex-direction:column;gap:2px}
+.menu span{padding:4px 6px;border-radius:5px;color:var(--muted);white-space:nowrap}
+.menu .on{background:var(--soft);color:var(--accent);font-weight:700}
+.menu .h{font-weight:700;color:var(--ink);margin-top:8px}
+.head{display:flex;gap:8px;align-items:center;padding:8px 10px;background:var(--surface);border-bottom:1px solid var(--border);flex-wrap:wrap}
+.head .ttl{font-weight:700;font-size:14px}
+.sbox{margin-left:auto;border:1px solid var(--border);border-radius:6px;padding:3px 8px;background:var(--bg);color:var(--muted);min-width:140px}
+.tools{display:flex;gap:6px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--border);background:var(--surface);flex-wrap:wrap}
+.crumb em{color:var(--accent);font-style:normal}
+.pb{border:1px solid var(--border);border-radius:5px;padding:2px 6px;white-space:nowrap;background:var(--surface)}
+.pb.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.r{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.body{display:flex;gap:8px;padding:8px 10px;flex-wrap:wrap}
+.files{flex:1 1 260px}
+.row{display:flex;gap:6px;align-items:center;padding:5px 0;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.ic{width:24px;height:16px;border-radius:3px;color:#fff;font-size:8px;font-weight:700;display:grid;place-items:center;flex:none}
+.tag{font-size:10px;font-weight:600;border-radius:999px;padding:1px 6px;white-space:nowrap}
+.t-info{background:var(--soft);color:var(--accent)}.t-warn{background:var(--warnbg);color:var(--warn)}.t-ok{background:var(--greenbg);color:var(--green)}
+.pane{flex:1 1 170px;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px}
+.pane .pv{height:90px;border-radius:6px;background:var(--soft);display:grid;place-items:center;color:var(--accent);font-weight:700;margin-bottom:6px}
+.kv{display:flex;justify-content:space-between;gap:6px;padding:2px 0;border-bottom:1px solid var(--border)}
+/* route */
+.route{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0;position:relative;margin-top:8px}
+@media(max-width:1000px){.route{grid-template-columns:minmax(0,1fr)}}
+.st{position:relative;padding:44px 10px 0}
+.st::before{content:"";position:absolute;top:17px;left:0;right:0;height:4px;background:var(--accent)}
+.st:first-child::before{left:50%}.st:last-child::before{right:50%}
+.st .dot{position:absolute;top:6px;left:50%;transform:translateX(-50%);width:26px;height:26px;border-radius:50%;background:var(--surface);border:4px solid var(--accent);display:grid;place-items:center;font-size:11px;font-weight:700}
+.st h3{text-align:center}
+.st ul{margin:6px 0 0;padding-left:18px;font-size:14px}
+.st li{margin-bottom:4px}
+@media(max-width:1000px){.st{padding:0 0 16px 44px}.st::before{top:0;bottom:0;left:15px;right:auto;width:4px;height:auto}.st:first-child::before{left:15px;top:13px}.st:last-child::before{right:auto;bottom:calc(100% - 13px)}.st .dot{left:16px;top:0}.st h3{text-align:left}}
+/* who */
+.who{display:grid;gap:8px}
+.who div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface);font-size:15px}
+.lv{font-size:13px;font-weight:600;border-radius:999px;padding:2px 10px;white-space:nowrap}
+.lv.f{background:var(--greenbg);color:var(--green)}.lv.v{background:var(--soft);color:var(--accent)}.lv.x{background:var(--side);color:var(--muted)}
+.out{display:grid;gap:8px}
+.out div{padding:8px 12px;border:1px dashed var(--border);border-radius:8px;font-size:15px;color:var(--muted)}
+.out b{color:var(--ink)}
+.chg{display:grid;gap:8px}
+.chg div{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;font-size:14px}
+@media(max-width:560px){.chg div{grid-template-columns:minmax(0,1fr)}}
+.chg .a{padding:8px 10px;border-radius:8px;background:var(--side)}
+.chg .b{padding:8px 10px;border-radius:8px;background:var(--soft)}
+.chg .ar{color:var(--muted);text-align:center}
+/* verdict */
+.opts{display:grid;gap:12px;margin-top:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:560px){.opts{grid-template-columns:minmax(0,1fr)}}
+.opt{display:block;text-align:left;font:inherit;color:var(--ink);background:var(--surface);border:2px solid var(--border);border-radius:12px;padding:12px 16px;cursor:pointer;min-height:44px}
+.opt[aria-pressed=true]{border-color:var(--accent);background:var(--soft)}
+.opt span{display:block;font-size:14px;color:var(--muted)}
+textarea{width:100%;font:inherit;font-size:16px;padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--ink);min-height:90px;margin-top:12px}
+.btn{font:inherit;font-weight:600;border-radius:8px;padding:10px 18px;border:0;background:var(--accent);color:#fff;cursor:pointer;min-height:44px}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.save{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.status{font-size:14px;color:var(--muted)}
+</style>
+
+<div class="wrap">
+  <h1>The Medical Library, as I understood it</h1>
+  <p class="lead">Everything from your brief, your 14 answers (Q102–Q115) and your 16 research picks, in one picture. Nothing here is new. If something is wrong or missing, say so at the bottom; new questions go back to Stage 2.</p>
+
+  <div class="two">
+    <div>
+      <div class="win" aria-label="The Library screen on a wide Mac window">
+        <div class="tbar"><i></i><i></i><i></i></div>
+        <div class="app">
+          <nav class="menu"><span>Home</span><span>Inventory</span><span>Patient Archive</span><span>Roster</span><span class="on">Library <span class="mk">1</span></span><span class="h">Pinned for all <span class="mk">7</span></span><span>Controlled drugs card</span><span class="h">My stars</span><span>Paediatric dosing</span><span style="margin-top:8px">Settings</span></nav>
+          <div>
+            <div class="head"><span class="ttl">Library</span><span class="sbox">Search the Library… <span class="mk">6</span></span><span style="color:var(--muted)">Anna · Work</span></div>
+            <div class="tools"><span class="crumb"><em>Library</em> › <em>Protocols</em> › Obstetrics</span><span class="r"><span class="pb on">List</span><span class="pb">Columns</span><span class="pb">Tiles</span><span class="mk">2</span><span class="pb">New folder</span><span class="pb" style="background:var(--accent);color:#fff;border-color:var(--accent)">Add files…</span><span class="mk">3</span></span></div>
+            <div class="body">
+              <div class="files">
+                <div class="row" style="font-size:11px;color:var(--muted)"><span style="width:24px"></span>Name ▲ · Kind · Added · Size <span class="mk">2</span></div>
+                <div class="row"><span class="ic" style="background:#c2410c">PDF</span><b>Eclampsia protocol</b><span class="tag t-info">Ed. 3 · latest</span><span class="tag t-ok">On this computer</span><span class="mk">4</span></div>
+                <div class="row"><span class="ic" style="background:#ea580c">PAG</span>Post-partum bleeding<span class="tag t-info">+ PDF copy</span><span class="tag t-warn">Check due</span><span class="mk">5</span></div>
+                <div class="row"><span class="ic" style="background:#7c3aed">MP4</span>Breech delivery<span class="tag t-warn">Downloads when opened · 1.2 GB</span><span class="mk">4</span></div>
+                <div class="row"><span class="ic" style="background:#334155">LINK</span>MSF Obstetrics guide (link)</div>
+                <div class="row" style="color:var(--muted)">… on each file: Open · Star · Move to… · Earlier versions · Archive <span class="mk">8</span></div>
+              </div>
+              <div class="pane"><b>Eclampsia protocol <span class="mk">9</span></b><div class="pv">PDF · page 1</div>
+                <div class="kv"><span>Edition</span><b>3 · 8 Dec 2026</b></div><div class="kv"><span>Owner</span><b>Dr L.</b></div><div class="kv"><span>Check by</span><b>8 Dec 2029</b></div><div class="kv"><span>Source</span><b>Own document</b></div><div class="kv"><span>Offline</span><b>On this computer</b></div><div class="kv"><span>Earlier</span><b>2 versions ›</b></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="src" style="margin-top:8px">Sample files; the drawing shows the idea, not the final look (that is Stage 6).</p>
+    </div>
+    <div class="card legend">
+      <h3>The screen, point by point</h3>
+      <div><span class="mk">1</span><span>In the menu under Patient Archive and Roster, only in the Medical Suite. Pilots get their own Aviation Library. <span class="src">Brief · Q113</span></span></div>
+      <div><span class="mk">2</span><span>List, Columns or Tiles with a size slider. Sort by name, kind, date or size. Folders inside folders. On a narrow window or iPad the views fold into one menu, and Columns is for wide Macs only. <span class="src">Brief · idea 11</span></span></div>
+      <div><span class="mk">3</span><span>Add files and New folder are buttons; dragging works too. <span class="src">Brief · idea 13 · Q105</span></span></div>
+      <div><span class="mk">4</span><span>Each file says in words whether it is on this computer. Every file is kept, except videos over 200 MB, which download when first opened; “Keep on this computer” keeps one for good. <span class="src">Q104 · ideas 1, 2</span></span></div>
+      <div><span class="mk">5</span><span>Keynote and Pages files get a PDF copy so Windows can show them. A passed check-by date shows a yellow tag. <span class="src">ideas 9, 5 · Q108</span></span></div>
+      <div><span class="mk">6</span><span>The program's one search box finds names, kinds, dates and words inside documents, as you type, with recent searches and “this folder”. <span class="src">Brief · Q110 · idea 10</span></span></div>
+      <div><span class="mk">7</span><span>Your own stars, plus a shelf Manage pins for everyone. <span class="src">Q111</span></span></div>
+      <div><span class="mk">8</span><span>Every action has a menu entry; removing archives the file. <span class="src">Q106 · idea 13</span></span></div>
+      <div><span class="mk">9</span><span>The preview pane (can be closed) shows the file and its edition, owner, check-by, source, offline status and earlier versions. “Open in its own app” and “Save a copy” are always there. <span class="src">Q109 · ideas 3, 4, 7, 12, 16</span></span></div>
+    </div>
+  </div>
+
+  <h2>A file's life</h2>
+  <div class="route">
+    <div class="st"><span class="dot">1</span><h3>Added</h3><ul><li>By a nurse or doctor (Work) or a manager</li><li>Owner, edition 1, check-by 3 years out (can change or clear)</li><li>Source and licence: own, WHO, or a link (MSF)</li><li>No patient files: the box points to Patient Archive</li></ul><p class="src">Q102 · Q105 · ideas 4, 5, 7, 8</p></div>
+    <div class="st"><span class="dot">2</span><h3>Travels</h3><ul><li>Through the shared iCloud folder, like stock today</li><li>The program keeps its own copy on each Mac</li><li>Big videos wait until opened</li><li>Later the REACH server takes over</li></ul><p class="src">Q103 · Q104 · idea 1</p></div>
+    <div class="st"><span class="dot">3</span><h3>Found</h3><ul><li>Folders, sorting, three views</li><li>Search inside documents</li><li>Stars and the pinned shelf</li></ul><p class="src">Brief · Q110 · Q111</p></div>
+    <div class="st"><span class="dot">4</span><h3>Opened</h3><ul><li>Preview inside the program</li><li>Or its own app; save a copy</li><li>Printed pages say “Uncontrolled when printed”, the date and the edition</li></ul><p class="src">Q109 · idea 6</p></div>
+    <div class="st"><span class="dot">5</span><h3>New edition</h3><ul><li>Replaces the file in the list</li><li>Earlier ones kept behind it, stamped “Superseded”, previewed before bringing back</li><li>Two at once: both kept, newest current, Manage told</li></ul><p class="src">Q107 · ideas 3, 15, 16</p></div>
+    <div class="st"><span class="dot">6</span><h3>Check due</h3><ul><li>Yellow “Check due” tag</li><li>Home tells Manage</li><li>The owner reviews it: new edition or a new date</li></ul><p class="src">Q108 · ideas 4, 5</p></div>
+    <div class="st"><span class="dot">7</span><h3>Archived</h3><ul><li>Leaves the Library on every computer</li><li>A manager can bring it back</li><li>Deleted for good only if added by mistake in the last 24 hours (Manage, logged)</li></ul><p class="src">Q106</p></div>
+  </div>
+
+  <div class="half">
+    <div>
+      <h2>Who opens it</h2>
+      <div class="who">
+        <div><span><b>Nurses and doctors</b> (Work): open, search, add, change their own files</span><span class="lv f">Full</span></div>
+        <div><span><b>Medical managers</b> (Manage): all that, plus move, rename, archive anyone's, pin the shelf</span><span class="lv f">Full</span></div>
+        <div><span><b>Management office</b>: open, search, save a copy</span><span class="lv v">View</span></div>
+        <div><span><b>Dispatch, pilots, engineering, ground crew</b></span><span class="lv x">None</span></div>
+      </div>
+      <p class="src" style="margin-top:8px">Q105 · Q114 · REACH access list. Management = View still has to be entered by the REACH chat.</p>
+      <h2>What the research changed</h2>
+      <div class="chg">
+        <div><span class="a">“iCloud keeps the files”</span><span class="ar">→</span><span class="b">The program keeps its own copies; iCloud only carries them</span></div>
+        <div><span class="a">A file has a date</span><span class="ar">→</span><span class="b">A file has an edition, an owner and a check-by date</span></div>
+        <div><span class="a">Upload anything</span><span class="ar">→</span><span class="b">A source note; MSF and paid material linked, not copied</span></div>
+        <div><span class="a">Search by name</span><span class="ar">→</span><span class="b">Search inside documents first: “couldn't find it” caused most guideline mistakes</span></div>
+      </div>
+    </div>
+    <div>
+      <h2>Not in the first version</h2>
+      <div class="out">
+        <div><b>Patient files</b>: they stay in Patient Archive (Q102)</div>
+        <div><b>iPhone and iPad</b>: their own step later, same files (Q115)</div>
+        <div><b>Ticking checklists on screen</b>: later; checklists go in as files now (Q112)</div>
+        <div><b>Read-and-confirm a new edition</b>: later (idea 17)</div>
+        <div><b>Small copies of big videos</b>: later (idea 18)</div>
+        <div><b>Text recognition for scanned PDFs</b>: later (idea 19)</div>
+        <div><b>A ready-made file server</b>: decided with the REACH server (idea 20)</div>
+        <div><b>“Group by”</b>: skipped (idea 21)</div>
+        <div><b>Microsoft 365 or Google underneath</b>: not used (REACH has neither)</div>
+      </div>
+      <p class="src" style="margin-top:8px">Still open, not blocking: which national guideline books the team uses, and who owns protocols and forms. Asked when the folders are set up.</p>
+    </div>
+  </div>
+
+  <h2>Is this it?</h2>
+  <div class="card">
+    <div class="opts" id="opts">
+      <button type="button" class="opt" data-v="yes" aria-pressed="false"><b>Yes, that's it</b><span>Stage 4 is signed off. Next: Stage 5, the demo of each part.</span></button>
+      <button type="button" class="opt" data-v="change" aria-pressed="false"><b>Something is wrong or missing</b><span>Write it below; it goes back to Stage 2 as a question.</span></button>
+    </div>
+    <textarea id="note" placeholder="What is wrong or missing (optional with “yes”)"></textarea>
+    <div class="save"><button class="btn" id="save">Save my answer</button><span class="status" id="msg"></span></div>
+  </div>
+</div>
+
+<script>
+{
+let v="",db=null;
+const KEY="md5-explain-back";
+try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s){v=s.v||"";document.getElementById("note").value=s.note||""}}catch(e){}
+function draw(){document.querySelectorAll("[data-v]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===v))}
+document.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{v=b.dataset.v;draw()});
+document.getElementById("save").onclick=async()=>{
+  const m=document.getElementById("msg");
+  if(!v){m.textContent="Pick “Yes, that's it” or “Something is wrong” first.";return}
+  const rec={answer:v,note:document.getElementById("note").value.trim(),at:new Date().toISOString()};
+  try{localStorage.setItem(KEY,JSON.stringify({v,note:rec.note}))}catch(e){}
+  let ok=false;if(db){try{await db.collection("verdict").doc("danny").set(rec);ok=true}catch(e){}}
+  m.textContent=ok?"Saved for Claude. Tell Claude in chat.":"Saved in this browser only: tell Claude your answer in chat.";
+};
+draw();
+try{window.claude&&window.claude.use&&window.claude.use("db").then(d=>{db=d;if(!d)return;
+  d.collection("verdict").doc("danny").get().then(x=>{const r=x&&(typeof x.data==="function"?x.data():(x.data??x));if(r&&r.answer){v=r.answer;document.getElementById("note").value=r.note||"";draw();document.getElementById("msg").textContent="Your saved answer is loaded."}}).catch(()=>{})}).catch(()=>{})}catch(e){}
+}
+</script>

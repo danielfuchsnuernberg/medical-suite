@@ -162,7 +162,9 @@ if (HARDENED) {
   if (other) { process.stderr.write(`REACH Medical Suite does not start with a switch on its command line (${String(other).slice(0, 60)}).\n`); app.exit(1); process.exit(1); }
 }
 // B186: the screens load from the program's own address (app://md/), not from file://, so a page can't read files on the computer
-protocol.registerSchemesAsPrivileged([{ scheme: "app", privileges: { standard: true, secure: true, supportFetchAPI: true, codeCache: true } }]);
+// MD5: libfile:// serves this computer's Library copies (read-only, by their hash) to the photo and video previews
+protocol.registerSchemesAsPrivileged([{ scheme: "app", privileges: { standard: true, secure: true, supportFetchAPI: true, codeCache: true } },
+  { scheme: "libfile", privileges: { standard: true, secure: true, stream: true } }]);
 
 // B187: what the program writes next to its data is readable by this user only (as the database already is): the backups
 // folder 0700, every backup and the program's own small files 0600. Files made by an older version are put right at start.
@@ -612,6 +614,9 @@ ipcMain.handle("register:print", realOnly(async (e, how, html, footer, fileName)
   } finally { try { if (!w.isDestroyed()) w.destroy(); } catch { /* gone */ } }
 }));
 
+// MD5 (F20): the Library's files on this computer and in the shared folder
+const libraryShelf = require("./library.cjs").register({ app, ipcMain, protocol, shell, dialog, BrowserWindow, realOnly, shareInfo, TEST });
+
 // Gate 6: every page the program ever makes stays put: no navigating away, no new windows, no embedded pages, and no
 // permission (camera, microphone, location …) except writing to the clipboard (Backup screen: “Copy the problems”).
 app.on("web-contents-created", (_e, wc) => {
@@ -621,7 +626,7 @@ app.on("web-contents-created", (_e, wc) => {
 });
 // Gate 6: the pages' Content-Security-Policy, sent with every page the program loads (on top of the one in index.html).
 // B186: scripts only from the program itself, never made from text (no eval, no new Function); connections only to itself.
-const CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; frame-ancestors 'none'; worker-src 'none'";
+const CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: libfile:; media-src libfile:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; frame-ancestors 'none'; worker-src 'self'";   // MD5: the PDF and words readers run as workers from the program's own files
 const ALLOWED_PERMISSIONS = new Set(["clipboard-sanitized-write"]);
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".ico": "image/x-icon", ".woff": "font/woff", ".woff2": "font/woff2", ".ttf": "font/ttf", ".map": "application/json" };
 const notThere = () => new Response("Not found.", { status: 404, headers: { "Content-Type": "text/plain" } });
@@ -662,6 +667,7 @@ app.whenReady().then(() => {
   session.defaultSession.setPermissionRequestHandler((_wc, perm, cb) => cb(ALLOWED_PERMISSIONS.has(perm)));
   session.defaultSession.setPermissionCheckHandler((_wc, perm) => ALLOWED_PERMISSIONS.has(perm));
   protocol.handle("app", serveApp);
+  libraryShelf.ready();
   refuseFiles();   // B186
   // B187: files an older version wrote with looser rights are put right
   try { const d = path.join(app.getPath("userData"), "backups"); if (fs.existsSync(d)) { tighten(d, PRIVATE_DIR); for (const n of fs.readdirSync(d)) tighten(path.join(d, n), PRIVATE_FILE); } } catch { /* nothing to put right */ }

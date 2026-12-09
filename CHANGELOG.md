@@ -1,5 +1,14 @@
 # CHANGELOG — REACH Medical Suite
 
+## 2026-12-09 — MD5 Medical Library built (F20.1–F20.10, Stage 7; not yet installed, still version 0.3.11)
+- New menu entry “Library”: folders, List / Columns / Tiles, adding files and links, sharing through the shared folder, offline copies, search inside files, preview, print, editions, check-by dates, stars and pins, rights, archive.
+- **Differences from the approved plan:** (1) printing draws each page as a picture (about 190 dots per inch) with the footer, instead of pdf-lib; the plan had rejected page pictures as less sharp, so Danny should judge a real print. (2) Mac permission added so the program may ask Pages, Numbers and Keynote for a PDF copy. (3) The record format went from 1 to 2: a computer on an older version waits for ALL newer changes (stock too) until it is updated.
+- Files touched beyond those the architecture names: electron/main.cjs, preload.cjs, index.html, entitlements, package.json; store door, fold, log; core xlsx reader; App, useDoor, useLibrary (new), words, Icon, Sidebar, Home, SearchBox, Settings, Activity, app.css.
+- Tests changed for the new menu entry (F1.1, B70) and the new format number (the two random stress testers now follow it).
+- Tests (day): unit 997 of 997; Library program tests 7 of 7; screen check, menu and request tests 21 of 21. Full pass: midnight.
+- Later the same day, run with the real Pages, Numbers and Keynote (made-up files): fixed B448 (no PDF copy was ever made) and B447 (the pane could show another file's pages). 6 of 6 files converted, previewed and searchable; Library tests 7 of 7, screen check 3 of 3.
+- Model: Sonnet 5.5 did Stage 7.
+
 ## 2026-12-08 — 0.3.11: Home fills the window too (B446, Danny's answer); Home's notice no longer doubles the gap above the tiles (B443)
 - Tests (day): screen check 3 of 3 (Home now included in the width measure), Home notices test 2 of 2. Built; installs when Danny quits the program (replaces the waiting 0.3.10).
 

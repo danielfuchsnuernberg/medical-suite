@@ -160,6 +160,75 @@ Installers are unsigned until Danny makes a Developer ID certificate; both use E
 
 ---
 
+# MD5 Medical Library — APPROVED (Stage 6 GO, 9 Dec 2026; Q120 = A)
+
+**As built (Stage 7, 9 Dec):** as below, except printing: page pictures with the footer from a hidden window, no pdf-lib (awaiting Danny, DECISIONS.md). New: `state/useLibrary.js`, `components/library/pdf.js`, `textWorker.js`.
+
+Built into the program as it is today (0.3.11), on its existing layers. Shown on the Stage 6 page (source `docs/md5/stage6-ui-architecture.html`). Every line of the MD5 Master Checklist (CHECKLIST.md, 50 lines) maps to a place below.
+
+## Layers (what is new)
+```
+Screens      apps/desktop/src/screens/Library.jsx + components/library/*   list · columns · tiles · pane · dialogs
+   ↓ ask / ↑ answer
+Rules        packages/core/src/library/          folders, editions, check-by, rights, kinds, patient check, search text
+   ↓ save / read                                   ↓ file bytes
+Store door   packages/store/src/libraryStore.ts   File shelf  electron/library.cjs (main process, the only file access)
+   ↓ records as change messages (as today)          ↓ the files themselves, named by their fingerprint (SHA-256)
+This computer IndexedDB (records)                   userData/library/files/<sha256>  (read-only copies)
+Shared folder <share>/mac-….changes (as today)      <share>/library/<sha256>         (written once, checked on every read)
+```
+File bytes never go into change messages (those stay small, under the 1,000,000-character limit). A record only names the file by its fingerprint, so the same file is never stored twice and a damaged copy is noticed.
+
+## Records (new types, added to incoming.ts TYPES; FORMAT goes up by one so older versions wait)
+| recordType | Fields | Rules |
+|---|---|---|
+| libfolder | name, parentId (none = top) | any depth; a folder can't move into itself; archive / bring back |
+| libitem | folderId, name, kind (file / link), url (links: https only), ownerId, checkBy (CalendarDate or none), source, licence, pinned, pinOrder | Work changes own (ownerId), Manage anyone's; pin = Manage; checkBy suggested 3 years out when added, and moved 3 years on by a new edition |
+| libedition | itemId, basedOn (edition id), hash, size, ext, mime, note (what changed), at, by | **frozen** (never changed); current = newest; “bring back” = a new edition with the old file's hash |
+| libextra | editionId, pdfHash (PDF copy), textHash (words for search) | **frozen**; first one wins, so two Macs making a copy at once is harmless |
+| libstar | personId, itemId | a person's own; un-star = archive |
+
+**Two computers at once:** folders and items as today (later edit wins, the log keeps both). Two new editions made on the same edition (same basedOn): both kept, ordered by time, the newest is current, and Manage gets a Home note; never a second file. The edition number follows that order, so only in this rare case can a number move up by one (the note says so).
+
+## The file shelf (main process, `electron/library.cjs`; the screens still have no file access)
+| Call (preload `window.md.library`) | Does |
+|---|---|
+| add(from picker or drop) | checks the kind by its first bytes (not the name), refuses programs and scripts, hashes, copies into the shelf (read-only) and into `<share>/library/` (temp name, then rename) |
+| has / fetch(hash) | fetch copies from the shared folder into the shelf and checks the fingerprint; iCloud placeholders are downloaded first (`brctl download`, as for the change files) |
+| open(hash, name) | copies to a private temp folder under its real name, then opens it in its own app; allowed kinds only |
+| saveCopy(hash, name) | Save dialog |
+| print(hash, footer, superseded) | stamps “Uncontrolled when printed · printed <date> · Edition N” (and “Superseded”) on every page with pdf-lib, then prints from a hidden window with scripts off (the register's print path) |
+| makePdf(hash, ext) | Mac only: Pages, Numbers or Keynote export a PDF copy (they open Word, Excel and PowerPoint files too); macOS asks once to allow it |
+| `libfile://<hash>` | read-only protocol so the screen can show photos, videos and PDFs from the shelf (CSP gains `libfile:` for img, media and the PDF reader) |
+
+**Which files are kept where:** every computer keeps every current file, except videos over 200 MB, which are fetched when first opened (or with “Keep on this computer”, a per-computer setting, not shared). Fetching runs after each sync, two files at a time. Signing out removes nothing. Each computer also puts back any file the shared folder lost (self-repair), so the files are in at least three places. The weekly backup holds the records (small); the files live on every computer and in the shared folder. The shared folder's size counts against the iCloud storage of whoever owns it; Settings shows the Library's size.
+
+## PDF copies and the words inside files (search)
+- **PDF copy:** made on a Mac for Pages, Keynote, Numbers, Word, Excel and PowerPoint files (by Pages / Numbers / Keynote, free on every Mac). A file added on Windows waits until the next Mac syncs and makes it. With a PDF copy every computer can preview, search and print it with the footer. If no copy can be made, the file is still added; the pane says “No preview: open it in its own app” and Print says why it is greyed.
+- **Words for search:** read in the screen's own sandbox (a Web Worker, no file or network access), with limits (time, 200 MB unpacked, 2 MB of words): PDFs with pdf.js; Word, Excel and PowerPoint from their XML; Apple files from their PDF copy; photos and videos by name only. The words are saved once as a small shared file (textHash), so no other computer reads the file again.
+- **Search:** `core/search` gains a Library source (name, kind, date, words inside, with the line found). On the Library screen the top-bar box searches the Library (Q97: one box); elsewhere its drop-down gets a Library group. Scope: whole Library or this folder; recent searches kept per computer.
+
+## Rights (packages/core/src/access/levels.ts + library rules)
+New actions: `libraryView` (View), `libraryAdd` (Work), `libraryChangeOwn` (Work, own files), `libraryChangeAny`, `libraryPin`, `librarySeeArchived`, `libraryBringBack` (Manage); delete for good = the existing 24-hour mistake rule (Manage). The menu entry shows for medical departments and Management only. Every greyed button gets its reason next to it (`.lockm`, as today).
+
+## Screens and parts (apps/desktop/src)
+`screens/Library.jsx` · `components/library/`: `LibraryToolbar` (path, view switch, sort, Add files, New folder), `ListView`, `ColumnsView`, `TilesView` (size slider), `FilePane` (preview, facts, editions), `AddDialog`, `EditionDialog`, `CheckByDialog`, `ArchiveDialog`, `PinnedShelf` (in the menu), `KindIcon`. Home gains two notices for Manage (“N files due for a check”, yellow, stays; “Two new editions at once”, blue, closable). Menu (`core/shell/menu.ts`): “Library” (F20) right after Patient Archive and Roster.
+
+## Security (SECURITY.md gates touched)
+Gate 4 input: kind by first bytes; an allow-list of kinds; programs, scripts, disk images and installers refused; zip limits; PDFs read with pdf.js scripting off (`isEvalSupported:false`), in the sandbox. Gate 1: rights checked in the store, not only on screen. Gate 7: two new borrowed parts, pinned exactly. Gate 8: a file whose fingerprint doesn't match is refused and fetched again. Gate 15: three places per file, self-repair. Gate 19: patient files are stopped (Q120).
+
+## Dependencies (new)
+| Part | Version | Why | Rejected |
+|---|---|---|---|
+| pdfjs-dist (Mozilla, Firefox's own PDF reader) | 6.5.438 (1 Nov 2026) | shows PDFs inside the pane with the Superseded stamp; reads their words | Chromium's built-in PDF viewer: needs plugins turned on and can't take the stamp or give the words |
+| pdf-lib | 1.17.1 | stamps the print footer on every page, keeps the text sharp | printing page pictures from pdf.js: blurry and large |
+| (none) Office files | — | Word/Excel/PowerPoint words read with the program's own zip reader (as xlsx.ts) | LibreOffice for conversion: about 300 MB, not on the Macs; online converters: no internet, and files would leave REACH |
+
+## Tests to add (Stage 7)
+Unit (Vitest): `core/test/library.test.ts` (folders, editions incl. two-at-once, check-by, rights, kinds, patient check, search words), `store/test/libraryStore.test.ts` (fold, frozen types, refusals). Program (Playwright): one test per Master Checklist line, with test files made by the test (no real documents); the screen check (`layout-rules.spec.mjs`) gains the Library screen in its three views and the pane, at 1470, 1240 and 900 px.
+
+---
+
 # The June prototype, as found (26 Nov 2026) — reference only
 
 This describes the prototype **as it is**. The target architecture is Stage 5 and comes after the Q&A.

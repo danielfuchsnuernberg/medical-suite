@@ -17,10 +17,13 @@ export type Action =
   | "managePeople"   // add people, give one-time passwords (Q22 = A)
   | "archivePeople"  // F2.7
   | "deleteMistake"  // F2.7, REACH Q38
-  | "manageTraining"; // F15.6: assign and complete courses (Q20 = A: Managers and Admins → Manage)
+  | "manageTraining"  // F15.6: assign and complete courses (Q20 = A: Managers and Admins → Manage)
+  // MD5 (F20.9): the level part of the Library's rights; the office decides first (library/library.ts › libraryRole)
+  | "libraryView" | "libraryAdd" | "libraryChangeOwn" | "libraryChangeAny" | "libraryPin" | "librarySeeArchived" | "libraryBringBack";
 const NEED: Record<Action, Level> = {
   changeStock: "Work", archiveStock: "Work",
   changeSettings: "Manage", seePeopleAccess: "Manage", changeLevels: "Manage", managePeople: "Manage", archivePeople: "Manage", deleteMistake: "Manage", manageTraining: "Manage",
+  libraryView: "View", libraryAdd: "Work", libraryChangeOwn: "Work", libraryChangeAny: "Manage", libraryPin: "Manage", librarySeeArchived: "Manage", libraryBringBack: "Manage",
 };
 
 export function can(level: unknown, action: Action): boolean {

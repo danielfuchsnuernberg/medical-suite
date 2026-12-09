@@ -7,5 +7,8 @@
 <dict>
   <key>com.apple.security.cs.allow-jit</key>
   <true/>
+  <!-- MD5 (F20.2): the Library asks Pages, Numbers and Keynote to make a PDF copy of an added file; macOS asks the person once -->
+  <key>com.apple.security.automation.apple-events</key>
+  <true/>
 </dict>
 </plist>

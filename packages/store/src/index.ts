@@ -12,5 +12,6 @@ export { SettingsStore } from "./settingsStore";
 export { InventoryStore, type LineValues } from "./inventoryStore";
 export { RegisterStore, DEMO_PIN, PIN_TRIES, PIN_LOCK_MS } from "./registerStore";
 export { TrainingStore } from "./trainingStore";
+export { LibraryStore, type NewFile, type NewLink, type FileFacts } from "./libraryStore";
 export { makeBackup, summaryOf, checkBackup, type BackupFile, type Summary, type BackupCheck } from "./backup";
 export { BackupStore, MemoryFiles, NIGHTLY, KEEP, type BackupFiles } from "./backupStore";

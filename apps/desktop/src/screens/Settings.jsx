@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { can, programName, LEVELS, COUNTRIES, PROFESSIONS, formatCalendarDate, todayIn, mayApprove, needsMedicalCode, isClinical } from "@md/core";
+import { can, programName, LEVELS, COUNTRIES, PROFESSIONS, formatCalendarDate, todayIn, mayApprove, needsMedicalCode, isClinical, sizeWords } from "@md/core";
 import Icon from "../components/Icon.jsx";
 import BackupImport from "./BackupImport.jsx";
 import SharePanel from "../components/SharePanel.jsx";
@@ -30,6 +30,7 @@ export default function Settings({ me, accounts, store, door, tick, toast, backu
       {can(me.level, "seePeopleAccess") ? <PeopleAccess me={me} accounts={accounts} tick={tick} toast={toast} register={register} /> : null}
       {edit ? <ModeSwitch /> : null}
       <SharePanel door={door} tick={tick} toast={toast} timeZone={timeZone} dateStyle={dateStyle} edit={edit} me={me} />
+      <LibrarySize />
       {can(me.level, "changeSettings") && backups ? <BackupImport me={me} store={backups} tick={tick} toast={toast} door={door} inventory={inventory} accounts={accounts} timeZone={timeZone} dateStyle={dateStyle} /> : null}
     </div>
   );
@@ -328,5 +329,18 @@ function AddPerson({ onAdd, onCancel }) {
       <label className="field"><span>Level</span><select value={level} onChange={e => setLevel(e.target.value)} aria-label="New person's level">{LEVELS.map(l => <option key={l}>{l}</option>)}</select></label>
       <div className="row"><button type="submit" className="btn primary">Add</button><button type="button" className="btn" onClick={onCancel}>Cancel</button></div>
     </form>
+  );
+}
+
+// MD5 (F20.3): how much room the Library's offline copies take on this computer
+function LibrarySize() {
+  const [bytes, setBytes] = useState(null);
+  useEffect(() => { if (window.md && window.md.library) window.md.library.size().then(setBytes, () => setBytes(null)); }, []);
+  if (!bytes) return null;
+  return (
+    <section className="panel" data-testid="library-size">
+      <h2>Medical Library</h2>
+      <div className="kv"><span>On this computer</span><b>{sizeWords(bytes)}</b></div>
+    </section>
   );
 }

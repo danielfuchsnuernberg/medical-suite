@@ -1,0 +1,367 @@
+<title>Library look and build</title>
+<meta name="claude:search" content="Stage 6 of the Medical Library inside a medical stock program: the screen (views, widths, empty, loading, error and greyed states), how it is built (records, a file shelf, the shared folder, PDF copies, search, rights, security, new parts), one question about keeping patient photos out, and an approve and GO section whose answers are saved.">
+<style>
+:root{
+  --bg:#F4F4F6;--surface:#FFFFFF;--surface-2:#FAFAFB;--sidebar:#F0F0F3;--border:#E4E4EA;--border-strong:#D2D2DA;
+  --text:#1B1B23;--text-muted:#5E5E6A;--success-text:#146C43;--warning-text:#8A5208;--danger-text:#B42318;--info-text:#1D4ED8;
+  --accent:#0E7490;--accent-hover:#155E75;--accent-soft:#E3F2F5;--accent-border:#A9D6DF;--on-accent:#FFFFFF;
+  --success:#1E9E62;--success-soft:#E7F5EE;--warning:#C77A12;--warning-soft:#F8EFDF;--danger:#D14343;--danger-soft:#FAEAEA;--info:#2563EB;--info-soft:#E6EEFD;
+  --fs-h1:19px;--fs-h2:15px;--fs-body:14px;--fs-sm:13px;--fs-xs:12px;
+  --r-sm:6px;--r-md:10px;--r-lg:14px;
+  --page-bg:#ECEDF1;--ink:#1B1B23;--soft:#5E5E6A;--card:#FFFFFF;--line:#D9DAE1;--pick:#FFF7D6;--pick-line:#C79A12;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--page-bg:#17181C;--ink:#ECECF1;--soft:#A9AAB5;--card:#212228;--line:#3A3B44;--pick:#3A3214;--pick-line:#C79A12}}
+:root[data-theme="dark"]{--page-bg:#17181C;--ink:#ECECF1;--soft:#A9AAB5;--card:#212228;--line:#3A3B44;--pick:#3A3214;--pick-line:#C79A12}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page-bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:24px 16px 64px}
+h1{font-size:26px;margin:0 0 4px}
+.lead{color:var(--soft);margin:0 0 16px;max-width:860px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+.tab{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 16px;font:inherit;font-size:14px;cursor:pointer;white-space:nowrap}
+.tab[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 20px;margin:0 0 16px}
+.card h2{font-size:18px;margin:0 0 8px}.card h3{font-size:15px;margin:16px 0 8px}
+.soft{color:var(--soft)}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;border:1px dashed var(--line);border-radius:10px;padding:8px 12px;margin:0 0 12px;font-size:14px}
+.ctl b{font-weight:600}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:transparent;color:var(--ink);padding:4px 10px;font:inherit;font-size:13px;cursor:pointer;min-height:28px;white-space:nowrap}
+.seg button[aria-pressed="true"]{background:var(--accent);color:#fff}
+.stage{overflow:hidden;border-radius:10px}
+.scaler{transform-origin:0 0}
+table.t{border-collapse:collapse;width:100%;font-size:14px}
+table.t th,table.t td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+table.t th{font-size:12px;color:var(--soft);font-weight:600;white-space:nowrap}
+.tblwrap{overflow-x:auto}
+code{font:12.5px ui-monospace,Menlo,monospace;background:color-mix(in srgb,var(--line) 45%,transparent);padding:1px 4px;border-radius:4px}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.p-new{background:var(--accent-soft);color:#164E63}.p-same{background:#ECECF1;color:#3A3B44}
+.opts{display:grid;gap:8px;margin:12px 0}
+.opt{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:12px;cursor:pointer;background:var(--card)}
+.opt input{margin-top:4px;width:18px;height:18px;flex:none}
+.opt.rec{border-color:var(--pick-line)}
+.rec-tag{font-size:12px;font-weight:600;color:var(--pick-line);margin-left:6px;white-space:nowrap}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:8px 16px;font:inherit;font-size:14px;cursor:pointer;min-height:36px}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+textarea{width:100%;min-height:64px;font:inherit;font-size:14px;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--card);color:var(--ink)}
+.status{font-size:14px;margin-top:8px}
+.ok{color:#1E9E62}.bad{color:#D14343}
+.cols3{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.box{border:1px solid var(--line);border-radius:10px;padding:12px}
+.box h4{margin:0 0 6px;font-size:14px}
+.next{display:flex;justify-content:space-between;gap:8px;margin-top:8px}
+svg text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+
+/* ---------- the program mock (real tokens, light only, like the program) ---------- */
+.app{width:1240px;height:640px;display:flex;background:#F4F4F6;color:#1B1B23;font:14px/1.45 "Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;border:1px solid #D2D2DA;border-radius:10px;overflow:hidden;position:relative}
+.side{width:216px;flex:none;background:#F0F0F3;border-right:1px solid #E4E4EA;padding:12px 8px;display:flex;flex-direction:column;gap:4px}
+.side .nm{font-weight:700;font-size:14px;padding:4px 8px 12px;white-space:nowrap}
+.side .it{padding:6px 8px;border-radius:6px;white-space:nowrap;color:#1B1B23}
+.side .it.on{background:#E3F2F5;color:#164E63;font-weight:600}
+.side .grp{font-size:12px;color:#5E5E6A;font-weight:600;padding:12px 8px 4px}
+.side .pinr{padding:4px 8px;font-size:13px;color:#1B1B23;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+.top{height:52px;display:flex;align-items:center;gap:12px;padding:0 16px;border-bottom:1px solid #E4E4EA;background:#FFFFFF}
+.top h1{font-size:19px;margin:0;white-space:nowrap}
+.top .sb{flex:1;max-width:360px;height:32px;border:1px solid #D2D2DA;border-radius:6px;padding:0 12px;display:flex;align-items:center;color:#5E5E6A;font-size:13px;white-space:nowrap;overflow:hidden}
+.top .sp{flex:1}
+.top .lt{display:flex;align-items:center;gap:8px;font-size:13px;color:#5E5E6A;white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:#1E9E62;display:inline-block}
+.dot.off{background:#C77A12}
+.top .so{height:32px;border:1px solid #D2D2DA;border-radius:6px;padding:0 12px;display:flex;align-items:center;font-size:14px;white-space:nowrap;background:#fff}
+.tb{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid #E4E4EA;background:#FAFAFB;flex-wrap:nowrap}
+.path{display:flex;gap:4px;align-items:center;font-size:14px;white-space:nowrap;min-width:0;overflow:hidden}
+.path a{color:#0E7490}
+.tb .gap{flex:1}
+.mb{height:26px;border:1px solid #D2D2DA;background:#fff;border-radius:6px;padding:0 8px;font-size:13px;display:inline-flex;align-items:center;white-space:nowrap;color:#1B1B23}
+.mb.pri{background:#0E7490;border-color:#0E7490;color:#fff;font-weight:600}
+.mb.dis{opacity:.5}
+.vs{display:inline-flex;border:1px solid #D2D2DA;border-radius:6px;overflow:hidden}
+.vs span{padding:0 8px;height:24px;display:inline-flex;align-items:center;font-size:13px;white-space:nowrap}
+.vs span.on{background:#E3F2F5;color:#164E63;font-weight:600}
+.body{flex:1;display:flex;min-height:0;position:relative}
+.content{flex:1;overflow:hidden;padding:16px;min-width:0}
+.lt-table{width:100%;border-collapse:collapse;font-size:14px;background:#fff;border:1px solid #E4E4EA;border-radius:10px;overflow:hidden}
+.lt-table th{font-size:12px;color:#5E5E6A;font-weight:600;text-align:left;padding:8px 12px;border-bottom:1px solid #E4E4EA;white-space:nowrap;background:#FAFAFB}
+.lt-table td{padding:8px 12px;border-bottom:1px solid #E4E4EA;white-space:nowrap}
+.lt-table tr.sel td{background:#E3F2F5}
+.lt-table td.n{font-variant-numeric:tabular-nums;text-align:right}
+.ki{display:inline-flex;width:24px;height:24px;border-radius:6px;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;margin-right:8px;vertical-align:middle;flex:none}
+.k-pdf{background:#B42318}.k-doc{background:#1D4ED8}.k-xls{background:#146C43}.k-key{background:#8A5208}.k-vid{background:#5E5E6A}.k-img{background:#0E7490}.k-fol{background:#C77A12}.k-lnk{background:#155E75}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.tw{background:#F8EFDF;color:#8A5208}.ti{background:#E6EEFD;color:#1D4ED8}.tok{background:#E7F5EE;color:#146C43}.td{background:#FAEAEA;color:#B42318}
+.pane{width:320px;flex:none;border-left:1px solid #E4E4EA;background:#fff;padding:16px;overflow:hidden;display:flex;flex-direction:column;gap:12px}
+.pane h2{font-size:15px;margin:0}
+.prev{height:150px;border:1px solid #E4E4EA;border-radius:6px;background:#FAFAFB;display:flex;align-items:center;justify-content:center;color:#5E5E6A;font-size:13px;position:relative;text-align:center;padding:8px}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13px}
+.facts span:nth-child(odd){color:#5E5E6A;white-space:nowrap}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.lockm{font-size:12px;color:#5E5E6A;display:flex;gap:4px;align-items:center}
+.cols{display:flex;height:100%;gap:0;border:1px solid #E4E4EA;border-radius:10px;overflow:hidden;background:#fff}
+.col{width:220px;border-right:1px solid #E4E4EA;padding:4px 0;flex:none}
+.col div{padding:6px 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px;display:flex;align-items:center}
+.col div.on{background:#E3F2F5;color:#164E63;font-weight:600}
+.tiles{display:grid;gap:12px}
+.tile{background:#fff;border:1px solid #E4E4EA;border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:4px}
+.tile .th{border-radius:6px;background:#FAFAFB;border:1px solid #E4E4EA;display:flex;align-items:center;justify-content:center}
+.tile .tn{font-size:13px;line-height:1.3;word-break:break-word}
+.empty{border:1px dashed #D2D2DA;border-radius:10px;padding:32px;text-align:center;color:#5E5E6A;background:#fff}
+.empty b{display:block;color:#1B1B23;font-size:15px;margin-bottom:8px}
+.att{border-radius:10px;padding:8px 12px;margin:0 0 12px;font-size:14px;display:flex;gap:8px;align-items:center}
+.att.w{background:#F8EFDF;color:#8A5208}.att.e{background:#FAEAEA;color:#B42318}.att.i{background:#E6EEFD;color:#1D4ED8}
+.bar{height:6px;background:#E4E4EA;border-radius:3px;overflow:hidden;width:120px;display:inline-block;vertical-align:middle}
+.bar i{display:block;height:100%;background:#0E7490}
+.dlg{position:absolute;inset:0;background:rgba(20,20,35,.28);display:flex;align-items:center;justify-content:center}
+.dlg .in{width:520px;background:#fff;border-radius:14px;padding:24px;box-shadow:0 14px 40px -12px rgba(20,20,35,.28);display:flex;flex-direction:column;gap:12px}
+.dlg h3{margin:0;font-size:15px}
+.fl{display:flex;gap:8px;align-items:flex-start;font-size:14px;padding:4px 0}
+.fl input{width:18px;height:18px;margin-top:2px}
+.stop{font-size:13px;color:#B42318;background:#FAEAEA;border-radius:6px;padding:4px 8px;margin-top:4px;display:inline-block}
+.hl{outline:3px solid var(--pick-line);outline-offset:2px;border-radius:8px}
+.footbtns{display:flex;justify-content:flex-end;gap:8px}
+</style>
+
+<div class="wrap">
+  <h1>Medical Library: look and build</h1>
+  <p class="lead">Stage 6, the last step before anything gets built. Four tabs: how the Library screen looks in the program, how it is built inside, one question about keeping patient photos out, and your approval. Nothing is built until you say GO on the last tab.</p>
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <div id="view"></div>
+</div>
+
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const TABS=[["look","1 · The screen"],["build","2 · How it is built"],["q120","3 · Question: patient photos"],["ok","4 · Approve and GO"]];
+let tab="look";
+const M={view:"list",width:1240,state:"normal",tile:160};
+const Q={choice:"A"};
+let ans={};try{ans=JSON.parse(localStorage.getItem("md5-s6")||"{}")}catch(e){}
+if(ans.q120)Q.choice=ans.q120.answer;
+
+function tabs(){$("#tabs").innerHTML=TABS.map(([k,l])=>`<button class="tab" role="tab" aria-selected="${k===tab}" data-tab="${k}">${l}</button>`).join("")}
+document.addEventListener("click",e=>{const t=e.target.closest("[data-tab]");if(t){tab=t.dataset.tab;render();window.scrollTo(0,0);return}
+  const m=e.target.closest("[data-m]");if(m){const[k,v]=m.dataset.m.split(":");M[k]=k==="width"?+v:v;drawLook();return}
+  const g=e.target.closest("[data-go]");if(g){tab=g.dataset.go;render();window.scrollTo(0,0)}});
+
+/* ------------ sample folder ------------ */
+const FILES=[
+ ["fol","Antenatal","Folder","3 Nov 2026","—","",""],
+ ["pdf","Postpartum haemorrhage","PDF","2 Dec 2026","1.2 MB","Edition 3",""],
+ ["doc","Pre-eclampsia: magnesium","Word","14 Oct 2026","88 KB","Edition 2","due"],
+ ["key","Neonatal resuscitation","Keynote","20 Sep 2026","31 MB","Edition 1",""],
+ ["vid","Breech delivery (training)","Video","1 Aug 2026","612 MB","Edition 1","cloud"],
+ ["xls","Oxytocin dose table","Excel","9 Jul 2026","40 KB","Edition 4",""],
+ ["lnk","WHO: Managing complications","Link","5 Jun 2026","—","",""],
+];
+const KI={pdf:"PDF",doc:"W",xls:"X",key:"K",vid:"▶",img:"▣",fol:"▤",lnk:"↗"};
+const ki=k=>`<span class="ki k-${k}">${KI[k]}</span>`;
+
+function mock(){
+  const w=M.width, narrow=w<=1000, st=M.state, mgmt=st==="view";
+  const view=narrow&&M.view==="columns"?"list":M.view;
+  const pane=st!=="empty"&&!narrow;
+  const offline=st==="error";
+  let content="";
+  if(st==="empty"){
+    content=`<div class="empty"><b>This folder is empty</b>Add files or make a folder inside it.<div style="display:flex;gap:8px;justify-content:center;margin-top:12px"><span class="mb pri">Add files</span><span class="mb">New folder</span></div></div>`;
+  }else{
+    let pre="";
+    if(st==="loading")pre=`<div class="att i"><span>Copying 2 files to the shared folder</span><span class="bar"><i style="width:60%"></i></span><span>3 of 5 MB</span></div>`;
+    if(offline)pre=`<div class="att e"><span><b>“Breech delivery (training)” isn't on this computer yet</b> and there is no internet. It is a big video (612 MB): it downloads when you open it with internet, or choose “Keep on this computer” next time you're online.</span></div>`;
+    if(st==="due")pre=`<div class="att w"><span><b>1 file in this folder is due for a check.</b> Its owner or a manager sets a new date or adds a new edition.</span></div>`;
+    if(view==="list"){
+      const room=w-216-(pane?320:0)-32, showKind=room>=760&&!narrow, showSize=room>=600&&!narrow;
+      const cols=["Name",showKind&&"Kind","Date",showSize&&"Size","Status"].filter(Boolean);
+      content=pre+`<table class="lt-table"><thead><tr>${cols.map((c,i)=>`<th${c==="Size"?' style="text-align:right"':""}>${c}${i===0?" ▲":""}</th>`).join("")}</tr></thead><tbody>${FILES.map((f,i)=>{
+        const status=f[6]==="due"||(st==="due"&&f[6]==="due")?`<span class="tag tw">Check due</span>`:f[6]==="cloud"?`<span class="tag ti">Downloads when opened</span>`:f[0]==="fol"||f[0]==="lnk"?"":`<span class="tag tok">On this computer</span>`;
+        const cells=[[`${ki(f[0])}${f[1]}`,""],showKind&&[f[2],""],[f[3],""],showSize&&[f[4]," class=\"n\""],[status,""]].filter(Boolean);
+        return `<tr class="${i===1?"sel":""}">${cells.map(([c,a])=>`<td${a}>${c}</td>`).join("")}</tr>`}).join("")}</tbody></table>`;
+    }else if(view==="columns"){
+      content=pre+`<div class="cols"><div class="col"><div>Checklists</div><div class="on">Protocols</div><div>Forms</div><div>Training</div></div><div class="col"><div>Emergency</div><div class="on">Obstetrics</div><div>Paediatrics</div><div>Wounds</div></div><div class="col" style="width:280px">${FILES.map((f,i)=>`<div class="${i===1?"on":""}">${ki(f[0])}${f[1]}</div>`).join("")}</div></div>`;
+    }else{
+      const t=M.tile;
+      content=pre+`<div class="tiles" style="grid-template-columns:repeat(auto-fill,minmax(${t}px,1fr))">${FILES.map((f,i)=>`<div class="tile" style="${i===1?"border-color:#0E7490;background:#E3F2F5":""}"><div class="th" style="height:${Math.round(t*0.62)}px">${ki(f[0])}</div><div class="tn">${f[1]}</div>${f[6]==="due"?`<span class="tag tw" style="align-self:flex-start">Check due</span>`:""}</div>`).join("")}</div>`;
+    }
+  }
+  const viewCtl=narrow?`<span class="mb">View ▾</span>`:`<span class="vs">${["list","columns","tiles"].map(v=>`<span class="${view===v?"on":""}">${v[0].toUpperCase()+v.slice(1)}</span>`).join("")}</span>`;
+  const tileCtl=view==="tiles"&&!narrow?`<span style="font-size:13px;color:#5E5E6A;white-space:nowrap">Size</span><span class="bar" style="width:80px"><i style="width:${(M.tile-120)/120*100}%"></i></span>`:"";
+  const add=mgmt?`<span class="mb dis">Add files</span>`:`<span class="mb pri">Add files</span><span class="mb">New folder</span>`;
+  const paneHtml=pane?`<aside class="pane"><div style="display:flex;justify-content:space-between;align-items:center"><h2>Postpartum haemorrhage</h2><span class="mb">✕</span></div>
+    <div class="prev">${offline?"Preview shows: this file is on this computer":"PDF preview, page 1 of 6"}</div>
+    <div class="facts"><span>Edition</span><span>3 · 2 Dec 2026, Dr L.</span><span>Owner</span><span>Dr L.</span><span>Check by</span><span>2 Dec 2029</span><span>Source</span><span>Own document</span><span>Offline</span><span>On this computer</span></div>
+    <div class="acts"><span class="mb pri">Open in its own app</span><span class="mb">Save a copy</span><span class="mb">Print</span>${mgmt?`<span class="mb dis">New edition</span>`:`<span class="mb">New edition</span>`}</div>
+    ${mgmt?`<div class="lockm">🔒 Management can open, search and save copies; adding and changing is for the medical team.</div>`:""}
+    <div style="font-size:13px;color:#5E5E6A">Earlier editions: 2 (14 Mar 2025) · 1 (2 Jun 2023)</div></aside>`:"";
+  const path=narrow?`<span>…</span><span>›</span><a>Protocols</a><span>›</span><b>Obstetrics</b>`:`<a>Library</a><span>›</span><a>Protocols</a><span>›</span><b>Obstetrics</b>`;
+  return `<div class="app" style="width:${w}px">
+   <nav class="side"><div class="nm">REACH Medical Suite</div><div class="it">Home</div><div class="it">Inventory</div><div class="it">Patient Archive</div><div class="it">Roster</div><div class="it on">Library</div>
+     <div class="grp">Pinned</div><div class="pinr">★ MedEvac handover</div><div class="pinr">★ Before take-off: patient</div></nav>
+   <div class="main"><div class="top"><h1>Library</h1><div class="sb">Search the Library</div><div class="sp"></div><div class="lt"><span class="dot ${offline?"off":""}"></span>${offline?"Offline":"Up to date"}</div><div class="so">Sign out</div></div>
+    <div class="tb"><div class="path">${path}</div><div class="gap"></div>${tileCtl}${viewCtl}<span class="mb">Sort: Name ▾</span>${add}</div>
+    <div class="body"><div class="content">${content}</div>${paneHtml}</div></div></div>`;
+}
+function fit(){const st=document.querySelector(".stage");if(!st)return;const sc=st.querySelector(".scaler");const w=M.width,avail=st.clientWidth;const s=Math.min(1,avail/w);sc.style.transform=`scale(${s})`;st.style.height=(640*s)+"px"}
+window.addEventListener("resize",fit);
+
+function drawLook(){
+  const seg=(k,opts)=>`<span class="seg">${opts.map(([v,l])=>`<button type="button" data-m="${k}:${v}" aria-pressed="${String(M[k])===String(v)}">${l}</button>`).join("")}</span>`;
+  $("#lookctl").innerHTML=`<b>Try:</b> ${seg("view",[["list","List"],["columns","Columns"],["tiles","Tiles"]])} ${seg("width",[[1470,"Wide"],[1240,"Normal"],[900,"Narrow"]])} ${seg("state",[["normal","Normal"],["empty","Empty folder"],["loading","Copying"],["error","Offline, big video"],["due","Check due"],["view","Management (view)"]])}${M.view==="tiles"?` <label style="white-space:nowrap">Tile size <input type="range" min="120" max="240" step="8" value="${M.tile}" id="tsz"></label>`:""}`;
+  const r=$("#tsz");if(r)r.oninput=()=>{M.tile=+r.value;$("#mock").innerHTML=mock();fit()};
+  $("#mock").innerHTML=mock();fit();
+}
+
+function look(){return `
+ <div class="card"><h2>The Library screen, in the program's own look</h2>
+ <p class="soft">Same menu, top bar, colours, six text sizes and spacing as the rest of the program today. Nothing new in style: only new parts. Switch the view, the window width and the state below. (This box is a demo control, not part of the program.)</p>
+ <div class="ctl" id="lookctl"></div>
+ <div class="stage"><div class="scaler" id="mock"></div></div>
+ <p class="soft" style="margin-top:8px">Narrow (900 px, half a large screen, and later iPad): one “View” menu, the path starts with “…”, no Columns, fewer list columns, the pane opens over the list.</p></div>
+
+ <div class="card"><h2>What each state looks like</h2><div class="cols3">
+  <div class="box"><h4>Empty</h4>Says the folder is empty and offers Add files and New folder, only to those allowed.</div>
+  <div class="box"><h4>Loading</h4>A blue line with a bar while files are copied or fetched. The list stays usable.</div>
+  <div class="box"><h4>Error</h4>Red, in words: what is missing, why, and what to do (“open it with internet”, “Keep on this computer”).</div>
+  <div class="box"><h4>Needs attention</h4>Yellow “Check due” on the file, in every view; Home lists them for Manage.</div>
+  <div class="box"><h4>Greyed</h4>A button you can't use stays visible, with the reason next to it (🔒 line).</div>
+  <div class="box"><h4>Old edition</h4>Preview and print carry a “Superseded” stamp.</div></div></div>
+
+ <div class="card"><h2>Sizes the Library adds to the design rules</h2><div class="tblwrap"><table class="t">
+  <tr><th>Part</th><th>Value</th><th>Rule</th></tr>
+  <tr><td>List rows</td><td>same height as every table in the program; name left, size right, status pill in a fixed column</td><td>R3.2, R4.2</td></tr>
+  <tr><td>Tiles</td><td>slider 120–240 px in steps of 8 (starts at 160); names may wrap, never cut</td><td>R5.5, R8.3</td></tr>
+  <tr><td>Columns view</td><td>220 px per column; hidden below 1000 px of room</td><td>R7.2</td></tr>
+  <tr><td>List columns</td><td>give way by the list's own room: Kind first (below 760 px), then Size (below 600 px); Name, Date and Status stay</td><td>R7.2</td></tr>
+  <tr><td>Preview pane</td><td>320 px beside the list; over the list below 1000 px; ✕ closes it</td><td>R8.1</td></tr>
+  <tr><td>Toolbar buttons</td><td>small (26 px); “Add files” the one filled button</td><td>R1.3, R6.1</td></tr>
+  <tr><td>Screen check</td><td>Library in List, Columns, Tiles and with the pane, at 1470, 1240 and 900 px, every test person</td><td>R8.1, D11</td></tr>
+ </table></div></div>
+ <div class="next"><span></span><button class="btn pri" data-go="build">Next: how it is built</button></div>`}
+
+function build(){return `
+ <div class="card"><h2>One picture: where things live</h2>
+ <p class="soft">The program already shares its records through the shared iCloud folder. The Library adds one thing beside it: a <b>file shelf</b> for the documents themselves. Records (name, folder, edition, owner, check-by) travel as today; the files travel beside them, each named by its fingerprint so a damaged or duplicate copy is noticed.</p>
+ <div class="tblwrap"><svg viewBox="0 0 980 380" width="100%" style="min-width:680px" role="img" aria-label="Diagram: the screen asks the rules; records go through the store door, files through the file shelf; both are kept on this computer and in the shared iCloud folder">
+  <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker></defs>
+  <g fill="none" stroke="currentColor" stroke-opacity=".5">
+   <rect x="330" y="10" width="320" height="56" rx="10"/><rect x="330" y="100" width="320" height="56" rx="10"/>
+   <rect x="120" y="190" width="300" height="56" rx="10"/><rect x="560" y="190" width="300" height="56" rx="10" stroke="#0E7490" stroke-opacity="1" stroke-width="2"/>
+   <rect x="120" y="290" width="300" height="70" rx="10"/><rect x="560" y="290" width="300" height="70" rx="10" stroke="#0E7490" stroke-opacity="1" stroke-width="2"/>
+  </g>
+  <g fill="currentColor" font-size="14" text-anchor="middle">
+   <text x="490" y="34" font-weight="600">Library screen</text><text x="490" y="54" font-size="12" opacity=".7">list · columns · tiles · preview pane</text>
+   <text x="490" y="124" font-weight="600">Library rules</text><text x="490" y="144" font-size="12" opacity=".7">who may do what · editions · check-by · patient stop</text>
+   <text x="270" y="214" font-weight="600">Store door (as today)</text><text x="270" y="234" font-size="12" opacity=".7">records as change messages</text>
+   <text x="710" y="214" font-weight="600" fill="#0E7490">File shelf (new)</text><text x="710" y="234" font-size="12" opacity=".7">the only part that touches files</text>
+   <text x="270" y="316" font-weight="600">This computer</text><text x="270" y="336" font-size="12" opacity=".7">records in the program's database</text><text x="270" y="352" font-size="12" opacity=".7">files in its own read-only shelf</text>
+   <text x="710" y="316" font-weight="600" fill="#0E7490">Shared iCloud folder</text><text x="710" y="336" font-size="12" opacity=".7">change files (as today)</text><text x="710" y="352" font-size="12" opacity=".7">+ library/ folder, one file per document</text>
+  </g>
+  <g stroke="currentColor" stroke-opacity=".6" fill="none" color="currentColor">
+   <path d="M490 66V98" marker-end="url(#ar)"/><path d="M430 156L300 188" marker-end="url(#ar)"/><path d="M550 156L680 188" marker-end="url(#ar)"/>
+   <path d="M270 246V288" marker-end="url(#ar)"/><path d="M710 246V288" marker-end="url(#ar)"/><path d="M420 325H558" marker-end="url(#ar)"/><path d="M558 340H422" marker-end="url(#ar)"/>
+  </g></svg></div></div>
+
+ <div class="card"><h2>What is new and what stays</h2><div class="tblwrap"><table class="t">
+  <tr><th>Part</th><th></th><th>What it does</th></tr>
+  <tr><td>Menu, top bar, search box, Home notices, activity log, rights, print path</td><td><span class="pill p-same">reused</span></td><td>The Library plugs into what the program already has. One search box (it searches the Library on the Library screen); Home gets two notices for Manage.</td></tr>
+  <tr><td>Five new kinds of record</td><td><span class="pill p-new">new</span></td><td>Folder · file or link · edition (never changed once made) · PDF copy and words · star. Older program versions wait until they are updated instead of misreading them.</td></tr>
+  <tr><td>File shelf</td><td><span class="pill p-new">new</span></td><td>Adds, fetches, opens, saves a copy, prints. Checks each file's real kind from its first bytes, refuses programs and scripts.</td></tr>
+  <tr><td>PDF copies</td><td><span class="pill p-new">new</span></td><td>On a Mac, Pages, Numbers and Keynote make a PDF copy of Apple <i>and</i> Word, Excel, PowerPoint files. Then every computer, Windows too, can preview, search and print them with the footer. macOS asks you once to allow it.</td></tr>
+  <tr><td>Words inside files</td><td><span class="pill p-new">new</span></td><td>Read once, in a closed-off part of the program, and shared as a small file, so search works offline everywhere.</td></tr>
+  <tr><td>Big videos</td><td><span class="pill p-new">new</span></td><td>Over 200 MB: fetched when first opened, or kept with “Keep on this computer”.</td></tr>
+ </table></div></div>
+
+ <div class="card"><h2>Two computers, offline, safety</h2><div class="cols3">
+  <div class="box"><h4>Two at once</h4>Two new editions made offline on the same file: both kept, the newest is current, Manage is told on Home. Never a second copy of the file.</div>
+  <div class="box"><h4>Three places</h4>Every file is on every computer and in the shared folder. A computer puts back a file the shared folder lost. The weekly backup keeps the records; it stays small.</div>
+  <div class="box"><h4>iCloud space</h4>The shared folder counts against the iCloud storage of whoever owns it. Settings shows how big the Library is.</div>
+  <div class="box"><h4>Damaged file</h4>A copy whose fingerprint doesn't match is refused and fetched again.</div>
+  <div class="box"><h4>Rights in the store</h4>Who may add or change is checked where it is saved, not only on screen.</div>
+  <div class="box"><h4>Patient files</h4>Stopped at the door: see the question on the next tab.</div></div></div>
+
+ <div class="card"><h2>Two borrowed parts (pinned to exact versions)</h2><div class="tblwrap"><table class="t">
+  <tr><th>Part</th><th>Version</th><th>For</th><th>Not chosen, and why</th></tr>
+  <tr><td>pdf.js (Mozilla, the reader inside Firefox)</td><td>6.5.438</td><td>shows PDFs in the pane with the Superseded stamp; reads their words</td><td>the built-in PDF viewer: can't take the stamp or give the words</td></tr>
+  <tr><td>pdf-lib</td><td>1.17.1</td><td>puts the “Uncontrolled when printed” line on every printed page, text stays sharp</td><td>printing page pictures: blurry and large</td></tr>
+  <tr><td colspan="4" class="soft">Not used: LibreOffice for converting (about 300 MB, not on the Macs); online converters (no internet out there, and files would leave REACH).</td></tr>
+ </table></div>
+ <p class="soft">Full detail for the builder: ARCHITECTURE.md › “MD5 Medical Library — PROPOSED”.</p></div>
+ <div class="next"><button class="btn" data-go="look">Back</button><button class="btn pri" data-go="q120">Next: the question</button></div>`}
+
+/* ------------ Q120 ------------ */
+const QO=[
+ ["A","Ask once, plus a name check","When photos or videos are added, one tick must be set: “None of these show a patient or a patient's details.” Names with patient words are stopped as well."],
+ ["B","Name check only","As in the demo: only names that look like a patient's (“wound day 3”, “J. Doe”) are stopped. Everything else goes in without a question."],
+ ["C","Ask for every photo","Each photo and video gets its own tick before it can be added."]];
+function qmock(c){
+  const tick=c!=="B";
+  const files=[["img","Snakebite poster.jpg",false],["img","Wound day 3.jpg",true],["vid","Cannulation.mp4",false]];
+  return `<div class="app" style="width:760px;height:420px"><div class="main"><div class="top"><h1>Library</h1></div>
+   <div class="body"><div class="content"></div><div class="dlg"><div class="in ${""}"><h3>Add 3 files to Obstetrics</h3>
+   ${files.map(([k,n,p])=>`<div class="fl"><input type="checkbox" ${p?"disabled":"checked"}><div>${ki(k)}${n}${c==="C"&&!p?`<div style="font-size:13px;margin-top:4px"><label><input type="checkbox" style="width:16px;height:16px;vertical-align:middle"> No patient on this one</label></div>`:""}${p?`<br><span class="stop">Looks like a patient photo. Patient files go to Patient Archive, not here.</span>`:""}</div></div>`).join("")}
+   ${c==="A"?`<label class="fl hl" style="padding:8px"><input type="checkbox"> <span><b>None of these show a patient or a patient's details.</b></span></label>`:""}
+   <div class="footbtns"><span class="mb">Cancel</span><span class="mb pri" style="${tick?"opacity:.5":""}">Add 2 files</span></div>
+   ${tick?`<div class="lockm" style="justify-content:flex-end">🔒 ${c==="A"?"Set the tick above first.":"Tick each photo first."}</div>`:""}
+   </div></div></div></div></div>`}
+function fitQ(){const st=$("#qstage");if(!st)return;const sc=st.firstElementChild;const s=Math.min(1,st.clientWidth/760);sc.style.transform=`scale(${s})`;st.style.height=(420*s)+"px"}
+window.addEventListener("resize",fitQ);
+function q120(){return `
+ <div class="card"><h2>Q120 · How does the program keep patient photos out of the Library?</h2>
+ <div class="cols3">
+  <div class="box"><h4>What it's about</h4>A nurse drags a folder of photos into the Library. One of them is a wound photo of a patient. You decided the Library holds reference material only; patient files go to Patient Archive (Q102).</div>
+  <div class="box"><h4>Why it matters</h4>Every file in the Library goes to every computer and into the shared iCloud folder. A patient photo there is seen by everyone and copied everywhere: a privacy breach (PNG privacy rules, research page). Hard to take back once copied.</div>
+  <div class="box"><h4>What I found building it</h4>The demo stopped “J. Doe wound day 3” by its <b>name</b>. A program can't see what is <b>in</b> a photo. A patient photo called “IMG_4512.jpg” would go straight through. So a name check alone only catches careless names.</div>
+ </div>
+ <svg viewBox="0 0 900 120" width="100%" role="img" aria-label="Which photos each answer stops" style="margin-top:12px">
+  <g font-size="13" fill="currentColor"><text x="0" y="20" font-weight="600">Photo being added</text><text x="250" y="20" font-weight="600">A: ask once + name</text><text x="480" y="20" font-weight="600">B: name only</text><text x="680" y="20" font-weight="600">C: ask per photo</text>
+  <text x="0" y="52">“Wound day 3.jpg” (patient)</text><text x="250" y="52" fill="#1E9E62">stopped</text><text x="480" y="52" fill="#1E9E62">stopped</text><text x="680" y="52" fill="#1E9E62">stopped</text>
+  <text x="0" y="80">“IMG_4512.jpg” (patient)</text><text x="250" y="80" fill="#1E9E62">person must confirm</text><text x="480" y="80" fill="#D14343">goes in unseen</text><text x="680" y="80" fill="#1E9E62">person must confirm</text>
+  <text x="0" y="108">40 training photos</text><text x="250" y="108">one tick</text><text x="480" y="108">no tick</text><text x="680" y="108" fill="#C77A12">40 ticks</text></g></svg></div>
+
+ <div class="card"><h2>Your answer</h2>
+ <div class="opts">${QO.map(([k,t,d])=>`<label class="opt ${k==="A"?"rec":""}"><input type="radio" name="q120" value="${k}" ${Q.choice===k?"checked":""}><span><b>${k}: ${t}</b>${k==="A"?`<span class="rec-tag">proposed</span>`:""}<br><span class="soft">${d}</span></span></label>`).join("")}</div>
+ <p class="soft">The Add dialog with your choice (outlined: the part the question is about). PDFs and documents are not asked about; only photos and videos.</p>
+ <div id="qstage" class="stage"><div class="scaler">${qmock(Q.choice)}</div></div>
+ <div style="margin-top:12px"><button class="btn pri" id="saveq">Save my answer</button><div class="status" id="qst">${stTxt("q120")}</div></div></div>
+ <div class="next"><button class="btn" data-go="build">Back</button><button class="btn pri" data-go="ok">Next: approve</button></div>`}
+
+/* ------------ approve ------------ */
+const AP=[["look","The screen (tab 1)"],["build","How it is built (tab 2)"]];
+function ok(){return `
+ <div class="card"><h2>Approve</h2><p class="soft">For each: approve, or say what to change. Then GO starts Stage 7 (building), feature by feature in the order F20.1 → F20.10.</p>
+ ${AP.map(([k,l])=>`<div class="box" style="margin-bottom:12px"><h4>${l}</h4>
+   <div class="opts" style="margin:8px 0"><label class="opt"><input type="radio" name="a-${k}" value="ok" ${ans[k]?.answer!=="change"?"checked":""}><span>Approve</span></label><label class="opt"><input type="radio" name="a-${k}" value="change" ${ans[k]?.answer==="change"?"checked":""}><span>Change something</span></label></div>
+   <textarea id="n-${k}" placeholder="What to change (optional)">${esc(ans[k]?.note||"")}</textarea></div>`).join("")}
+ <div class="box"><h4>GO</h4><label class="opt"><input type="checkbox" id="go" ${ans.go?.answer==="go"?"checked":""}><span><b>GO: build the Library</b> as shown (with my Q120 answer)</span></label></div>
+ <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="saveall">Save my answers</button><button class="btn" id="copy">Copy my answers</button></div>
+ <div class="status" id="allst">${stTxt("go")}</div>
+ <p class="soft">After saving, the page reads your answers back from Claude's side and shows “Saved and checked”. If it shows a red line instead, press “Copy my answers” and paste them into the chat.</p></div>
+ <div class="next"><button class="btn" data-go="q120">Back</button><span></span></div>`}
+
+/* ------------ saving (fixed: visible result, read-back check, copy fallback) ------------ */
+let db=null,dbErr="";
+function stTxt(k){const r=ans[k];if(!r)return"";return r.checked?`<span class="ok">✓ Saved and checked (${esc(r.at.slice(0,16).replace("T"," "))})</span>`:`<span class="bad">Kept in this browser only${dbErr?": "+esc(dbErr):""}. It is sent as soon as the page reaches Claude, or press “Copy my answers” and paste them into the chat.</span>`}
+function keep(){try{localStorage.setItem("md5-s6",JSON.stringify(ans))}catch(e){}}
+async function send(k){const r=ans[k];if(!db){dbErr=dbErr||"the page can't reach Claude's store";return false}
+  try{await db.collection("stage6").doc(k).set({answer:r.answer,note:r.note||"",at:r.at});
+    const back=await db.collection("stage6").doc(k).get();const v=back&&(typeof back.data==="function"?back.data():back.data??back);
+    if(v&&v.answer===r.answer){r.checked=true;return true}dbErr="saved, but reading it back failed";return false}
+  catch(e){dbErr=(e&&(e.code||e.message))||"save refused";return false}}
+async function saveKeys(keys,el){for(const k of keys){await send(k)}keep();if(el)el.innerHTML=keys.map(stTxt).filter(Boolean).slice(-1)[0]||"";}
+function copyText(){const L=["Stage 6 answers (Medical Library):"];if(ans.q120)L.push("Q120: "+ans.q120.answer);AP.forEach(([k,l])=>{if(ans[k])L.push(l+": "+(ans[k].answer==="ok"?"approve":"change")+(ans[k].note?" ("+ans[k].note+")":""))});if(ans.go)L.push("GO: "+(ans.go.answer==="go"?"yes":"not yet"));return L.join("\n")}
+document.addEventListener("change",e=>{if(e.target.name==="q120"){Q.choice=e.target.value;$("#qstage").firstElementChild.innerHTML=qmock(Q.choice);fitQ()}});
+document.addEventListener("click",async e=>{
+  if(e.target.id==="saveq"){ans.q120={answer:Q.choice,at:new Date().toISOString()};$("#qst").textContent="Saving…";await saveKeys(["q120"],$("#qst"))}
+  if(e.target.id==="saveall"){const at=new Date().toISOString();AP.forEach(([k])=>{ans[k]={answer:document.querySelector(`input[name="a-${k}"]:checked`).value,note:$("#n-"+k).value.trim(),at}});ans.go={answer:$("#go").checked?"go":"not yet",at};$("#allst").textContent="Saving…";await saveKeys(["look","build","go"],$("#allst"))}
+  if(e.target.id==="copy"){const t=copyText();try{await navigator.clipboard.writeText(t);e.target.textContent="Copied: paste it into the chat"}catch(x){prompt("Copy this and paste it into the chat:",t)}}
+});
+async function connect(){
+  try{if(!window.claude||!window.claude.use){dbErr="the page isn't open inside Claude";return}
+    const d=await window.claude.use("db");if(!d){dbErr="Claude's store isn't available in this view (signed out, or not allowed)";return}db=d;dbErr="";
+    for(const k of ["q120","look","build","go"]){if(ans[k]&&!ans[k].checked)await send(k)}keep();
+    for(const k of ["q120","look","build","go"]){if(ans[k])continue;try{const s=await db.collection("stage6").doc(k).get();const v=s&&(typeof s.data==="function"?s.data():s.data??s);if(v&&v.answer){ans[k]={...v,checked:true};if(k==="q120")Q.choice=v.answer}}catch(e){}}
+    keep();render()}catch(e){dbErr=(e&&(e.code||e.message))||"connection failed"}}
+
+function render(){tabs();const f={look,build,q120,ok}[tab];$("#view").innerHTML=f();if(tab==="look")drawLook();if(tab==="q120")fitQ()}
+render();setTimeout(connect,0);
+</script>

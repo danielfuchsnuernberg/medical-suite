@@ -1,0 +1,284 @@
+<title>Medical Library research</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="Research page for a medical team's document library: comparison of file-sync and clinical policy products, how remote medical services keep protocols, copyright and data protection notes, layout sketches, and a list of ideas to take, keep for later or skip, with choices saved.">
+<style>
+/* VOICE work: a research brief for a pilot who decides.
+   IDEA the review sheet next to the drawing board: findings, then the sketch with numbered call-outs, then ideas to tick.
+   PICTURE the Library sketched as it would be built, every take-idea a numbered call-out that disappears when skipped.
+   COLOUR the app's teal and greys; yellow = needs attention; red = danger.
+   TYPE Inter (system fallback).
+   LAYOUT finding and big figure on top; table; sketch (sticky) beside the idea list; avoid list; stacked on a phone. */
+:root{color-scheme:light dark;
+--bg:light-dark(#F4F4F6,#121218);--surface:light-dark(#fff,#1c1c24);--side:light-dark(#EDEDF1,#17171e);
+--border:light-dark(#E1E1E8,#2e2e38);--ink:light-dark(#1B1B23,#ececf2);--muted:light-dark(#5E5E6A,#a4a4b2);
+--accent:light-dark(#0E7490,#3fb3cf);--soft:light-dark(#e3f3f7,#173640);--warn:light-dark(#a15c07,#f0a54a);
+--warnbg:light-dark(#fff4e0,#33260f);--red:light-dark(#b91c1c,#f07a7a);--redbg:light-dark(#fde8e8,#3a1717);
+--green:light-dark(#15803d,#5fd08a);--greenbg:light-dark(#e6f6ec,#14301f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding-block:24px 64px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.08;letter-spacing:-.02em;margin:0 0 8px;text-wrap:balance}
+h2{font-size:24px;line-height:1.2;margin:40px 0 12px}
+h3{font-size:17px;margin:0 0 4px}
+p{margin:0 0 12px;max-width:70ch}
+.lead{color:var(--muted);font-size:17px}
+.hero{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:24px;align-items:stretch}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px}
+.stat{display:flex;flex-direction:column;gap:8px}
+.big{font-size:clamp(44px,6vw,64px);font-weight:800;line-height:1;letter-spacing:-.02em;color:var(--warn)}
+.bars{display:grid;gap:8px;margin-top:8px}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) 3.5em;gap:8px;align-items:center;font-size:14px}
+.bar .t{position:relative;height:28px;border-radius:6px;background:var(--side);overflow:hidden}
+.bar .t i{position:absolute;inset:0 auto 0 0;background:var(--warn);opacity:.85}
+.bar .t span{position:relative;padding:0 8px;line-height:28px;white-space:nowrap}
+.bar b{text-align:right;font-variant-numeric:tabular-nums}
+.src{font-size:13px;color:var(--muted)}
+.scroll{overflow-x:auto;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+th{font-size:13px;color:var(--muted);white-space:nowrap}
+td:first-child{font-weight:600;white-space:nowrap}
+tr.ours td{background:var(--soft)}
+.y{color:var(--green);font-weight:600}.n{color:var(--muted)}
+.ideas{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:960px){.ideas{grid-template-columns:minmax(0,1fr)}}
+.sticky{position:sticky;top:calc(12px + env(safe-area-inset-top,0px))}
+@media(max-width:960px){.sticky{position:static}}
+.list{display:grid;gap:12px}
+.idea{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 14px}
+.idea.hot{border-color:var(--accent);box-shadow:0 0 0 2px var(--soft)}
+.idea .top{display:flex;gap:10px;align-items:flex-start}
+.num{flex:none;width:28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;font-weight:700;font-size:13px;display:grid;place-items:center}
+.num.later{background:var(--muted)}
+.idea p{font-size:15px;margin:2px 0 6px;color:var(--muted)}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:999px;overflow:hidden;flex-wrap:wrap}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--surface);color:var(--ink);padding:6px 14px;min-height:36px;cursor:pointer;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--accent);color:#fff}
+.seg button[aria-pressed=true].sk{background:var(--muted)}
+.rec{font-size:12px;font-weight:600;color:var(--accent);margin-left:8px;white-space:nowrap}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.btn{font:inherit;font-weight:600;border-radius:8px;padding:10px 18px;border:0;background:var(--accent);color:#fff;cursor:pointer;min-height:44px}
+.btn.ghost{background:var(--surface);color:var(--ink);border:1px solid var(--border)}
+.save{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:16px}
+.status{font-size:14px;color:var(--muted)}
+textarea,input[type=text]{width:100%;font:inherit;font-size:16px;padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--ink)}
+textarea{min-height:64px}
+label.f{display:block;font-weight:600;margin:12px 0 4px;font-size:15px}
+.avoid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
+.avoid div{background:var(--surface);border:1px solid var(--border);border-left:4px solid var(--red);border-radius:8px;padding:10px 12px;font-size:15px}
+.avoid b{display:block}
+/* the sketch */
+.win{border:1px solid var(--border);border-radius:12px;overflow:hidden;background:var(--bg);box-shadow:0 8px 30px rgba(0,0,0,.08);font-size:12px}
+.tbar{height:22px;background:var(--side);border-bottom:1px solid var(--border);display:flex;gap:6px;align-items:center;padding:0 10px}
+.tbar i{width:9px;height:9px;border-radius:50%;background:var(--border)}
+.app{display:grid;grid-template-columns:118px minmax(0,1fr)}
+.menu{background:var(--side);border-right:1px solid var(--border);padding:8px;display:flex;flex-direction:column;gap:2px}
+.menu span{padding:4px 6px;border-radius:5px;color:var(--muted);white-space:nowrap}
+.menu .on{background:var(--soft);color:var(--accent);font-weight:700}
+.menu .h{font-weight:700;color:var(--ink);margin-top:8px}
+.head{display:flex;gap:8px;align-items:center;padding:8px 10px;background:var(--surface);border-bottom:1px solid var(--border);flex-wrap:wrap}
+.head .ttl{font-weight:700;font-size:14px}
+.sbox{margin-left:auto;border:1px solid var(--border);border-radius:6px;padding:3px 8px;background:var(--bg);color:var(--muted);min-width:150px;position:relative}
+.drop{background:var(--soft);border-bottom:1px solid var(--border);padding:4px 10px;color:var(--ink)}
+.tools{display:flex;gap:6px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--border);background:var(--surface);flex-wrap:wrap}
+.crumb{font-weight:600}.crumb em{color:var(--accent);font-style:normal}
+.pillb{border:1px solid var(--border);border-radius:5px;padding:2px 6px;white-space:nowrap;background:var(--surface)}
+.pillb.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.r{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.body{display:flex;gap:8px;padding:8px 10px;flex-wrap:wrap}
+.files{flex:1 1 260px}
+.row{display:flex;gap:6px;align-items:center;padding:5px 0;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.ic{width:24px;height:16px;border-radius:3px;color:#fff;font-size:8px;font-weight:700;display:grid;place-items:center;flex:none}
+.tag{font-size:10px;font-weight:600;border-radius:999px;padding:1px 6px;white-space:nowrap}
+.t-info{background:var(--soft);color:var(--accent)}.t-warn{background:var(--warnbg);color:var(--warn)}.t-ok{background:var(--greenbg);color:var(--green)}
+.dots{margin-left:auto;border:1px solid var(--border);border-radius:4px;padding:0 5px;position:relative}
+.menu2{position:absolute;right:0;top:100%;background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:4px 8px;white-space:nowrap;z-index:2;box-shadow:0 6px 16px rgba(0,0,0,.12);line-height:1.6}
+.pane{flex:1 1 170px;max-width:100%;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px}
+.pane .pv{aspect-ratio:4/3;max-height:110px;border-radius:6px;background:var(--soft);display:grid;place-items:center;color:var(--accent);font-weight:700;margin-bottom:6px}
+.kv{display:flex;justify-content:space-between;gap:6px;padding:2px 0;border-bottom:1px solid var(--border)}
+.mk{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--warn);color:#fff;font-size:10px;font-weight:700;flex:none;vertical-align:middle;margin:0 2px}
+[data-i].hot .mk,[data-i].hot.mk{background:var(--red);transform:scale(1.25)}
+[data-i][hidden]{display:none!important}
+.narrow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+@media(max-width:560px){.narrow{grid-template-columns:minmax(0,1fr)}.app{grid-template-columns:minmax(0,1fr)}.menu{display:none}}
+.mini{border:1px solid var(--border);border-radius:10px;background:var(--surface);padding:8px;font-size:12px}
+.mini b{display:block;margin-bottom:4px}
+.flow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+@media(max-width:560px){.flow{grid-template-columns:minmax(0,1fr)}}
+.box{border:2px solid var(--border);border-radius:10px;padding:10px;font-size:14px;background:var(--bg)}
+.box b{display:block}
+.box.on{border-color:var(--accent);background:var(--soft)}
+.opts{display:grid;gap:8px;margin-top:12px}
+.opt{display:block;text-align:left;font:inherit;color:var(--ink);background:var(--surface);border:2px solid var(--border);border-radius:10px;padding:10px 14px;cursor:pointer;min-height:44px}
+.opt[aria-pressed=true]{border-color:var(--accent);background:var(--soft)}
+.opt span{display:block;font-size:14px;color:var(--muted)}
+</style>
+
+<div class="wrap">
+  <h1>Build the Library into the program, and make the right file easy to find</h1>
+  <p class="lead">What three researchers found on 8 Dec: 11 products compared, how remote medical services keep their protocols, the rules, and how Finder, Windows and Dropbox lay out the same screen. My recommendation is at the top. Further down, you pick which ideas to take, keep for later, or skip.</p>
+
+  <div class="hero">
+    <div class="card">
+      <h3>Recommendation</h3>
+      <p><b>Build it inside REACH Medical Suite, as decided in Stage 2, and borrow 16 ideas.</b> No product does it all. File-sync products (Dropbox, OneDrive, iCloud) have no review dates and don't know nurses, doctors and managers. Policy products (PolicyStat, PowerDMS) have review dates but live on the web, charge per person and keep the files on their own servers. The only real alternative is Microsoft 365, free for nonprofits: heavy to set up, no review dates, and the files sit with Microsoft. One question below checks whether REACH already has it.</p>
+      <p class="status">The biggest lesson: <b>iCloud on its own can't be trusted to keep files on a Mac</b>. macOS removes files to save space, even ones marked to keep. So the program keeps its own copy and uses the shared folder only to carry files between Macs (idea 1).</p>
+    </div>
+    <div class="card stat">
+      <h3>Why finding the right file matters most</h3>
+      <span class="big">300</span>
+      <span>of 642 incident reports where a guideline was used wrongly began with <b>“couldn't find the right guideline”</b>. Four of the 642 were linked to a death.</span>
+      <div class="bars" id="bars"></div>
+      <span class="src">England and Wales incident reports 2016–2021, Drug Safety 2024 (source M8).</span>
+    </div>
+  </div>
+
+  <h2>How the others compare</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>Product</th><th>Works offline</th><th>Editions kept</th><th>Review dates</th><th>Cost</th><th>Main complaint</th></tr></thead>
+    <tbody id="cmp"></tbody></table></div>
+  <p class="src" style="margin-top:8px">Read 8 Dec 2026. Every source, with its link, is in RESEARCH.md › MD5. Prices change and differ by country.</p>
+
+  <h2>How remote medical teams do it</h2>
+  <div class="flow">
+    <div class="box on"><b>One owner, an edition, a review date</b>The Queensland Health / Flying Doctor manual for remote clinics: a committee owns it, 12th edition (2025), reviewed every 3 years. The online copy is the official one; printed copies say “uncontrolled”. (M4)</div>
+    <div class="box"><b>“Make sure it's the latest”</b>The Flying Doctors' West manual (v9.1) warns readers to check the edition. MSF's guidelines app had trouble keeping offline copies current; their fix was “reinstall”. (M5, M1)</div>
+    <div class="box"><b>PNG's own books</b>National treatment guidelines come as numbered printed editions: adults 6th (about 2012), children 11th (Aug 2025), HIV 2019. Each book needs its own edition line. (M6, M7)</div>
+  </div>
+  <p class="status"><b>Rules:</b> WHO material may be copied for non-commercial use with WHO's citation line. MSF guides are “all rights reserved”: link to them, or ask MSF first. Assume commercial books and videos can't be uploaded. PNG has no data-protection law in force yet (a 2026 draft is out), but the Constitution gives a right to privacy. Keeping patient files out of the Library (Q102) is safe either way.</p>
+
+  <h2>The ideas, drawn on the Library</h2>
+  <p>Each idea has a number in the sketch. Pick <b>Take</b>, <b>Later</b> or <b>Skip</b>: a skipped idea disappears from the sketch. My proposal is already set. Point at an idea to find its number in the sketch.</p>
+  <div class="ideas">
+    <div class="sticky">
+      <div class="win" id="sketch" aria-label="Sketch of the Library on a wide Mac window"></div>
+      <div class="narrow">
+        <div class="mini"><b>Narrow window (900 px) and iPad <span class="mk" data-i="11">11</span></b>Menu folds into a button · “View ▾” is one menu · breadcrumb “… › Obstetrics” · no column view · the preview opens over the list.</div>
+        <div class="mini" data-i="6"><b>Printed page <span class="mk">6</span></b>Footer: “Uncontrolled when printed · printed 8 Dec 2026 · Edition 3”.</div>
+      </div>
+    </div>
+    <div>
+      <div class="card" style="margin-bottom:12px">
+        <h3>Before you pick: does REACH already use Microsoft 365 or Google Workspace?</h3>
+        <p class="status">Why I ask: if REACH already has one, its library could hold the files and our program would only show them. That changes buy or build. If not, nothing changes.</p>
+        <div class="opts" id="ms"></div>
+      </div>
+      <div class="list" id="list"></div>
+      <div class="card" style="margin-top:12px">
+        <h3>Two facts only you know (optional)</h3>
+        <label class="f" for="f-books">Which national guidelines and editions does the team use today?</label>
+        <input type="text" id="f-books" placeholder="for example: adults 6th, children 11th, HIV 2019">
+        <label class="f" for="f-owner">Who should own (review) protocols, and who owns forms?</label>
+        <input type="text" id="f-owner" placeholder="for example: Dr L. for protocols, Cara for forms">
+        <label class="f" for="f-note">Anything else for Claude</label>
+        <textarea id="f-note"></textarea>
+      </div>
+      <div class="save"><button class="btn" id="save">Save my choices</button><button class="btn ghost" id="all">Take all my proposals</button><span class="status" id="msg"></span></div>
+    </div>
+  </div>
+
+  <h2>What to avoid</h2>
+  <div class="avoid" id="avoid"></div>
+</div>
+
+<script>
+{
+const IDEAS=[
+ {n:1,t:"The program keeps its own copy of each file",d:"It keeps its own list of what is on each computer. The shared iCloud folder only carries files between Macs.",s:"P1–P3",p:"take"},
+ {n:2,t:"Offline status in words",d:"“On this computer” or “Downloads when opened · 1.2 GB”, next to the icon, never an icon alone.",s:"L8, L9, L15",p:"take"},
+ {n:3,t:"Edition line on every file",d:"“Edition 3 · 8 Dec 2026 · latest”. Earlier editions are stamped “Superseded” on screen and in print.",s:"M4, M5, M9",p:"take"},
+ {n:4,t:"An owner per file",d:"The person who reviews it. Shown in the details and used for the check-by reminder.",s:"M4, P15",p:"take"},
+ {n:5,t:"Check-by suggested at 3 years",d:"Filled in when a file is added. It can be changed or cleared.",s:"M4",p:"take"},
+ {n:6,t:"“Uncontrolled when printed” footer",d:"Printing from the Library adds the date and edition at the bottom of every page.",s:"M4",p:"take"},
+ {n:7,t:"Source and licence note",d:"Own document · WHO (free with credit) · link only. Picked when adding.",s:"M3",p:"take"},
+ {n:8,t:"Links as Library items",d:"MSF and other protected guides are linked, not copied in.",s:"M2",p:"take"},
+ {n:9,t:"PDF copy of Keynote and Pages files",d:"Made on the Mac when added, so a Windows computer can show and search them.",s:"L4",p:"take"},
+ {n:10,t:"Search as you type",d:"Results appear while typing, recent searches are remembered, and search can be narrowed to “this folder”.",s:"L3, L14",p:"take"},
+ {n:11,t:"Narrow windows fold neatly",d:"The view switch becomes one menu, the breadcrumb hides its start behind “…”, and column view is for wide Mac windows only.",s:"L1, L5, L7",p:"take"},
+ {n:12,t:"Preview pane on the right",d:"It can be closed. It shows the details: edition, owner, check-by, offline status and earlier versions.",s:"L4, L6, L10",p:"take"},
+ {n:13,t:"A button for every drag",d:"“Add files” at the top, and “Move to…” in each file's “…” menu.",s:"L18 (WCAG 2.2)",p:"take"},
+ {n:14,t:"Empty folder offers the next step",d:"“This folder is empty” with Add files / New folder.",s:"L16",p:"take"},
+ {n:15,t:"Two new editions at once: keep both",d:"If two people add a new edition of the same file while offline, both are kept. The newest is current and Manage is told. Never a silent duplicate.",s:"P9, P11",p:"take"},
+ {n:16,t:"Earlier versions: preview, then bring back",d:"Opened from the file's menu. You see an old edition before restoring it.",s:"L11, L12",p:"take"},
+ {n:17,t:"Read and confirm a new edition",d:"Each medic confirms they have read a changed protocol; Manage sees who has not.",s:"P15, P16",p:"later",later:1},
+ {n:18,t:"Small copy of big videos",d:"A low-quality version for weak internet, as MSF does.",s:"M1",p:"later",later:1},
+ {n:19,t:"Text recognition for scanned PDFs",d:"So search finds words in scanned pages.",s:"M8",p:"later",later:1},
+ {n:20,t:"A ready-made file server under the REACH server",d:"Seafile or Nextcloud instead of our own file sync. To decide at the server stage.",s:"P12",p:"later",later:1},
+ {n:21,t:"“Group by”",d:"For example by check-by month. Sorting covers most of it.",s:"L6",p:"skip",later:1}];
+const MS=[{k:"no",t:"No, neither",d:"Build it in the program (proposed).",rec:1},{k:"m365",t:"Yes, Microsoft 365",d:"I'll look at whether its library can sit underneath before Stage 4."},{k:"google",t:"Yes, Google Workspace",d:"Same check, for Google Drive."},{k:"?",t:"Not sure",d:"I'll ask whoever runs REACH's email and accounts."}];
+const CMP=[
+ ["iCloud Drive (shared folder)","macOS may remove files, even ones marked to keep","barely","no","Apple storage plan","files removed; shared folders stop or vanish"],
+ ["Dropbox","per file or folder","180 days – 1 year","no","~$15–24 / person / month","thousands of “conflicted copy” files"],
+ ["OneDrive / SharePoint","“Always keep on this device”","up to 500","only via retention","Basic free for nonprofits","heavy to set up; grants changed"],
+ ["Google Drive","mirror all, or stream + mark offline","yes","no","Workspace plan","shared drives stream only"],
+ ["Box","whole folders only; sign-out deletes them","50 on lower plans","higher plans","~$15–20 / person / month","—"],
+ ["Nextcloud (own server)","virtual or full sync","yes","no","free + a server","false conflicts, sync stops"],
+ ["Seafile (own server)","virtual or full sync","yes","no","free for 3 people; Linux","needs someone to run it"],
+ ["MicroGuide","on the device, updates in background","publisher's","not found","app free; publishing paid","download failures"],
+ ["MSF Medical Guidelines","high or low quality download","MSF edits","no","free","offline unreliable at times"],
+ ["PolicyStat","web","who, what, why","yes, with reminders","on request","edition naming unclear"],
+ ["PowerDMS","web and mobile","new upload = new edition","yes","on request","search shows non-matches"],
+ ["REACH Library (as answered)","yes, all but big videos (Q104)","yes (Q107)","yes (Q108)","no fees","—"]];
+const AVOID=[["Trusting iCloud's “Optimise Mac Storage”","Files vanish even when marked to keep, and search can't see them. (P1, P2)"],["Silent “conflicted copy” files","Dropbox and Nextcloud users lost files among thousands of copies. (P9, P11)"],["Deleting offline copies on sign-out","Box does it; on an airstrip that leaves nothing. (P10)"],["Status shown by icon alone","OneDrive's two green ticks confuse people; hover-only labels fail on iPad. (L9, L15)"],["An old edition with no warning","88 of the 642 incident reports involved outdated content. (M8, M9)"],["Documents without an owner","Nobody reviews them. (M4)"],["Uploading MSF or commercial books and videos","“All rights reserved”: link or ask. (M2)"],["Column view on narrow windows or iPad","Apple keeps it to the Mac. (L1)"],["Tiles that hide the file name","Nurses search by name. (L5)"],["Paying per person as the backbone","Grants and prices change; Microsoft retired a nonprofit grant. (P7)"]];
+const KEY="md5-research-picks";
+let picks={},ms="no",db=null,hot=0;
+try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s){picks=s.picks||{};ms=s.ms||"no"}}catch(e){}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const get=n=>picks[n]||IDEAS.find(i=>i.n===n).p;
+const mk=n=>`<span class="mk" data-i="${n}">${n}</span>`;
+const on=n=>get(n)==="take";
+function sketch(){
+  return `<div class="tbar"><i></i><i></i><i></i></div><div class="app">
+  <nav class="menu"><span>Home</span><span>Inventory</span><span>Patient Archive</span><span>Roster</span><span class="on">Library</span><span class="h">Pinned for all</span><span>Controlled drugs card</span><span class="h">My stars</span><span>Paediatric dosing</span></nav>
+  <div><div class="head"><span class="ttl">Library</span><span class="sbox">magnesium ${on(10)?mk(10):""}</span><span style="color:var(--muted)">Anna · Work</span></div>${on(10)?`<div class="drop" data-i="10">Eclampsia protocol · p. 3 “…magnesium sulfate 4 g…” · <span style="color:var(--muted)">Search: whole Library ▾ · Recent: “burns”</span></div>`:""}
+  <div class="tools"><span class="crumb"><em>Library</em> › <em>Protocols</em> › Obstetrics</span><span class="r"><span class="pillb">List</span><span class="pillb">Columns</span><span class="pillb">Tiles</span><span class="pillb">New folder</span><span class="pillb pri">Add files…</span>${on(13)?mk(13):""}</span></div>
+  <div class="body"><div class="files">
+   <div class="row"><span class="ic" style="background:#c2410c">PDF</span><b>Eclampsia protocol</b>${on(3)?`<span class="tag t-info" data-i="3">Ed. 3 · latest</span>${mk(3)}`:""}${on(2)?`<span class="tag t-ok" data-i="2">On this computer</span>${mk(2)}`:""}<span class="dots">…${on(13)||on(16)?`<span class="menu2">Open · Star · ${on(13)?"Move to… · ":""}${on(16)?"Earlier versions · ":""}Archive</span>`:""}</span></div>
+   <div class="row" style="margin-top:${on(13)||on(16)?"34px":"0"}"><span class="ic" style="background:#ea580c">PAG</span>Post-partum bleeding${on(9)?`<span class="tag t-info" data-i="9">+ PDF copy</span>${mk(9)}`:""}${on(5)?`<span class="tag t-warn" data-i="5">Check by 15 Jun 2029</span>${mk(5)}`:""}</div>
+   <div class="row"><span class="ic" style="background:#7c3aed">MP4</span>Breech delivery (training)${on(2)?`<span class="tag t-warn">Downloads when opened · 1.2 GB</span>`:""}</div>
+   ${on(8)?`<div class="row" data-i="8"><span class="ic" style="background:#334155">LINK</span>MSF Obstetrics guide (link)${mk(8)}</div>`:""}
+   ${on(14)?`<div class="row" data-i="14" style="color:var(--muted)">Subfolder “Neonates”: this folder is empty · <u>Add files</u> · <u>New folder</u> ${mk(14)}</div>`:""}
+   ${on(15)?`<div class="row" data-i="15"><span class="tag t-warn">Two new editions arrived (Anna, Dr Ben): both kept, Dr Ben's is current · Cara told</span>${mk(15)}</div>`:""}
+  </div>
+  ${on(12)?`<div class="pane" data-i="12">${mk(12)} <b>Eclampsia protocol</b><div class="pv">PDF · page 1</div>
+   ${on(3)?`<div class="kv"><span>Edition</span><b>3 · 8 Dec 2026</b></div>`:""}${on(4)?`<div class="kv" data-i="4"><span>Owner ${mk(4)}</span><b>Dr L.</b></div>`:""}${on(5)?`<div class="kv"><span>Check by</span><b>8 Dec 2029</b></div>`:""}${on(7)?`<div class="kv" data-i="7"><span>Source ${mk(7)}</span><b>Own document</b></div>`:""}${on(2)?`<div class="kv"><span>Offline</span><b>On this computer</b></div>`:""}${on(16)?`<div class="kv" data-i="16"><span>Earlier ${mk(16)}</span><b>2 versions ›</b></div>`:""}${on(1)?`<p style="margin:6px 0 0;color:var(--muted)" data-i="1">${mk(1)} Kept by the program on this Mac</p>`:""}</div>`:""}
+  </div></div></div>`;
+}
+function ideaHTML(i){const g=get(i.n);
+  return `<div class="idea ${hot===i.n?"hot":""}" data-idea="${i.n}"><div class="top"><span class="num ${i.later?"later":""}">${i.n}</span><div><h3>${esc(i.t)}${i.p==="take"?'<span class="rec">Proposed: take</span>':i.p==="later"?'<span class="rec">Proposed: later</span>':'<span class="rec">Proposed: skip</span>'}</h3><p>${esc(i.d)} <span class="src">(${esc(i.s)})</span></p>
+  <span class="seg" role="group" aria-label="Idea ${i.n}">${["take","later","skip"].map(k=>`<button type="button" data-n="${i.n}" data-k="${k}" class="${k==="skip"?"sk":""}" aria-pressed="${g===k}">${k[0].toUpperCase()+k.slice(1)}</button>`).join("")}</span></div></div></div>`}
+function draw(){
+  document.getElementById("sketch").innerHTML=sketch();
+  document.querySelectorAll(".narrow [data-i]").forEach(e=>{const n=+e.dataset.i;e.hidden=!on(n)});
+  document.querySelectorAll("#sketch [data-i], .narrow [data-i]").forEach(e=>e.classList.toggle("hot",+e.dataset.i===hot));
+  document.getElementById("list").innerHTML=IDEAS.map(ideaHTML).join("");
+  document.getElementById("ms").innerHTML=MS.map(o=>`<button type="button" class="opt" data-ms="${o.k}" aria-pressed="${ms===o.k}"><b>${esc(o.t)}</b>${o.rec?' <span style="display:inline;color:var(--accent);font-weight:600"> Proposed</span>':""}<span>${esc(o.d)}</span></button>`).join("");
+  bind();
+}
+function bind(){
+  document.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{picks[b.dataset.n]=b.dataset.k;hot=+b.dataset.n;const y=window.scrollY;draw();window.scrollTo(0,y)});
+  document.querySelectorAll("[data-idea]").forEach(c=>{c.onmouseenter=c.onfocusin=()=>{hot=+c.dataset.idea;document.querySelectorAll("#sketch [data-i], .narrow [data-i]").forEach(e=>e.classList.toggle("hot",+e.dataset.i===hot));document.querySelectorAll(".idea").forEach(x=>x.classList.toggle("hot",+x.dataset.idea===hot))}});
+  document.querySelectorAll("[data-ms]").forEach(b=>b.onclick=()=>{ms=b.dataset.ms;const y=window.scrollY;draw();window.scrollTo(0,y)});
+}
+document.getElementById("bars").innerHTML=[["Couldn't find the right guideline",300],["Couldn't use or understand it",176],["Couldn't find the information inside",166],["Outdated or wrong content",88]].map(b=>`<div class="bar"><div class="t"><i style="width:${b[1]/300*100}%"></i><span>${b[0]}</span></div><b>${b[1]}</b></div>`).join("");
+const yn=v=>/^(no|not found|—|barely)/.test(v)?`<span class="n">${esc(v)}</span>`:esc(v);
+document.getElementById("cmp").innerHTML=CMP.map((r,i)=>`<tr class="${i===CMP.length-1?"ours":""}"><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${yn(r[2])}</td><td>${yn(r[3])}</td><td>${esc(r[4])}</td><td>${esc(r[5])}</td></tr>`).join("");
+document.getElementById("avoid").innerHTML=AVOID.map(a=>`<div><b>${esc(a[0])}</b>${esc(a[1])}</div>`).join("");
+async function save(all){
+  if(all){picks={};IDEAS.forEach(i=>picks[i.n]=i.p);ms=ms||"no"}
+  const full={};IDEAS.forEach(i=>full["i"+i.n]=get(i.n));
+  const rec={picks:full,ms,books:document.getElementById("f-books").value.trim(),owner:document.getElementById("f-owner").value.trim(),note:document.getElementById("f-note").value.trim(),at:new Date().toISOString(),all:!!all};
+  try{localStorage.setItem(KEY,JSON.stringify({picks,ms}))}catch(e){}
+  let ok=false;if(db){try{await db.collection("picks").doc("danny").set(rec);ok=true}catch(e){}}
+  draw();document.getElementById("msg").textContent=(all?"All proposals taken. ":"")+(ok?"Saved for Claude. Tell Claude in chat when you're done.":"Saved in this browser only: tell Claude your choices in chat.");
+}
+document.getElementById("save").onclick=()=>save(false);
+document.getElementById("all").onclick=()=>save(true);
+draw();
+try{window.claude&&window.claude.use&&window.claude.use("db").then(d=>{db=d;if(!d)return;
+  d.collection("picks").doc("danny").get().then(x=>{const v=x&&(typeof x.data==="function"?x.data():(x.data??x));if(v&&v.picks){Object.entries(v.picks).forEach(([k,val])=>picks[k.slice(1)]=val);ms=v.ms||ms;
+   document.getElementById("f-books").value=v.books||"";document.getElementById("f-owner").value=v.owner||"";document.getElementById("f-note").value=v.note||"";draw();document.getElementById("msg").textContent="Your saved choices are loaded."}}).catch(()=>{})}).catch(()=>{})}catch(e){}
+}
+</script>

@@ -23,6 +23,8 @@ export const MENU: MenuGroup[] = [
   { label: "Later", entries: [
     { id: "patients", label: "Patient Archive", icon: "folder", feature: "F18", state: "later", tag: "Later" },
   ] },
+  // MD5 (F20.1): under Patient Archive and Roster; shown only to the medics and Management (libraryRole)
+  { label: null, entries: [{ id: "library", label: "Library", icon: "library", feature: "F20", state: "built" }] },
 ];
 
 export const MENU_BOTTOM: MenuEntry = { id: "settings", label: "Settings", icon: "settings", feature: "F5", state: "coming" };

@@ -25,7 +25,7 @@ describe("search (F1.4)", () => {
 
 describe("menu (F1.1)", () => {
   it("has the June groups in order, Settings at the bottom", () => {
-    expect(MENU.map(g => g.label)).toEqual([null, "Inventory", "Team", "Later"]);
+    expect(MENU.map(g => g.label)).toEqual([null, "Inventory", "Team", "Later", null]);   // MD5 (F20.1): Library, a group of its own
     expect(MENU[1].entries.map(e => e.label)).toEqual(["Overview", "Store and bags", "Item list", "Count a bag", "Stock takes", "Controlled drugs", "Activity"]);
     expect(MENU_BOTTOM.label).toBe("Settings");
   });

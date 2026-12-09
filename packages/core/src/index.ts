@@ -22,3 +22,5 @@ export * from "./importExport/loadPlan";
 export * from "./access/staff";
 export * from "./access/training";
 export * from "./reachCore/numbers";
+export * from "./library/library";
+export * from "./library/words";

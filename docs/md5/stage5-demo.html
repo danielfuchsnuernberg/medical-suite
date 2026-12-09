@@ -1,0 +1,470 @@
+<title>Medical Library demo</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="Working demo of a medical team's document library inside a stock program, in ten parts: the screen and its views, adding files, sharing and offline copies, search, opening and printing, editions, check-by dates, stars and pinned files, who may do what, and archiving. Each part has a how-to, a task to try, what it must do, and an approve or change answer that is saved.">
+<style>
+/* VOICE work: a test bench for a pilot who signs off each part.
+   IDEA a simulator session: one working Library, a lesson card per part, sign-off per part.
+   PICTURE the working Library window itself, every button live, with demo controls (who, which Mac, internet, window width) kept outside it.
+   COLOUR the app's teal and greys; yellow = needs attention; red = danger; green = all good.
+   TYPE Inter (system fallback).
+   LAYOUT part tabs on top; the window left (sticky), lesson card right; stacked on a phone. */
+:root{color-scheme:light dark;
+--bg:light-dark(#F4F4F6,#121218);--surface:light-dark(#fff,#1c1c24);--side:light-dark(#EDEDF1,#17171e);
+--border:light-dark(#E1E1E8,#2e2e38);--ink:light-dark(#1B1B23,#ececf2);--muted:light-dark(#5E5E6A,#a4a4b2);
+--accent:light-dark(#0E7490,#3fb3cf);--soft:light-dark(#e3f3f7,#173640);--warn:light-dark(#a15c07,#f0a54a);
+--warnbg:light-dark(#fff4e0,#33260f);--red:light-dark(#b91c1c,#f07a7a);--redbg:light-dark(#fde8e8,#3a1717);
+--green:light-dark(#15803d,#5fd08a);--greenbg:light-dark(#e6f6ec,#14301f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow-x:clip}
+.wrap{max-width:1280px;margin:0 auto;padding-block:24px 64px;padding-left:max(3vw,16px,env(safe-area-inset-left,0px));padding-right:max(3vw,16px,env(safe-area-inset-right,0px))}
+h1{font-size:clamp(30px,4vw,42px);line-height:1.08;letter-spacing:-.02em;margin:0 0 8px}
+h2{font-size:22px;line-height:1.2;margin:0 0 8px}
+h3{font-size:15px;margin:16px 0 6px}
+p{margin:0 0 10px;max-width:70ch}
+.lead{color:var(--muted);font-size:17px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+.tabs button{font:inherit;font-size:14px;padding:8px 14px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--ink);cursor:pointer;min-height:44px;white-space:nowrap}
+.tabs button[aria-current=step]{background:var(--accent);border-color:var(--accent);color:#fff}
+.tabs .ok::after{content:" ✓"}.tabs .ch::after{content:" ✎"}
+.grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:1000px){.grid{grid-template-columns:minmax(0,1fr)}}
+.stick{position:sticky;top:calc(12px + env(safe-area-inset-top,0px))}
+@media(max-width:1000px){.stick{position:static}}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px}
+.card ol,.card ul{margin:0;padding-left:20px}
+.card li{margin-bottom:6px;font-size:15px}
+.try{background:var(--soft);border-radius:8px;padding:10px 12px;font-size:15px;margin-top:8px}
+.done li::marker{content:"☐  "}
+.btn{font:inherit;font-weight:600;border-radius:8px;padding:10px 18px;border:0;background:var(--accent);color:#fff;cursor:pointer;min-height:44px}
+.btn.ghost{background:var(--surface);color:var(--ink);border:1px solid var(--border)}
+.btn[aria-pressed=true]{outline:3px solid var(--accent);outline-offset:2px}
+.btn.ghost[aria-pressed=true]{background:var(--soft)}
+textarea{width:100%;font:inherit;font-size:16px;padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--ink);min-height:64px;margin-top:10px}
+.row2{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.status{font-size:14px;color:var(--muted)}
+button:focus-visible,textarea:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+/* demo controls */
+.ctrl{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:10px;padding:10px 12px;border:1px dashed var(--border);border-radius:10px;font-size:14px}
+.ctrl b{color:var(--muted);font-weight:600}
+.ctrl label{display:flex;gap:6px;align-items:center}
+.ctrl select{font:inherit;font-size:14px;padding:4px 8px;border-radius:6px;border:1px solid var(--border);background:var(--surface);color:var(--ink);min-height:32px}
+/* the program window */
+.win{border:1px solid var(--border);border-radius:12px;overflow:hidden;background:var(--bg);box-shadow:0 8px 30px rgba(0,0,0,.08);font-size:13px;position:relative;margin:0 auto}
+.win.narrow{max-width:560px}
+.tbar{height:24px;background:var(--side);border-bottom:1px solid var(--border);display:flex;gap:6px;align-items:center;padding:0 10px}
+.tbar i{width:10px;height:10px;border-radius:50%;background:var(--border)}
+.app{display:grid;grid-template-columns:150px minmax(0,1fr);min-height:460px}
+.win.narrow .app{grid-template-columns:minmax(0,1fr)}
+@media(max-width:600px){.app{grid-template-columns:minmax(0,1fr)}.menu{display:none!important}}
+.menu{background:var(--side);border-right:1px solid var(--border);padding:8px;display:flex;flex-direction:column;gap:2px}
+.win.narrow .menu{display:none}
+.menu button,.menu span{font:inherit;text-align:left;border:0;background:none;color:var(--muted);padding:4px 8px;border-radius:6px;min-height:24px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.menu .on{background:var(--soft);color:var(--accent);font-weight:700}
+.menu .h{font-weight:700;color:var(--ink);margin-top:10px;cursor:default;font-size:12px}
+.top{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--surface);border-bottom:1px solid var(--border);flex-wrap:wrap}
+.top .ttl{font-weight:700;font-size:15px;white-space:nowrap}
+.sw{margin-left:auto;position:relative;display:flex;gap:4px;align-items:center}
+.sw input{font:inherit;font-size:13px;border:1px solid var(--border);border-radius:6px;padding:4px 8px;background:var(--bg);color:var(--ink);width:190px;min-height:28px}
+.sw select{font:inherit;font-size:12px;border:1px solid var(--border);border-radius:6px;padding:3px 4px;background:var(--surface);color:var(--ink);min-height:28px}
+.who{color:var(--muted);white-space:nowrap}
+.note{padding:6px 12px;border-bottom:1px solid var(--border);font-size:13px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.note.warn{background:var(--warnbg)}.note.info{background:var(--soft)}
+.tools{display:flex;gap:8px;align-items:center;padding:8px 12px;flex-wrap:wrap;border-bottom:1px solid var(--border);background:var(--surface)}
+.crumb{display:flex;gap:2px;align-items:center;flex-wrap:wrap;font-weight:600}
+.crumb button{font:inherit;border:0;background:none;color:var(--accent);cursor:pointer;padding:2px 4px;min-height:24px}
+.r{margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.mseg{display:inline-flex;border:1px solid var(--border);border-radius:6px;overflow:hidden}
+.mseg button{font:inherit;font-size:12px;border:0;background:var(--surface);color:var(--ink);padding:4px 8px;min-height:26px;cursor:pointer}
+.mseg button[aria-pressed=true]{background:var(--accent);color:#fff}
+.sb{font:inherit;font-size:12px;border:1px solid var(--border);border-radius:6px;padding:4px 8px;background:var(--surface);color:var(--ink);white-space:nowrap;min-height:26px;cursor:pointer}
+.sb.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.sb.danger{background:var(--red);border-color:var(--red);color:#fff}
+.sb:disabled{opacity:.45;cursor:not-allowed}
+.why{color:var(--muted);font-size:12px;flex-basis:100%}
+.content{display:flex;gap:12px;padding:8px 12px 12px;flex-wrap:wrap;align-items:flex-start}
+.main{flex:1 1 320px;overflow-x:auto}
+.lst{width:100%;border-collapse:collapse}
+.lst th{text-align:left;font-size:12px;color:var(--muted);font-weight:600;padding:4px 6px;border-bottom:1px solid var(--border);white-space:nowrap}
+.lst th button{font:inherit;border:0;background:none;color:inherit;cursor:pointer;padding:0;min-height:24px}
+.lst td{padding:6px;border-bottom:1px solid var(--border);vertical-align:middle}
+.lst td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lst td.k{white-space:nowrap}
+.lst tr{cursor:pointer}
+.lst tr.sel td{background:var(--soft)}
+.nm{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.ic{display:inline-grid;place-items:center;width:30px;height:20px;border-radius:4px;font-size:9px;font-weight:700;color:#fff;flex:none}
+.fold{background:#5b8fd6}.k-PDF{background:#c2410c}.k-Word{background:#1d4ed8}.k-Excel{background:#15803d}.k-PowerPoint{background:#b45309}.k-Keynote{background:#2563eb}.k-Pages{background:#ea580c}.k-Numbers{background:#16a34a}.k-Video{background:#7c3aed}.k-Photo{background:#0e7490}.k-Link{background:#334155}
+.tag{font-size:11px;font-weight:600;border-radius:999px;padding:1px 8px;white-space:nowrap}
+.t-info{background:var(--soft);color:var(--accent)}.t-warn{background:var(--warnbg);color:var(--warn)}.t-ok{background:var(--greenbg);color:var(--green)}.t-red{background:var(--redbg);color:var(--red)}
+.snip{display:block;font-size:12px;color:var(--muted);flex-basis:100%}
+.snip mark{background:var(--warnbg);color:var(--ink)}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--border);border-radius:8px;overflow:hidden;background:var(--surface)}
+.col{border-right:1px solid var(--border);padding:4px;min-height:240px}
+.col:last-child{border-right:0}
+.col button{font:inherit;display:flex;gap:6px;align-items:center;width:100%;text-align:left;border:0;background:none;color:var(--ink);padding:4px 6px;border-radius:4px;cursor:pointer;min-height:26px;white-space:nowrap;overflow:hidden}
+.col button.on{background:var(--soft);font-weight:600}
+.tiles{display:grid;gap:12px}
+.tile{font:inherit;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;font-size:12px;border:0;background:none;cursor:pointer;padding:4px;border-radius:8px}
+.tile.sel{background:var(--soft)}
+.tile .pv{width:100%;aspect-ratio:4/3;border-radius:8px;display:grid;place-items:center;color:#fff;font-weight:700}
+.empty{padding:32px 12px;text-align:center;color:var(--muted)}
+.empty .row2{justify-content:center}
+.pane{flex:1 1 220px;max-width:100%;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px;font-size:12px;position:relative}
+.win.narrow .pane{position:absolute;inset:60px 12px 12px 12px;z-index:3;overflow:auto;box-shadow:0 10px 30px rgba(0,0,0,.2)}
+.pane h4{margin:0 30px 6px 0;font-size:14px}
+.pane .x{position:absolute;top:6px;right:6px}
+.pv2{border-radius:6px;background:var(--soft);display:grid;place-items:center;color:var(--accent);font-weight:700;height:110px;margin-bottom:8px;position:relative;text-align:center;padding:8px}
+.stamp{position:absolute;top:8px;right:8px;border:2px solid var(--red);color:var(--red);font-size:11px;padding:1px 6px;border-radius:4px;transform:rotate(6deg);background:var(--surface)}
+.kv{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px solid var(--border)}
+.kv b{text-align:right}
+.acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.eds{margin-top:8px}
+.eds div{display:flex;gap:6px;align-items:center;padding:3px 0;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.dlgwrap{position:absolute;inset:24px 0 0 0;background:color-mix(in srgb,#000 30%,transparent);display:grid;place-items:center;padding:12px;z-index:5}
+.dlg{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;box-shadow:0 14px 40px rgba(0,0,0,.25);width:min(440px,100%);max-height:100%;overflow:auto;font-size:13px}
+.dlg h4{margin:0 0 8px;font-size:15px}
+.dlg label{display:block;margin:8px 0 2px;font-weight:600;font-size:12px}
+.dlg input[type=text],.dlg input[type=date],.dlg select{font:inherit;font-size:14px;width:100%;padding:6px 8px;border-radius:6px;border:1px solid var(--border);background:var(--bg);color:var(--ink);min-height:32px}
+.dlg .ck{display:flex;gap:8px;align-items:flex-start;padding:4px 0;font-weight:400;font-size:13px;margin:0}
+.dlg .foot{display:flex;justify-content:flex-end;gap:8px;margin-top:12px;flex-wrap:wrap}
+.paper{border:1px solid var(--border);background:#fff;color:#111;border-radius:4px;padding:12px;font-size:12px;min-height:200px;display:flex;flex-direction:column}
+.paper .ft{margin-top:auto;border-top:1px solid #999;padding-top:4px;font-size:10px;color:#444}
+.toast{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:6px 12px;border-radius:8px;font-size:13px;z-index:6;max-width:90%}
+.menuitem{display:block;width:100%;text-align:left}
+</style>
+
+<div class="wrap">
+  <h1>The Medical Library: a working demo, part by part</h1>
+  <p class="lead">One working Library, the way the program would have it. Every button works, with sample files. Go through the ten parts. Each card says how to use that part, gives you one thing to try, and lists what the finished program must do. Approve each part, or say what to change.</p>
+  <nav class="tabs" id="tabs" aria-label="Parts"></nav>
+  <div class="grid">
+    <div class="stick">
+      <div class="ctrl" aria-label="Demo controls">
+        <b>Demo controls (not in the program):</b>
+        <label>Signed in as <select id="c-role"><option value="anna">Anna · nurse · Work</option><option value="ben">Dr Ben · doctor · Work</option><option value="cara">Cara · manager · Manage</option><option value="office">Office · Management · View</option></select></label>
+        <label>This computer <select id="c-mac"><option value="d">Danny's Mac</option><option value="l">Dr L.'s MacBook</option></select></label>
+        <label>Internet <select id="c-net"><option value="on">on</option><option value="off">off</option></select></label>
+        <label>Window <select id="c-wid"><option value="wide">wide Mac</option><option value="narrow">narrow / iPad</option></select></label>
+        <button type="button" class="sb" id="c-reset">Start the demo over</button>
+      </div>
+      <div id="win"></div>
+    </div>
+    <div class="card" id="card"></div>
+  </div>
+</div>
+
+<script>
+{
+const TODAY="2026-12-08";
+const PEOPLE={anna:{n:"Anna",job:"nurse",lv:"Work"},ben:{n:"Dr Ben",job:"doctor",lv:"Work"},cara:{n:"Cara",job:"manager",lv:"Manage"},office:{n:"Office",job:"Management",lv:"View"},l:{n:"Dr L.",job:"doctor",lv:"Manage"}};
+const KINDS={PDF:"PDF",Word:"DOC",Excel:"XLS",PowerPoint:"PPT",Keynote:"KEY",Pages:"PAG",Numbers:"NUM",Video:"MP4",Photo:"JPG",Link:"LINK"};
+const SOURCES=["Own document","WHO · free with credit","National guideline (PNG)","Link only"];
+function fresh(){return{
+ folders:["Protocols","Protocols/Obstetrics","Protocols/Trauma","Protocols/Paediatrics","Drug guides","Training","Training/Videos","Checklists","Forms"],
+ items:[
+  it(1,"PNG treatment guidelines","PDF","Protocols",8.4,[["2026-03-12","l"]],"l","2029-03-12","National guideline (PNG)",{txt:"…chloroquine resistance… referral criteria…"}),
+  it(2,"Malaria in adults","Word","Protocols",0.4,[["2023-11-20","anna"]],"l","2026-12-01","Own document",{txt:"…artemether-lumefantrine twice daily for 3 days…"}),
+  it(3,"MedEvac handover","PowerPoint","Protocols",5.2,[["2026-11-02","cara"]],"cara","2029-11-02","Own document"),
+  it(4,"Eclampsia protocol","PDF","Protocols/Obstetrics",0.6,[["2025-06-03","l"],["2026-03-12","anna"],["2026-12-08","ben"]],"l","2029-12-08","Own document",{txt:"…give magnesium sulfate 4 g IV over 15 minutes…"}),
+  it(5,"Post-partum bleeding","Pages","Protocols/Obstetrics",1.1,[["2026-06-15","anna"]],"l","2029-06-15","Own document",{pdf:true,txt:"…oxytocin 10 units IM…"}),
+  it(6,"MSF obstetrics guide","Link","Protocols/Obstetrics",0,[["2026-10-10","cara"]],"cara","","Link only",{url:"medicalguidelines.msf.org"}),
+  it(7,"Burns: rule of nines","Photo","Protocols/Trauma",3.1,[["2026-07-19","ben"]],"ben","2029-07-19","Own document"),
+  it(8,"Fluids for children","Numbers","Protocols/Paediatrics",0.2,[["2026-05-08","anna"]],"l","2029-05-08","Own document",{txt:"…10 ml/kg bolus…"}),
+  it(9,"Paediatric dosing chart","Excel","Drug guides",0.3,[["2026-08-21","ben"]],"l","2029-08-21","Own document",{txt:"…magnesium 50 mg/kg… paracetamol 15 mg/kg…",pin:true}),
+  it(10,"Controlled drugs quick card","PDF","Drug guides",0.2,[["2026-11-20","cara"]],"cara","2029-11-20","Own document",{pin:true,txt:"…morphine register… witness…"}),
+  it(11,"Airway course 2026","Keynote","Training",46,[["2026-04-30","ben"]],"ben","","Own document",{pdf:true,txt:"…bag-valve-mask… jaw thrust…"}),
+  it(12,"Splinting a femur","Video","Training/Videos",1200,[["2026-09-03","ben"]],"ben","","Own document"),
+  it(13,"Loading a stretcher","Video","Training/Videos",860,[["2026-09-03","cara"]],"cara","","Own document"),
+  it(14,"Hand washing","Video","Training/Videos",85,[["2026-02-11","anna"]],"anna","","WHO · free with credit"),
+  it(15,"MedEvac bag check","PDF","Checklists",0.3,[["2026-06-02","cara"]],"cara","2029-06-02","Own document",{txt:"…oxygen 2 × 680 L… BVM adult and child…"}),
+  it(16,"Before take-off: patient","PDF","Checklists",0.2,[["2026-06-02","cara"]],"cara","2029-06-02","Own document"),
+  it(17,"Test upload","PDF","Protocols",0.1,[["2026-12-08","anna"]],"anna","","Own document",{archived:true,addedToday:true})],
+ stars:{anna:[9],ben:[4],cara:[],office:[]},recent:["burns"],pending:{d:[],l:[]},log:[]}}
+function it(id,name,kind,folder,size,eds,owner,check,source,x){x=x||{};const big=kind==="Video"&&size>200;
+ return{id,name,kind,folder,size,eds:eds.map((e,i)=>({n:i+1,date:e[0],by:e[1],note:i?"Updated":"First edition"})),cur:eds.length,owner,check,source,by:eds[0][1],
+  pdf:!!x.pdf,txt:x.txt||"",url:x.url||"",pin:!!x.pin,archived:!!x.archived,addedToday:!!x.addedToday,local:{d:!big,l:!big},keep:{d:false,l:false}}}
+let S=fresh(),U={role:"anna",mac:"d",net:"on",wid:"wide",path:"Protocols",view:"list",tsize:110,sortBy:"name",sortDir:1,sel:null,q:"",scope:"all",dlg:null,menu:null,toast:"",hl:"",archivedView:false,prevEd:null};
+let nextId=100;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const dt=d=>{if(!d)return"—";const p=d.split("-");return +p[2]+" "+MON[+p[1]-1]+" "+p[0]};
+const size=s=>s<=0?"—":s>=1000?(s/1000).toFixed(1)+" GB":s>=1?(Math.round(s*10)/10)+" MB":Math.round(s*1000)+" KB";
+const me=()=>U.role, P=()=>PEOPLE[U.role];
+const canAdd=()=>U.role!=="office";
+const isMgr=()=>U.role==="cara";
+const canChange=i=>isMgr()||i.by===U.role;
+const whyNot=i=>U.role==="office"?"Management can open, search and save a copy; medics add and change files.":`${PEOPLE[i.by].n} added this. A manager (Cara) changes other people's files.`;
+const visible=i=>!i.archived&&!S.pending[U.mac].includes(i.id);
+const due=i=>i.check&&i.check<=TODAY;
+const lastEd=i=>i.eds[i.eds.length-1];
+const icon=k=>`<span class="ic ${k?"k-"+k:"fold"}">${k?KINDS[k]:"▤"}</span>`;
+function status(i){
+  if(i.kind==="Link")return`<span class="tag t-info">Link · needs internet</span>`;
+  if(i.local[U.mac])return`<span class="tag t-ok">On this computer${i.keep[U.mac]?" · kept":""}</span>`;
+  return`<span class="tag t-warn">Downloads when opened · ${size(i.size)}</span>`;
+}
+function tags(i){let t="";
+  t+=`<span class="tag t-info">Ed. ${i.cur}${i.cur===i.eds.length?" · latest":""}</span>`;
+  if(due(i))t+=`<span class="tag t-warn">Check due</span>`;
+  if(i.pdf)t+=`<span class="tag t-info">+ PDF copy</span>`;
+  if((S.stars[me()]||[]).includes(i.id))t+=`<span title="Starred">★</span>`;
+  return t+status(i);
+}
+function kids(p){return S.folders.filter(f=>f.startsWith(p?p+"/":"")&&f.split("/").length===(p?p.split("/").length+1:1)).map(f=>f.split("/").pop())}
+function inFolder(p){return S.items.filter(i=>i.folder===p&&visible(i))}
+function sorted(a){const k=U.sortBy,d=U.sortDir;return a.slice().sort((x,y)=>{let A,B;if(k==="size"){A=x.size;B=y.size}else if(k==="date"){A=lastEd(x).date;B=lastEd(y).date}else{A=String(x[k]).toLowerCase();B=String(y[k]).toLowerCase()}return(A<B?-1:A>B?1:0)*d})}
+function results(){const q=U.q.trim().toLowerCase();if(!q)return null;
+  return S.items.filter(visible).filter(i=>U.scope==="all"||i.folder===U.path||i.folder.startsWith(U.path+"/")).map(i=>{
+    const hitName=i.name.toLowerCase().includes(q)||i.kind.toLowerCase().includes(q)||dt(lastEd(i).date).toLowerCase().includes(q);
+    const ti=i.txt.toLowerCase().indexOf(q);
+    if(!hitName&&ti<0)return null;
+    let snip="";if(ti>=0){snip=esc(i.txt.slice(0,ti))+"<mark>"+esc(i.txt.slice(ti,ti+q.length))+"</mark>"+esc(i.txt.slice(ti+q.length))}
+    return{i,snip}}).filter(Boolean)}
+/* ---------- drawing ---------- */
+function draw(){
+  const w=document.getElementById("win");const narrow=U.wid==="narrow";
+  const shelf=S.items.filter(i=>i.pin&&visible(i)),stars=S.items.filter(i=>(S.stars[me()]||[]).includes(i.id)&&visible(i));
+  const archived=S.items.filter(i=>i.archived);
+  const menu=`<nav class="menu" aria-label="Program menu"><span>Home</span><span>Inventory</span><span>Patient Archive</span><span>Roster</span><button type="button" class="${U.archivedView?"":"on"}" data-go="lib">Library</button>
+    ${shelf.length?`<span class="h">Pinned for all</span>${shelf.map(i=>`<button type="button" data-open="${i.id}">${esc(i.name)}</button>`).join("")}`:""}
+    ${stars.length?`<span class="h">My stars</span>${stars.map(i=>`<button type="button" data-open="${i.id}">${esc(i.name)}</button>`).join("")}`:""}
+    ${isMgr()?`<span class="h">For managers</span><button type="button" class="${U.archivedView?"on":""}" data-go="arch">Archived (${archived.length})</button>`:""}
+    <span style="margin-top:10px">Settings</span></nav>`;
+  const dueItems=S.items.filter(i=>visible(i)&&due(i));
+  let notes="";
+  if(isMgr()&&dueItems.length)notes+=`<div class="note warn"><b>Home:</b> ${dueItems.length} Library file${dueItems.length>1?"s are":" is"} due for a check: ${dueItems.map(i=>`<button type="button" class="sb" data-open="${i.id}">${esc(i.name)}</button>`).join(" ")}</div>`;
+  const pend=S.pending[U.mac];
+  if(pend.length)notes+=`<div class="note info">${pend.length} new file${pend.length>1?"s are":" is"} on the way from the other Mac through the shared folder. <button type="button" class="sb" data-act="deliver">Demo: iCloud delivers ${pend.length>1?"them":"it"}</button></div>`;
+  const conflicts=S.log.filter(l=>l.type==="two"&&!l.seen);
+  if(isMgr()&&conflicts.length)notes+=`<div class="note warn">${conflicts.map(c=>`Two new editions of “${esc(c.name)}” arrived (${esc(c.who)}). Both are kept; the newest is current. <button type="button" class="sb" data-open="${c.id}">Look</button>`).join(" ")}<button type="button" class="sb" data-act="seen">Close</button></div>`;
+  const top=`<div class="top"><span class="ttl">${U.archivedView?"Archived files":"Library"}</span><span class="sw"><input id="q" type="search" placeholder="Search the Library" value="${esc(U.q)}" aria-label="Search the Library" autocomplete="off">${U.q?`<select id="scope" aria-label="Search where"><option value="all" ${U.scope==="all"?"selected":""}>Whole Library</option><option value="here" ${U.scope==="here"?"selected":""}>This folder</option></select>`:""}</span><span class="who">${P().n} · ${P().lv}</span></div>
+    ${U.qFocus&&!U.q&&S.recent.length?`<div class="note info">Recent searches: ${S.recent.map(r=>`<button type="button" class="sb" data-recent="${esc(r)}">${esc(r)}</button>`).join(" ")}</div>`:""}`;
+  let body,tools="";
+  if(U.archivedView){
+    body=archived.length?`<table class="lst"><thead><tr><th>Name</th><th>Archived from</th><th></th></tr></thead><tbody>${archived.map(i=>`<tr><td><span class="nm">${icon(i.kind)}${esc(i.name)}</span></td><td>${esc(i.folder)}</td><td><span class="r"><button type="button" class="sb" data-act="restore" data-id="${i.id}">Bring back</button>${i.addedToday?`<button type="button" class="sb danger" data-act="delask" data-id="${i.id}">Delete for good</button>`:""}</span></td></tr>`).join("")}</tbody></table><p class="status" style="margin-top:8px">“Delete for good” appears only for a file added by mistake in the last 24 hours.</p>`:`<div class="empty">Nothing is archived.</div>`;
+  } else {
+    const res=results();
+    const crumbs=["Library"].concat(U.path?U.path.split("/"):[]);
+    let cr=crumbs.map((c,i)=>i<crumbs.length-1?`<button type="button" data-path="${esc(crumbs.slice(1,i+1).join("/"))}">${esc(c)}</button>›`:`<span>${esc(c)}</span>`);
+    if(narrow&&cr.length>2)cr=[`<button type="button" data-path="${esc(crumbs.slice(1,crumbs.length-2).join("/"))}" aria-label="Back up">…</button>›`].concat(cr.slice(-2));
+    const views=narrow?`<select id="vsel" class="sb" aria-label="View"><option value="list" ${U.view==="list"?"selected":""}>View: List</option><option value="tiles" ${U.view==="tiles"?"selected":""}>View: Tiles</option></select>`
+      :`<span class="mseg" role="group" aria-label="View">${["list","columns","tiles"].map(v=>`<button type="button" data-view="${v}" aria-pressed="${U.view===v}">${v[0].toUpperCase()+v.slice(1)}</button>`).join("")}</span>`;
+    const view=narrow&&U.view==="columns"?"list":U.view;
+    tools=`<div class="tools ${U.hl==="tools"?"hl":""}"><span class="crumb">${res?`Search: “${esc(U.q)}” · ${res.length} found`:cr.join("")}</span><span class="r">${views}${view==="tiles"&&!res?`<label class="status" style="display:flex;gap:4px;align-items:center">Size <input type="range" id="tsize" min="70" max="190" value="${U.tsize}" aria-label="Tile size"></label>`:""}
+      <button type="button" class="sb" data-act="folder" ${canAdd()?"":"disabled"}>New folder</button><button type="button" class="sb pri" data-act="add" ${canAdd()?"":"disabled"}>Add files…</button></span>${canAdd()?"":`<span class="why">Management can open, search and save a copy; medics add files.</span>`}</div>`;
+    if(res){body=res.length?`<table class="lst"><thead><tr><th>Name</th><th>Folder</th><th>Added</th></tr></thead><tbody>${res.map(r=>`<tr data-sel="${r.i.id}" class="${U.sel===r.i.id?"sel":""}"><td><span class="nm">${icon(r.i.kind)}<b>${esc(r.i.name)}</b>${r.snip?`<span class="snip">${r.snip}</span>`:""}</span></td><td>${esc(r.i.folder)}</td><td class="num">${dt(lastEd(r.i).date)}</td></tr>`).join("")}</tbody></table>`:`<div class="empty">Nothing found for “${esc(U.q)}”${U.scope==="here"?` in ${esc(U.path)}. <button type="button" class="sb" data-scope="all">Search the whole Library</button>`:"."}</div>`}
+    else{
+      const sub=kids(U.path),files=sorted(inFolder(U.path));
+      if(!sub.length&&!files.length)body=`<div class="empty"><b>This folder is empty.</b><br>${canAdd()?`<span class="row2"><button type="button" class="sb pri" data-act="add">Add files…</button><button type="button" class="sb" data-act="folder">New folder</button></span>`:"Medics add files here."}</div>`;
+      else if(view==="list"){const th=(k,l,r)=>`<th${r?' style="text-align:right"':""}><button type="button" data-sort="${k}">${l}${U.sortBy===k?(U.sortDir>0?" ▲":" ▼"):""}</button></th>`;
+        body=`<table class="lst"><thead><tr>${th("name","Name")}${th("kind","Kind")}${th("date","Added",1)}${th("size","Size",1)}</tr></thead><tbody>
+         ${sub.map(s=>`<tr data-path="${esc((U.path?U.path+"/":"")+s)}"><td><span class="nm">${icon()}<b>${esc(s)}</b></span></td><td class="k">Folder</td><td class="num">—</td><td class="num">—</td></tr>`).join("")}
+         ${files.map(i=>`<tr data-sel="${i.id}" class="${U.sel===i.id?"sel":""}"><td><span class="nm">${icon(i.kind)}<b>${esc(i.name)}</b>${tags(i)}</span></td><td class="k">${i.kind}</td><td class="num">${dt(lastEd(i).date)}</td><td class="num">${size(i.size)}</td></tr>`).join("")}</tbody></table>`}
+      else if(view==="columns"){const parts=U.path?U.path.split("/"):[];const cols=[];
+        cols.push(`<div class="col">${kids("").map(s=>`<button type="button" class="${parts[0]===s?"on":""}" data-path="${esc(s)}">${icon()}${esc(s)} ›</button>`).join("")}</div>`);
+        for(let d=1;d<=parts.length&&cols.length<3;d++){const p=parts.slice(0,d).join("/");
+          cols.push(`<div class="col">${kids(p).map(s=>`<button type="button" class="${parts[d]===s?"on":""}" data-path="${esc(p+"/"+s)}">${icon()}${esc(s)} ›</button>`).join("")}${sorted(inFolder(p)).map(i=>`<button type="button" class="${U.sel===i.id?"on":""}" data-sel="${i.id}" data-keep="${esc(p)}">${icon(i.kind)}${esc(i.name)}</button>`).join("")||(kids(p).length?"":'<span class="status" style="padding:6px">Empty</span>')}</div>`)}
+        while(cols.length<3)cols.push('<div class="col"></div>');
+        body=`<div class="cols">${cols.slice(-3).join("")}</div>`}
+      else body=`<div class="tiles" style="grid-template-columns:repeat(auto-fill,minmax(${U.tsize}px,1fr))">${sub.map(s=>`<button type="button" class="tile" data-path="${esc((U.path?U.path+"/":"")+s)}"><span class="pv fold" style="font-size:${Math.round(U.tsize/4)}px">▤</span>${esc(s)}</button>`).join("")}${files.map(i=>`<button type="button" class="tile ${U.sel===i.id?"sel":""}" data-sel="${i.id}"><span class="pv k-${i.kind}" style="font-size:${Math.round(U.tsize/6)}px">${KINDS[i.kind]}</span><span>${esc(i.name)}</span>${due(i)?'<span class="tag t-warn">Check due</span>':""}</button>`).join("")}</div>`;
+    }
+  }
+  const sel=S.items.find(i=>i.id===U.sel&&!i.archived);
+  const pane=sel&&!U.archivedView?paneHTML(sel):"";
+  w.innerHTML=`<div class="win ${narrow?"narrow":""}" aria-label="The Library in REACH Medical Suite"><div class="tbar"><i></i><i></i><i></i></div><div class="app">${menu}<div>${top}${notes}${tools}<div class="content"><div class="main">${body}</div>${pane}</div></div></div>${U.dlg?`<div class="dlgwrap"><div class="dlg" role="dialog" aria-modal="true">${dlgHTML()}</div></div>`:""}${U.toast?`<div class="toast" role="status">${esc(U.toast)}</div>`:""}</div>`;
+  bindWin();
+}
+function paneHTML(i){
+  const ed=U.prevEd?i.eds.find(e=>e.n===U.prevEd):lastEd(i);const sup=U.prevEd&&U.prevEd!==i.cur;
+  const can=canChange(i);
+  const preview=i.kind==="Link"?`Opens ${esc(i.url)} in your web browser`:(!i.local[U.mac]?`${size(i.size)} · not on this computer yet`:i.kind==="Video"?"▶ video · 2:40":i.kind==="Photo"?"photo":(i.kind==="Keynote"||i.kind==="Pages"?`${i.kind} file · shown from its PDF copy`:`${i.kind} · page 1`));
+  return`<aside class="pane" aria-label="Details">${"<button type=\"button\" class=\"sb x\" data-act=\"close\" aria-label=\"Close details\">✕</button>"}<h4>${esc(i.name)}</h4>
+   <div class="pv2">${sup?`<span class="stamp">Superseded</span>`:""}${preview}${sup?`<br><span style="font-weight:400">Edition ${ed.n} · ${dt(ed.date)}</span>`:""}</div>
+   ${sup?`<div class="acts"><button type="button" class="sb" data-act="back">Back to the current edition</button>${can?`<button type="button" class="sb pri" data-act="bringback" data-n="${ed.n}">Bring edition ${ed.n} back</button>`:""}</div>`:""}
+   <div class="kv"><span>Edition</span><b>${i.cur} · ${dt(lastEd(i).date)}${i.cur===i.eds.length?" · latest":""}</b></div>
+   <div class="kv"><span>Owner</span><b>${esc(PEOPLE[i.owner].n)}</b></div>
+   <div class="kv"><span>Check by</span><b>${i.check?dt(i.check)+(due(i)?' <span class="tag t-warn">due</span>':""):"no date"}</b></div>
+   <div class="kv"><span>Source</span><b>${esc(i.source)}</b></div>
+   <div class="kv"><span>On this computer</span><b>${i.kind==="Link"?"link only":i.local[U.mac]?(i.keep[U.mac]?"yes, kept":"yes"):"downloads when opened"}</b></div>
+   ${i.kind==="Video"&&i.size>200?`<label class="kv" style="cursor:pointer"><span>Keep on this computer</span><input type="checkbox" data-act="keep" ${i.keep[U.mac]?"checked":""} aria-label="Keep on this computer"></label>`:""}
+   <div class="acts"><button type="button" class="sb pri" data-act="open">${i.kind==="Link"?"Open link":"Open in its own app"}</button>${i.kind!=="Link"?`<button type="button" class="sb" data-act="copy">Save a copy</button><button type="button" class="sb" data-act="print">Print</button>`:""}
+    <button type="button" class="sb" data-act="star">${(S.stars[me()]||[]).includes(i.id)?"★ Unstar":"☆ Star"}</button>${isMgr()?`<button type="button" class="sb" data-act="pin">${i.pin?"Unpin from shelf":"Pin for all"}</button>`:""}</div>
+   <div class="acts"><button type="button" class="sb" data-act="edition" ${can?"":"disabled"}>New edition…</button><button type="button" class="sb" data-act="move" ${can?"":"disabled"}>Move to…</button><button type="button" class="sb" data-act="checkdate" ${can||i.owner===U.role?"":"disabled"}>Set check date…</button><button type="button" class="sb" data-act="archask" ${can?"":"disabled"}>Archive…</button></div>
+   ${can?"":`<p class="why" style="margin:6px 0 0">${esc(whyNot(i))}</p>`}
+   <div class="eds"><b>Editions</b>${i.eds.slice().reverse().map(e=>`<div><span>${e.n===i.cur?"<b>":""}Edition ${e.n} · ${dt(e.date)} · ${esc(PEOPLE[e.by].n)}${e.n===i.cur?" (current)</b>":""}</span><span class="status">${esc(e.note)}</span>${e.n!==i.cur?`<button type="button" class="sb" data-act="preved" data-n="${e.n}" style="margin-left:auto">Preview</button>`:""}</div>`).join("")}</div></aside>`;
+}
+function dlgHTML(){const d=U.dlg,i=S.items.find(x=>x.id===d.id);
+  const foot=(ok,okCls)=>`<div class="foot"><button type="button" class="sb" data-act="cancel">Cancel</button>${ok?`<button type="button" class="sb ${okCls||"pri"}" data-act="ok">${ok}</button>`:""}</div>`;
+  switch(d.t){
+  case"add":{const plus3=String(+TODAY.slice(0,4)+3)+TODAY.slice(4);
+    return`<h4>Add files to ${esc(U.path||"Library")}</h4>
+     <p class="status">In the program this opens your computer's file chooser (or you drag files in). Sample files:</p>
+     ${d.files.map((f,k)=>`<label class="ck"><input type="checkbox" data-fk="${k}" ${f.on?"checked":""} ${f.patient?"disabled":""}><span>${icon(f.kind)} ${esc(f.name)} · ${size(f.size)}${f.patient?`<br><span class="tag t-warn">Looks like a patient photo. Patient files go to Patient Archive, not here.</span>`:f.kind==="Keynote"||f.kind==="Pages"?`<br><span class="status">A PDF copy is made so Windows computers can show and search it.</span>`:f.kind==="Video"&&f.size>200?`<br><span class="status">Over 200 MB: other computers download it when it is first opened.</span>`:""}</span></label>`).join("")}
+     <label for="d-owner">Owner (reviews it)</label><select id="d-owner">${["anna","ben","cara","l"].map(p=>`<option value="${p}" ${p===(U.role==="office"?"cara":U.role)?"selected":""}>${PEOPLE[p].n}</option>`).join("")}</select>
+     <label for="d-check">Check by (suggested: 3 years)</label><input type="date" id="d-check" value="${plus3}">
+     <label for="d-src">Source and licence</label><select id="d-src">${SOURCES.slice(0,3).map(s=>`<option>${s}</option>`).join("")}</select>
+     <p class="status" style="margin-top:8px">A web page or MSF guide? <button type="button" class="sb" data-act="linkdlg">Add a link instead</button></p>${foot("Add files")}`}
+  case"link":return`<h4>Add a link to ${esc(U.path||"Library")}</h4><p class="status">For guides that may not be copied in (MSF, paid books). It opens in the web browser and needs internet.</p><label for="d-ln">Name</label><input type="text" id="d-ln" value="MSF clinical guidelines"><label for="d-lu">Address</label><input type="text" id="d-lu" value="medicalguidelines.msf.org">${foot("Add link")}`;
+  case"folder":return`<h4>New folder in ${esc(U.path||"Library")}</h4><label for="d-fn">Name</label><input type="text" id="d-fn" value="Neonates">${foot("Make folder")}`;
+  case"edition":return`<h4>New edition of “${esc(i.name)}”</h4><p class="status">Choose the new file (sample: “${esc(i.name)} 2027.${i.kind==="PDF"?"pdf":"docx"}”). It replaces edition ${i.cur} in the list; edition ${i.cur} is kept behind it, stamped “Superseded”.</p><label for="d-en">What changed</label><input type="text" id="d-en" value="Dose table updated">${foot("Add edition "+(i.eds.length+1))}`;
+  case"move":return`<h4>Move “${esc(i.name)}” to…</h4><select id="d-mv" aria-label="Folder">${S.folders.map(f=>`<option ${f===i.folder?"selected":""}>${esc(f)}</option>`).join("")}</select>${foot("Move")}`;
+  case"check":return`<h4>Check-by date for “${esc(i.name)}”</h4><p class="status">The owner reviews the file by then. Leave empty for no date.</p><input type="date" id="d-cd" value="${String(+TODAY.slice(0,4)+3)+TODAY.slice(4)}" aria-label="Check by">${foot("Save date")}`;
+  case"archive":return`<h4>Archive “${esc(i.name)}”?</h4><p>It leaves the Library on every computer. A manager can bring it back from Archived.</p>${foot("Archive file")}`;
+  case"del":return`<h4>Delete “${esc(i.name)}” for good?</h4><p>Added today by ${esc(PEOPLE[i.by].n)}. It is removed from every computer and can't be brought back. The change log keeps a line saying who deleted it.</p>${foot("Delete for good","danger")}`;
+  case"print":return`<h4>Print “${esc(i.name)}”</h4><div class="paper"><b>${esc(i.name)}</b><span style="color:#555">page 1 of ${Math.max(1,Math.round(i.size*3))}</span><span style="margin-top:8px">…</span><span class="ft">Uncontrolled when printed · printed ${dt(TODAY)} · Edition ${i.cur} · REACH Medical Library</span></div>${foot("Print")}`;
+  case"nonet":return`<h4>“${esc(i.name)}” isn't on this computer yet</h4><p>It is a ${size(i.size)} video and this computer has no internet now. It opens once you are online; tick “Keep on this computer” next time to have it ready offline.</p><div class="foot"><button type="button" class="sb pri" data-act="cancel">OK</button></div>`;
+  }return""}
+/* ---------- actions ---------- */
+function toast(t){U.toast=t;draw();clearTimeout(toast.h);toast.h=setTimeout(()=>{U.toast="";draw()},2600)}
+function act(a,el){const i=S.items.find(x=>x.id===U.sel);
+  switch(a){
+  case"add":U.dlg={t:"add",files:[{name:"Hypoglycaemia protocol",kind:"PDF",size:0.5,on:true},{name:"Snakebite poster",kind:"Photo",size:2.2,on:true},{name:"Neonatal resuscitation",kind:"Keynote",size:31,on:false},{name:"Cannulation",kind:"Video",size:350,on:false},{name:"J. Doe wound day 3",kind:"Photo",size:3.4,on:false,patient:true}]};break;
+  case"linkdlg":U.dlg={t:"link"};break;
+  case"folder":U.dlg={t:"folder"};break;
+  case"edition":U.dlg={t:"edition",id:i.id};break;
+  case"move":U.dlg={t:"move",id:i.id};break;
+  case"checkdate":U.dlg={t:"check",id:i.id};break;
+  case"archask":U.dlg={t:"archive",id:i.id};break;
+  case"delask":U.dlg={t:"del",id:+el.dataset.id};break;
+  case"print":U.dlg={t:"print",id:i.id};break;
+  case"cancel":U.dlg=null;break;
+  case"close":U.sel=null;U.prevEd=null;break;
+  case"ok":return ok();
+  case"open":if(i.kind==="Link"){toast("Opens "+i.url+" in the web browser");return}
+    if(!i.local[U.mac]){if(U.net==="off"){U.dlg={t:"nonet",id:i.id};break}i.local[U.mac]=true;toast("Downloaded "+size(i.size)+" · now on this computer");return}
+    toast("Opens in "+({PDF:"Preview",Word:"Word",Excel:"Excel",PowerPoint:"PowerPoint",Keynote:"Keynote",Pages:"Pages",Numbers:"Numbers",Video:"the video player",Photo:"Photos"}[i.kind]));return;
+  case"copy":toast("Saved a copy of edition "+i.cur+" to Downloads");return;
+  case"star":{const s=S.stars[me()]||(S.stars[me()]=[]);const k=s.indexOf(i.id);k<0?s.push(i.id):s.splice(k,1);break}
+  case"pin":i.pin=!i.pin;break;
+  case"keep":i.keep[U.mac]=el.checked;if(el.checked){if(U.net==="off"&&!i.local[U.mac]){i.keep[U.mac]=false;toast("No internet: it is kept once it can download");return}i.local[U.mac]=true}break;
+  case"preved":U.prevEd=+el.dataset.n;break;
+  case"back":U.prevEd=null;break;
+  case"bringback":{const n=+el.dataset.n,old=i.eds.find(e=>e.n===n);i.eds.push({n:i.eds.length+1,date:TODAY,by:U.role,note:"Edition "+n+" brought back"});i.cur=i.eds.length;U.prevEd=null;toast("Edition "+n+" is current again, as edition "+i.cur);return}
+  case"restore":{const x=S.items.find(y=>y.id===+el.dataset.id);x.archived=false;toast("“"+x.name+"” is back in "+x.folder);return}
+  case"deliver":S.pending[U.mac]=[];toast("Arrived through the shared folder");return;
+  case"seen":S.log.forEach(l=>l.seen=true);break;
+  case"two":{const x=S.items.find(y=>y.id===4);x.eds.push({n:x.eds.length+1,date:TODAY,by:"anna",note:"Made offline at the clinic"});x.eds.push({n:x.eds.length+1,date:TODAY,by:"ben",note:"Made offline on the aircraft (later)"});x.cur=x.eds.length;S.log.push({type:"two",id:4,name:x.name,who:"Anna and Dr Ben",seen:false});U.role="cara";document.getElementById("c-role").value="cara";U.path="Protocols/Obstetrics";U.sel=4;U.q="";break}
+  }
+  draw();
+}
+function ok(){const d=U.dlg,i=S.items.find(x=>x.id===d.id);const v=id=>document.getElementById(id);
+  switch(d.t){
+  case"add":{const chosen=d.files.filter((f,k)=>v("d-owner")&&document.querySelector(`[data-fk="${k}"]`).checked);if(!chosen.length){toast("Tick at least one file");return}
+    chosen.forEach(f=>{const n=it(nextId++,f.name,f.kind,U.path,f.size,[[TODAY,U.role]],v("d-owner").value,v("d-check").value,v("d-src").value,{pdf:f.kind==="Keynote"||f.kind==="Pages",addedToday:true});n.local[U.mac]=true;S.items.push(n);S.pending[U.mac==="d"?"l":"d"].push(n.id)});
+    U.dlg=null;toast(chosen.length+" added · on its way to the other Mac");return}
+  case"link":{const n=it(nextId++,v("d-ln").value||"Link","Link",U.path,0,[[TODAY,U.role]],U.role==="office"?"cara":U.role,"","Link only",{url:v("d-lu").value,addedToday:true});S.items.push(n);S.pending[U.mac==="d"?"l":"d"].push(n.id);U.dlg=null;toast("Link added");return}
+  case"folder":{const nm=(v("d-fn").value||"").trim();if(!nm){toast("Give the folder a name");return}const p=(U.path?U.path+"/":"")+nm;if(S.folders.includes(p)){toast("That folder is already here");return}S.folders.push(p);U.dlg=null;toast("Folder “"+nm+"” made");return}
+  case"edition":i.eds.push({n:i.eds.length+1,date:TODAY,by:U.role,note:v("d-en").value||"New edition"});i.cur=i.eds.length;i.check=String(+TODAY.slice(0,4)+3)+TODAY.slice(4);U.dlg=null;toast("Edition "+i.cur+" is current; edition "+(i.cur-1)+" is kept, stamped Superseded");return;
+  case"move":i.folder=v("d-mv").value;U.dlg=null;U.path=i.folder;toast("Moved to "+i.folder);return;
+  case"check":i.check=v("d-cd").value;U.dlg=null;toast(i.check?"Check by "+dt(i.check):"No check date");return;
+  case"archive":i.archived=true;U.sel=null;U.dlg=null;toast("Archived · a manager can bring it back");return;
+  case"del":S.items=S.items.filter(x=>x.id!==d.id);S.log.push({type:"del",name:i.name,by:U.role});U.dlg=null;toast("Deleted for good · noted in the change log");return;
+  case"print":U.dlg=null;toast("Sent to the printer");return;
+  }}
+function bindWin(){const w=document.getElementById("win");
+  w.querySelectorAll("[data-path]").forEach(b=>b.onclick=e=>{e.stopPropagation();U.path=b.dataset.path;U.q="";U.sel=null;U.prevEd=null;U.archivedView=false;draw()});
+  w.querySelectorAll("[data-sel]").forEach(b=>b.onclick=()=>{U.sel=+b.dataset.sel;U.prevEd=null;if(b.dataset.keep!==undefined)U.path=b.dataset.keep;draw()});
+  w.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>{const i=S.items.find(x=>x.id===+b.dataset.open);U.path=i.folder;U.sel=i.id;U.q="";U.prevEd=null;U.archivedView=false;draw()});
+  w.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{U.archivedView=b.dataset.go==="arch";U.sel=null;U.q="";draw()});
+  w.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{U.view=b.dataset.view;draw()});
+  w.querySelectorAll("[data-sort]").forEach(b=>b.onclick=()=>{const k=b.dataset.sort;U.sortDir=U.sortBy===k?-U.sortDir:1;U.sortBy=k;draw()});
+  w.querySelectorAll("[data-act]").forEach(b=>{if(b.type==="checkbox")b.onchange=()=>act(b.dataset.act,b);else b.onclick=()=>act(b.dataset.act,b)});
+  w.querySelectorAll("[data-recent]").forEach(b=>b.onclick=()=>{U.q=b.dataset.recent;U.qFocus=false;draw()});
+  w.querySelectorAll("[data-scope]").forEach(b=>b.onclick=()=>{U.scope="all";draw()});
+  w.querySelectorAll("[data-fk]").forEach(c=>c.onchange=()=>{U.dlg.files[+c.dataset.fk].on=c.checked});
+  const vs=document.getElementById("vsel");if(vs)vs.onchange=()=>{U.view=vs.value;draw()};
+  const sc=document.getElementById("scope");if(sc)sc.onchange=()=>{U.scope=sc.value;draw()};
+  const r=document.getElementById("tsize");if(r)r.oninput=()=>{U.tsize=+r.value;const t=w.querySelector(".tiles");if(t){t.style.gridTemplateColumns=`repeat(auto-fill,minmax(${U.tsize}px,1fr))`;t.querySelectorAll(".pv").forEach(p=>p.style.fontSize=Math.round(U.tsize/(p.classList.contains("fold")?4:6))+"px")}};
+  const q=document.getElementById("q");if(q){
+    q.onfocus=()=>{if(!U.qFocus&&!U.q){U.qFocus=true;draw();const n=document.getElementById("q");n.focus()}};
+    q.oninput=()=>{U.q=q.value;U.qFocus=false;U.sel=null;draw();const n=document.getElementById("q");n.focus();n.setSelectionRange(n.value.length,n.value.length)};
+    q.onkeydown=e=>{if(e.key==="Enter"&&U.q.trim()){S.recent=[U.q.trim()].concat(S.recent.filter(x=>x!==U.q.trim())).slice(0,3)}if(e.key==="Escape"){U.q="";draw()}};
+  }
+}
+/* ---------- the parts ---------- */
+const PARTS=[
+ {id:"F20.1",tab:"1 · Screen and views",title:"F20.1 · The Library screen",setup:{role:"anna",path:"Protocols"},
+  how:["Open <b>Library</b> in the menu (under Patient Archive and Roster).","Click a folder to go in; click a name in the path (Library › Protocols) to go back up.","Switch <b>List · Columns · Tiles</b>. In Tiles, drag <b>Size</b>.","In List, click a column heading to sort; click again to reverse."],
+  task:"Click “Library” in the path, open <b>Forms</b> (it is empty), then set the Window control to “narrow / iPad” and see how the views fold.",
+  done:["Menu entry “Library” sits under Patient Archive and Roster, in the Medical Suite only","Folders inside folders, any depth; the path above the list goes back up","List, Columns and Tiles; Tiles has a size slider; file names stay visible in every view","List sorts by name, kind, date or size; a second click reverses","At about 900 px and on iPad: one “View” menu, the path starts with “…”, no Columns","An empty folder says so and offers Add files / New folder (to those allowed)"]},
+ {id:"F20.2",tab:"2 · Adding",title:"F20.2 · Adding files, folders and links",setup:{role:"anna",path:"Protocols/Obstetrics"},
+  how:["Press <b>Add files…</b> (or drag files onto the list).","Tick the files. Choose the <b>owner</b>, check the <b>check-by date</b> (3 years is filled in) and the <b>source</b>.","For MSF or paid guides press <b>Add a link instead</b>.","<b>New folder</b> makes a folder where you are."],
+  task:"Add files: notice the patient photo can't be ticked, the Keynote file gets a PDF copy, the big video is marked. Then add a link and a folder “Neonates”.",
+  done:["Add files and New folder buttons; dragging files in does the same","Each new file: owner, edition 1, check-by suggested 3 years out (can change or clear), source and licence","A file that looks like a patient's is stopped with “Patient files go to Patient Archive”","Links can be added as items; they open in the web browser","Keynote and Pages files get a PDF copy made on the Mac","The new file shows at once on this computer and is sent to the other computers"]},
+ {id:"F20.3",tab:"3 · Sharing and offline",title:"F20.3 · Sharing between computers, and working offline",setup:{role:"ben",path:"Training/Videos"},
+  how:["Each file says in words where it is: <b>On this computer</b> or <b>Downloads when opened · size</b>.","Videos over 200 MB wait until someone opens them. Tick <b>Keep on this computer</b> to have one ready offline.","A file added on one Mac travels to the others through the shared folder; the program keeps its own copy on each Mac."],
+  task:"Set Internet to “off” and open “Splinting a femur”: it explains why it can't. Set Internet “on”, open it again. Then add a file, switch “This computer” to Dr L.'s MacBook and let it arrive.",
+  done:["Every file says in words whether it is on this computer (never an icon alone)","Everything is kept on every computer, except videos over 200 MB, which download when first opened","“Keep on this computer” keeps a big video for good","Opening a missing file with no internet says why and what to do","Files reach the other computers through the shared iCloud folder; the program keeps its own copy and never relies on iCloud's own storage saving","Signing out never removes the offline copies"]},
+ {id:"F20.4",tab:"4 · Search",title:"F20.4 · Search",setup:{role:"anna",path:"Protocols"},
+  how:["Type in the one search box at the top: results appear as you type.","It finds names, kinds, dates and words <b>inside</b> documents, and shows the line it found.","Choose <b>Whole Library</b> or <b>This folder</b>. Click the empty box to see recent searches.","Esc clears the search."],
+  task:"Search “magnesium”: two files, found by the words inside. Then switch to “This folder” while in Protocols › Obstetrics.",
+  done:["One search box at the top of the screen (the program's own, Q97)","Finds names, kind and date, and words inside PDF, Word, Excel, Pages, Numbers and Keynote files (photos and videos by name)","Results as you type, with the line where the word was found","Whole Library or this folder","Recent searches offered in the empty box","“Nothing found” offers to search the whole Library"]},
+ {id:"F20.5",tab:"5 · Opening and printing",title:"F20.5 · Opening, saving a copy and printing",setup:{role:"anna",path:"Protocols",sel:3},
+  how:["Click a file: the <b>preview pane</b> opens on the right (✕ closes it). In a narrow window it opens over the list.","<b>Open in its own app</b>, <b>Save a copy</b> and <b>Print</b> are always there.","Keynote and Pages files are shown from their PDF copy, so Windows computers can show them too."],
+  task:"Open “MedEvac handover”, then Print it and look at the footer of the page.",
+  done:["Preview inside the program for PDF, photos, videos and (on a Mac) Office and Apple files; Windows uses the PDF copy","“Open in its own app” and “Save a copy” always present","Printed pages carry “Uncontrolled when printed · printed <date> · Edition N”","The pane shows edition, owner, check-by, source, offline status and editions","The pane can be closed; on narrow windows it covers the list"]},
+ {id:"F20.6",tab:"6 · Editions",title:"F20.6 · New editions",setup:{role:"cara",path:"Protocols/Obstetrics",sel:4},
+  how:["Select a file and press <b>New edition…</b>: the new file replaces it in the list.","Earlier editions stay under <b>Editions</b>. <b>Preview</b> shows one stamped “Superseded”; <b>Bring back</b> makes it current again (as a new edition, so nothing is lost)."],
+  task:"As Cara (a manager; Dr L. added this file), add a new edition of “Eclampsia protocol”. Preview edition 2 and look at the stamp. Then press the button below to see two editions made offline at the same time.",
+  extra:`<button type="button" class="btn ghost" id="two">Show: two new editions made offline at once</button>`,
+  done:["A new edition replaces the file in the list; the list shows one file, the newest","Earlier editions kept, with date, who and what changed","An earlier edition previews with a “Superseded” stamp, on screen and in print","Bringing one back makes it current as a new edition; nothing is overwritten","Two new editions made offline at once: both kept, the newest current, Manage told; never a duplicate file"]},
+ {id:"F20.7",tab:"7 · Check by",title:"F20.7 · Check-by dates",setup:{role:"cara",path:"Protocols"},
+  how:["A file past its check-by date shows a yellow <b>Check due</b> tag.","Home tells the managers which files are due.","The owner (or a manager) reviews it: <b>New edition…</b> or <b>Set check date…</b>."],
+  task:"As Cara, follow the Home note to “Malaria in adults” and set a new check date.",
+  done:["Check-by is optional, suggested at 3 years when a file is added","A due file shows “Check due” in every view","Home lists due files for Manage","The owner or a manager sets a new date or adds a new edition; a new edition moves the date 3 years on"]},
+ {id:"F20.8",tab:"8 · Stars and pinned",title:"F20.8 · Stars and the pinned shelf",setup:{role:"anna",path:"Drug guides"},
+  how:["<b>☆ Star</b> a file: it appears under <b>My stars</b> in the menu, for you only.","Managers <b>Pin for all</b>: it appears under <b>Pinned for all</b> for everyone."],
+  task:"Star “Burns: rule of nines” as Anna, then switch to Dr Ben: his stars are his own. Switch to Cara and pin a file.",
+  done:["Each person stars their own files; stars are personal","Managers pin files for everyone; the shelf sits near the top of the menu","One click on a star or pin opens the file in its folder"]},
+ {id:"F20.9",tab:"9 · Who may do what",title:"F20.9 · Who may do what",setup:{role:"anna",path:"Protocols",sel:1},
+  how:["<b>Nurses and doctors</b> (Work) add files and folders and change their own.","<b>Managers</b> (Manage) move, rename and archive anyone's, pin the shelf and bring archived files back.","<b>Management</b> opens, searches and saves a copy.","A greyed button says why, right next to it."],
+  task:"As Anna, select “PNG treatment guidelines” (Dr L.'s): the buttons are grey with the reason. Switch to Cara, then to Office.",
+  done:["Work: add files and folders, change own files","Manage: change anyone's, pin, see Archived, bring back","Management: open, search, save a copy; no add or change","Every greyed button says why next to it","Dispatch, pilots, engineering and ground crew don't see the Library"]},
+ {id:"F20.10",tab:"10 · Archive",title:"F20.10 · Archive instead of delete",setup:{role:"cara",path:"Protocols",arch:true},
+  how:["<b>Archive…</b> asks first, then the file leaves the Library on every computer.","Managers find it under <b>Archived</b> and <b>Bring back</b>.","<b>Delete for good</b> exists only for a file added by mistake in the last 24 hours, by a manager, and is logged."],
+  task:"As Cara, look at Archived: bring “Test upload” back, archive it again, then delete it for good.",
+  done:["Archive asks first and names what happens","Archived files can be brought back by Manage","Delete for good only for a file added in the last 24 hours, Manage level, written in the change log","Nothing else is ever deleted"]}];
+const KEY="md5-demo-approvals";
+let appr={},cur=0,db=null;
+try{appr=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){}
+function tabs(){document.getElementById("tabs").innerHTML=PARTS.map((p,i)=>`<button type="button" data-t="${i}" ${i===cur?'aria-current="step"':""} class="${appr[p.id]?(appr[p.id].answer==="ok"?"ok":"ch"):""}">${esc(p.tab)}</button>`).join("")+`<button type="button" data-t="${PARTS.length}" ${cur===PARTS.length?'aria-current="step"':""}>All parts</button>`;
+  document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>go(+b.dataset.t))}
+function go(i){cur=i;const p=PARTS[i];
+  if(p){const s=p.setup;U.role=s.role;document.getElementById("c-role").value=s.role;U.path=s.path;U.sel=s.sel||null;U.q="";U.dlg=null;U.prevEd=null;U.archivedView=!!s.arch;U.view="list"}
+  card();tabs();draw();window.scrollTo(0,0)}
+function card(){const c=document.getElementById("card");
+  if(cur===PARTS.length){c.innerHTML=`<h2>All parts</h2><ul>${PARTS.map(p=>`<li><b>${p.id}</b> ${esc(p.title.split(" · ")[1])}: ${appr[p.id]?(appr[p.id].answer==="ok"?"approved":"change: “"+esc(appr[p.id].note||"")+"”"):"not answered yet"}</li>`).join("")}</ul>
+    <div class="row2"><button type="button" class="btn" id="allok">Approve all ten parts</button></div><p class="status" id="msg" style="margin-top:8px"></p>
+    <p class="status">When every part is approved, Claude writes these “it must” lists into the project checklist as the Master Checklist, and shows it to you once more.</p>`;
+    document.getElementById("allok").onclick=async()=>{for(const p of PARTS){if(!appr[p.id]||appr[p.id].answer!=="change")await store(p.id,{answer:"ok",note:"",at:new Date().toISOString(),all:true})}tabs();card();msg()};return}
+  const p=PARTS[cur],a=appr[p.id]||{};
+  c.innerHTML=`<h2>${esc(p.title)}</h2><h3>How to use it</h3><ol>${p.how.map(h=>`<li>${h}</li>`).join("")}</ol>
+   <div class="try"><b>Try this:</b> ${p.task}</div>${p.extra?`<div class="row2">${p.extra}</div>`:""}
+   <h3>The finished program must</h3><ul class="done">${p.done.map(d=>`<li>${esc(d)}</li>`).join("")}</ul>
+   <h3>Your answer</h3><div class="row2"><button type="button" class="btn" data-ans="ok" aria-pressed="${a.answer==="ok"}">Approve ${p.id}</button><button type="button" class="btn ghost" data-ans="change" aria-pressed="${a.answer==="change"}">Change something</button></div>
+   <textarea id="note" placeholder="What to change (needed with “Change something”)">${esc(a.note||"")}</textarea>
+   <p class="status" id="msg" style="margin-top:8px">${a.answer?(a.sent?"Saved for Claude.":"Saved in this browser; it is sent to Claude as soon as the page can reach Claude."):""}</p>
+   <div class="row2"><button type="button" class="btn ghost" id="next">${cur<PARTS.length-1?"Next part →":"See all parts →"}</button></div>`;
+  c.querySelectorAll("[data-ans]").forEach(b=>b.onclick=async()=>{const note=document.getElementById("note").value.trim();
+    if(b.dataset.ans==="change"&&!note){document.getElementById("msg").textContent="Write what to change first.";return}
+    await store(p.id,{answer:b.dataset.ans,note,at:new Date().toISOString()});tabs();card()});
+  document.getElementById("next").onclick=()=>go(cur+1);
+  const t=document.getElementById("two");if(t)t.onclick=()=>act("two");
+}
+function msg(){const m=document.getElementById("msg");if(m)m.textContent=db?"Saved for Claude. Tell Claude in chat.":"Saved in this browser; it is sent to Claude as soon as the page can reach Claude. If that doesn't happen, tell Claude your answers in chat."}
+async function store(id,rec){rec.sent=false;appr[id]=rec;
+  if(db){try{await db.collection("approvals").doc(id).set({answer:rec.answer,note:rec.note,at:rec.at});rec.sent=true}catch(e){}}
+  try{localStorage.setItem(KEY,JSON.stringify(appr))}catch(e){}}
+async function flush(){for(const [id,r] of Object.entries(appr)){if(!r.sent){try{await db.collection("approvals").doc(id).set({answer:r.answer,note:r.note,at:r.at});r.sent=true}catch(e){}}}try{localStorage.setItem(KEY,JSON.stringify(appr))}catch(e){}card()}
+/* demo controls */
+document.getElementById("c-role").onchange=e=>{U.role=e.target.value;U.archivedView=U.archivedView&&U.role==="cara";draw()};
+document.getElementById("c-mac").onchange=e=>{U.mac=e.target.value;draw()};
+document.getElementById("c-net").onchange=e=>{U.net=e.target.value;draw()};
+document.getElementById("c-wid").onchange=e=>{U.wid=e.target.value;draw()};
+document.getElementById("c-reset").onclick=()=>{S=fresh();go(cur)};
+go(0);
+try{window.claude&&window.claude.use&&window.claude.use("db").then(d=>{db=d;if(!d)return;
+  d.collection("approvals").get().then(snap=>{const docs=snap&&(snap.docs||snap);(Array.isArray(docs)?docs:[]).forEach(x=>{const v=typeof x.data==="function"?x.data():(x.data??x);const id=x.id;if(id&&v&&v.answer&&!appr[id])appr[id]={...v,sent:true}});tabs();flush()}).catch(()=>flush())}).catch(()=>{})}catch(e){}
+}
+</script>

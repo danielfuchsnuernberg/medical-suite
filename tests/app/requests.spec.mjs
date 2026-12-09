@@ -22,10 +22,10 @@ const width = () => page.locator(".side").evaluate(e => Math.round(e.getBounding
 test("B70 one icon family: a gear for Settings and a different icon for every menu entry", async () => {
   await launch();
   const icons = await page.locator(".side .nav button[data-view] svg").evaluateAll(s => s.map(x => ({ name: x.dataset.icon, html: x.innerHTML })));
-  expect(icons).toHaveLength(12);
+  expect(icons).toHaveLength(13);                                              // MD5 (F20.1): Library
   expect(icons.every(i => i.html.length > 20)).toBe(true);                         // every icon is drawn
-  expect(new Set(icons.map(i => i.name)).size).toBe(12);                           // no two entries share one
-  expect(new Set(icons.map(i => i.html)).size).toBe(12);
+  expect(new Set(icons.map(i => i.name)).size).toBe(13);                           // no two entries share one
+  expect(new Set(icons.map(i => i.html)).size).toBe(13);
   const gear = await page.locator('.side [data-view="settings"] svg').innerHTML();
   expect(gear).toContain("M12.22 2h-.44");                                         // the gear's outline
   expect(gear).not.toContain("M12 2v3");                                           // not the eight rays of a sun

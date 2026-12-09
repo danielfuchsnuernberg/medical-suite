@@ -1,5 +1,9 @@
 // What the screens get: which platform, whether this is a program test, and the backups folder (F13.1; main.cjs checks every name).
-const { contextBridge, ipcRenderer } = require("electron");
+const { contextBridge, ipcRenderer, webUtils } = require("electron");
+// MD5 (F20): the Library. A file comes in only as a File a person picked or dropped (its path never reaches the screens).
+const lib = (name) => (...a) => ipcRenderer.invoke("library:" + name, ...a);
+const library = { stage: (files) => ipcRenderer.invoke("library:stage", Array.from(files).map(f => webUtils.getPathForFile(f)).filter(Boolean)),
+  ...Object.fromEntries(["store", "storeBytes", "status", "fetch", "push", "size", "read", "open", "openLink", "saveCopy", "print", "canMakePdf", "makePdf", "purge"].map(n => [n, lib(n)])) };
 contextBridge.exposeInMainWorld("md", { platform: process.platform, test: process.argv.includes("--md-test"), testOffline: process.argv.includes("--md-test-offline"), testEmpty: process.argv.includes("--md-test-empty"), trial: process.argv.includes("--md-trial"),
   // B425: this program runs translated (the Intel build on an Apple-chip Mac): the screens show a red band
   translated: process.argv.includes("--md-translated"),
@@ -25,6 +29,7 @@ contextBridge.exposeInMainWorld("md", { platform: process.platform, test: proces
   // B321: the sign-out mark main keeps outside the database (signedOut waits until it is made); stayKept once "stay signed in"
   // was saved after a sign-in; stayOk: whether "stay signed in" may be honoured at this start
   session: { signedOut: () => ipcRenderer.sendSync("md:signed-out") === true, stayKept: () => ipcRenderer.sendSync("md:stay-kept") === true, stayOk: () => ipcRenderer.invoke("md:stay-ok") },
+  library,
   // Q73 = A: the controlled-drug register printed or saved as a PDF (main.cjs loads the page with scripts off)
   print: { register: (how, html, footer, fileName) => ipcRenderer.invoke("register:print", how, html, footer, fileName) },
   // B79: the DEMO / real switch, and the shared folder (main.cjs writes only this computer's own file)

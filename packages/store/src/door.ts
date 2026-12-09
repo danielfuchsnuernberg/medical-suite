@@ -3,7 +3,7 @@
 // - A change is shown only after it has been saved; a failed save changes nothing and turns the light red (B22, F3.6).
 // - Old saved data is carried into a new version; built-in data is only ever added to an empty store (B3, F3.7).
 // - With a server, waiting messages are sent and other computers' messages fetched; each counted once (F3.2, F3.4).
-import { makeChange, newRecordId, can, APP_CODE, categoryId, mayApprove, changeOrder, todayIn, formatCalendarDate, type Change, type ChangeOp, type StoredRecord, type Moment } from "@md/core";
+import { makeChange, newRecordId, can, APP_CODE, categoryId, mayApprove, changeOrder, todayIn, formatCalendarDate, isLibraryType, type Change, type ChangeOp, type StoredRecord, type Moment } from "@md/core";
 import { MemoryBackend, type Backend } from "./backend";
 import type { Transport } from "./transport";
 import { fold, FROZEN, step, baseCountry, saveKey, MUTUAL_DECIDED, type CountFlag, type CheckAfterLoss, type Tables, type MutualTake } from "./fold";
@@ -705,7 +705,7 @@ export class Door {
     for (const t of new Set([...want.keys(), ...have.keys()])) {
       // B245: what only the Head Doctor decides is never set back: import rows waiting for her, and controlled drugs (their mark,
       // their details, their state); so the rest of the restore is never refused because of them
-      if (FROZEN.has(t) || t === "event" || t === "importwait") continue;
+      if (FROZEN.has(t) || t === "event" || t === "importwait" || isLibraryType(t)) continue;   // MD5: a restore leaves the Library as it is
       const W = want.get(t) ?? new Map(), H = have.get(t) ?? new Map();
       for (const [id, w] of W) {
         const h = H.get(id), wd = fieldsOf(t, w);

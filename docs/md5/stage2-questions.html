@@ -1,0 +1,445 @@
+<title>Medical Library questions</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="Question page for a medical team's document library inside a stock program: what goes in, where files are kept, offline copies, who may add or remove, versions, check-by dates, previews, search, favourites, checklists, access and devices. A working mock of the library screen changes with each answer, one question at a time, and answers are saved.">
+<style>
+/* VOICE work: a calm design review for a pilot who decides.
+   IDEA the review sheet pinned next to the real screen: the Library as it would look in REACH Medical Suite.
+   PICTURE a working mock of the Library (list, columns, tiles, tile size, folders, search) that changes with each answer.
+   COLOUR the app's own teal and greys, yellow for "needs attention", red for danger.
+   TYPE Inter (system fallback).
+   LAYOUT one question at a time: picture left, explanation and answers right; stacked on a phone. */
+:root{color-scheme:light dark;
+--bg:light-dark(#F4F4F6,#121218);--surface:light-dark(#fff,#1c1c24);--side:light-dark(#EDEDF1,#17171e);
+--border:light-dark(#E1E1E8,#2e2e38);--ink:light-dark(#1B1B23,#ececf2);--muted:light-dark(#5E5E6A,#a4a4b2);
+--accent:light-dark(#0E7490,#3fb3cf);--soft:light-dark(#e3f3f7,#173640);--warn:light-dark(#a15c07,#f0a54a);
+--warnbg:light-dark(#fff4e0,#33260f);--red:light-dark(#b91c1c,#f07a7a);--redbg:light-dark(#fde8e8,#3a1717);
+--green:light-dark(#15803d,#5fd08a);--greenbg:light-dark(#e6f6ec,#14301f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding-block:24px 64px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.08;letter-spacing:-.02em;margin:0 0 8px;text-wrap:balance}
+h2{font-size:22px;line-height:1.2;margin:0 0 8px}
+p{margin:0 0 12px;max-width:68ch}
+.lead{color:var(--muted);font-size:17px}
+.steps{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0}
+.steps button{font:inherit;font-size:14px;padding:8px 14px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--ink);cursor:pointer;min-height:44px;white-space:nowrap}
+.steps button[aria-current=step]{background:var(--accent);border-color:var(--accent);color:#fff}
+.steps .done::after{content:" ✓"}
+.grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:960px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px}
+.why{display:grid;gap:12px;margin:12px 0}
+.why div{border-left:4px solid var(--border);padding:2px 0 2px 12px;font-size:15px}
+.why div.w{border-color:var(--warn)}
+.why b{display:block;font-size:14px}
+.opts{display:grid;gap:12px;margin-top:16px}
+.opt{display:block;text-align:left;font:inherit;color:var(--ink);background:var(--surface);border:2px solid var(--border);border-radius:12px;padding:12px 16px;cursor:pointer;min-height:44px}
+.opt:hover{border-color:var(--accent)}
+.opt[aria-pressed=true]{border-color:var(--accent);background:var(--soft)}
+.opt .t{font-weight:700;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.opt .d{color:var(--muted);font-size:15px;margin-top:4px;display:block}
+.pill{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.rec{background:var(--accent);color:#fff}.mid{background:var(--warnbg);color:var(--warn)}
+button:focus-visible,textarea:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+textarea{width:100%;font:inherit;font-size:16px;padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--ink);min-height:64px;margin-top:12px}
+.save{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.btn{font:inherit;font-weight:600;border-radius:8px;padding:10px 18px;border:0;background:var(--accent);color:#fff;cursor:pointer;min-height:44px}
+.btn.ghost{background:var(--surface);color:var(--ink);border:1px solid var(--border)}
+.status{font-size:14px;color:var(--muted)}
+.say{display:inline-block;font-size:13px;font-weight:600;background:var(--warn);color:#fff;border-radius:6px;padding:2px 8px;margin:0 0 8px}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 0;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:999px;overflow:hidden;flex-wrap:wrap}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--surface);color:var(--ink);padding:8px 14px;min-height:44px;cursor:pointer;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--accent);color:#fff}
+.sum li{margin-bottom:8px}
+/* the mock window */
+.win{border:1px solid var(--border);border-radius:12px;overflow:hidden;background:var(--bg);box-shadow:0 8px 30px rgba(0,0,0,.08);font-size:13px;position:relative}
+.bar{height:24px;background:var(--side);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:6px;padding:0 10px}
+.bar i{width:10px;height:10px;border-radius:50%;background:var(--border)}
+.app{display:grid;grid-template-columns:132px minmax(0,1fr)}
+@media(max-width:560px){.app{grid-template-columns:minmax(0,1fr)}.menu{display:none}}
+.menu{background:var(--side);border-right:1px solid var(--border);padding:8px;display:flex;flex-direction:column;gap:2px}
+.menu span{padding:6px 8px;border-radius:6px;white-space:nowrap;color:var(--muted)}
+.menu span.on{background:var(--soft);color:var(--accent);font-weight:700}
+.menu .gap{height:8px}
+.top{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--surface);border-bottom:1px solid var(--border);flex-wrap:wrap}
+.top .ttl{font-weight:700;font-size:15px;white-space:nowrap}
+.top input{font:inherit;font-size:13px;border:1px solid var(--border);border-radius:6px;padding:4px 8px;background:var(--bg);color:var(--ink);width:180px;min-height:28px}
+.top .who{margin-left:auto;color:var(--muted);white-space:nowrap}
+.tools{display:flex;gap:8px;align-items:center;padding:8px 12px;flex-wrap:wrap;border-bottom:1px solid var(--border);background:var(--surface)}
+.crumb{display:flex;gap:4px;align-items:center;flex-wrap:wrap;font-weight:600}
+.crumb button{font:inherit;border:0;background:none;color:var(--accent);cursor:pointer;padding:2px;min-height:24px}
+.mseg{display:inline-flex;border:1px solid var(--border);border-radius:6px;overflow:hidden}
+.mseg button{font:inherit;font-size:12px;border:0;background:var(--surface);color:var(--ink);padding:4px 8px;min-height:26px;cursor:pointer;white-space:nowrap}
+.mseg button[aria-pressed=true]{background:var(--accent);color:#fff}
+.tools input[type=range]{width:90px;accent-color:var(--accent)}
+.sb{font:inherit;font-size:12px;border:1px solid var(--border);border-radius:6px;padding:4px 8px;background:var(--surface);color:var(--ink);white-space:nowrap;min-height:26px;display:inline-flex;align-items:center}
+.sb.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.sb.off{opacity:.45}
+.sb.danger{background:var(--red);border-color:var(--red);color:#fff}
+.right{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.content{padding:8px 12px 12px;min-height:250px;display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start}
+.main{flex:1 1 340px;overflow-x:auto}
+.lst{width:100%;border-collapse:collapse}
+.lst th{text-align:left;font-size:12px;color:var(--muted);font-weight:600;padding:4px 6px;border-bottom:1px solid var(--border);white-space:nowrap;cursor:pointer}
+.lst td{padding:5px 6px;border-bottom:1px solid var(--border);white-space:nowrap}
+.lst td.nm{white-space:normal}
+.lst td.num{text-align:right;font-variant-numeric:tabular-nums}
+.lst tr.sel td{background:var(--soft)}
+.ic{display:inline-grid;place-items:center;width:30px;height:20px;border-radius:4px;font-size:9px;font-weight:700;color:#fff;margin-right:6px;vertical-align:middle;flex:none}
+.fold{background:#5b8fd6}.k-PDF{background:#c2410c}.k-Word{background:#1d4ed8}.k-Excel{background:#15803d}.k-PowerPoint{background:#c2410c}.k-Keynote{background:#2563eb}.k-Pages{background:#ea580c}.k-Numbers{background:#16a34a}.k-Video{background:#7c3aed}.k-Photo{background:#0e7490}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--border);border-radius:8px;overflow:hidden;background:var(--surface)}
+.col{border-right:1px solid var(--border);padding:4px;min-height:220px}
+.col:last-child{border-right:0}
+.col div{padding:4px 6px;border-radius:4px;display:flex;align-items:center;gap:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.col div.on{background:var(--soft);font-weight:600}
+.tiles{display:grid;gap:12px}
+.tile{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;font-size:12px}
+.tile .pv{width:100%;aspect-ratio:4/3;border-radius:8px;display:grid;place-items:center;color:#fff;font-weight:700}
+.folderline{cursor:pointer}
+.tag{font-size:11px;font-weight:600;border-radius:999px;padding:1px 8px;white-space:nowrap;margin-left:6px}
+.t-warn{background:var(--warnbg);color:var(--warn)}.t-info{background:var(--soft);color:var(--accent)}.t-red{background:var(--redbg);color:var(--red)}
+.panel{flex:1 1 180px;max-width:100%;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px;font-size:12px}
+.panel h4{margin:0 0 6px;font-size:13px}
+.panel .r{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px solid var(--border)}
+.dlgwrap{position:absolute;inset:24px 0 0 0;background:color-mix(in srgb,var(--ink) 18%,transparent);display:grid;place-items:center;padding:12px}
+.dlg{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px;box-shadow:0 14px 40px rgba(0,0,0,.2);max-width:380px;width:100%}
+.dlg h4{margin:0 0 6px;font-size:14px}
+.dlg p{font-size:12px;margin:0 0 8px}
+.foot{display:flex;justify-content:flex-end;gap:8px;margin-top:8px;flex-wrap:wrap}
+.hint{color:var(--muted);font-size:12px}
+.lock{color:var(--muted);font-size:12px}
+.hl{outline:3px dashed var(--warn);outline-offset:2px;border-radius:6px}
+.note{font-size:13px;color:var(--muted);padding:8px 12px;border-top:1px solid var(--border);background:var(--surface)}
+.empty{padding:24px;text-align:center;color:var(--muted)}
+.snip{font-size:12px;color:var(--muted);display:block}
+.snip mark{background:var(--warnbg);color:var(--ink)}
+/* diagrams */
+.dia{display:grid;gap:12px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:12px}
+.flow{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center}
+@media(max-width:520px){.flow{grid-template-columns:minmax(0,1fr)}.flow .ar{transform:rotate(90deg);justify-self:center}}
+.box{border:2px solid var(--border);border-radius:10px;padding:10px;text-align:center;font-size:13px;background:var(--bg)}
+.box b{display:block;font-size:14px}
+.box.ok{border-color:var(--green);background:var(--greenbg)}.box.bad{border-color:var(--red);background:var(--redbg)}.box.dim{opacity:.5;border-style:dashed}.box.acc{border-color:var(--accent);background:var(--soft)}
+.ar{font-size:20px;color:var(--muted);text-align:center}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:520px){.two{grid-template-columns:minmax(0,1fr)}}
+.chk div{display:flex;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid var(--border);font-size:12px}
+.cb{width:16px;height:16px;border:2px solid var(--muted);border-radius:3px;display:inline-grid;place-items:center;font-size:11px;flex:none}
+.cb.y{background:var(--green);border-color:var(--green);color:#fff}
+</style>
+
+<div class="wrap">
+  <h1>The Library: 14 questions</h1>
+  <p class="lead">Your brief from 8 Dec, drawn as a working Library in the menu under Patient Archive and Roster. Try the three views, the tile size and the folders. Each question shows what it is about, why it matters, and how the window changes with each answer. Every question has a proposed answer, so “yes to all” is possible.</p>
+  <nav class="steps" id="steps" aria-label="Questions"></nav>
+  <main id="view"></main>
+</div>
+
+<script>
+{
+const KINDS={PDF:"PDF",Word:"DOC",Excel:"XLS",PowerPoint:"PPT",Keynote:"KEY",Pages:"PAG",Numbers:"NUM",Video:"MP4",Photo:"JPG"};
+const TREE={"":["Protocols","Drug guides","Training","Checklists"],"Protocols":["Obstetrics","Trauma","Paediatrics"],"Training":["Videos"]};
+const FILES=[
+ {f:"Protocols",n:"PNG treatment guidelines",k:"PDF",d:"2026-03-12",s:8.4},
+ {f:"Protocols",n:"Malaria in adults",k:"Word",d:"2026-09-28",s:0.4},
+ {f:"Protocols",n:"MedEvac handover",k:"PowerPoint",d:"2026-11-02",s:5.2},
+ {f:"Protocols/Obstetrics",n:"Eclampsia protocol",k:"PDF",d:"2026-10-02",s:0.6,txt:"…give <mark>magnesium</mark> sulfate 4 g IV over 15 min…"},
+ {f:"Protocols/Obstetrics",n:"Post-partum bleeding",k:"Pages",d:"2026-06-15",s:1.1},
+ {f:"Protocols/Trauma",n:"Burns: rule of nines",k:"Photo",d:"2026-07-19",s:3.1},
+ {f:"Protocols/Paediatrics",n:"Fluids for children",k:"Numbers",d:"2026-05-08",s:0.2},
+ {f:"Drug guides",n:"Paediatric dosing chart",k:"Excel",d:"2026-08-21",s:0.3,txt:"…<mark>magnesium</mark> 50 mg/kg…"},
+ {f:"Drug guides",n:"Controlled drugs: quick card",k:"PDF",d:"2026-11-20",s:0.2},
+ {f:"Training",n:"Airway course 2026",k:"Keynote",d:"2026-04-30",s:46},
+ {f:"Training/Videos",n:"Splinting a femur",k:"Video",d:"2026-09-03",s:1200},
+ {f:"Training/Videos",n:"Loading a stretcher",k:"Video",d:"2026-09-03",s:860},
+ {f:"Checklists",n:"MedEvac bag check",k:"PDF",d:"2026-06-02",s:0.3},
+ {f:"Checklists",n:"Before take-off: patient",k:"PDF",d:"2026-06-02",s:0.2}];
+const PROPOSED={Q102:"A",Q103:"A",Q104:"B",Q105:"A",Q106:"A",Q107:"A",Q108:"A",Q109:"A",Q110:"A",Q111:"A",Q112:"A",Q113:"A",Q114:"A",Q115:"A"};
+const Q=[
+ {id:"start",tab:"Your Library"},
+ {id:"Q102",tab:"Q102 · What goes in",title:"Q102 · What goes into the Library?",
+  about:"The Library is open to every medic. Someone could drop in a photo of a patient's wound or a scanned referral letter, because it is the easiest place to put a file.",
+  why:"Patient records belong in Patient Archive (MD2), which only medics treating patients open and which keeps one file per patient (Q6, 26 Nov). The Library has no such protection.",
+  wrong:"A patient's name and photo sit next to the training videos, seen by every medic, with no record of who looked.",
+  opts:[{k:"A",t:"Reference material only; no patient files",tag:["rec","Proposed"],d:"Guidelines, drug guides, training, checklists, forms. When adding, the box reminds: “Patient files go to Patient Archive.”"},
+        {k:"B",t:"Anything, patient files too",d:"One place for everything. Patient files have no extra protection in the Library."},
+        {k:"?",t:"Not sure",d:"I'll explain it a different way."}]},
+ {id:"Q103",tab:"Q103 · Sharing",title:"Q103 · Until the REACH server exists, how do files reach the other computers?",
+  about:"Today your Mac and Dr L.'s Mac share stock through a shared iCloud folder (A10, 28 Nov): each Mac writes its changes there and reads the other's. The server comes later (REACH SD2).",
+  why:"A Library on one Mac only is little use: Dr L. would never see the guideline you added. But files are far bigger than stock changes.",
+  wrong:"Pick sharing and every Mac fills with every file. Pick no sharing and each Mac has a different Library.",
+  opts:[{k:"A",t:"Through the same shared iCloud folder",tag:["rec","Proposed"],d:"Add a file on one Mac; it appears on the others when iCloud has carried it (minutes for big videos). Later the server takes over, with no change for you."},
+        {k:"B",t:"Each computer has its own Library until the server",d:"Simple, but the two Macs hold different files."},
+        {k:"C",t:"Build the Library only once the server exists",d:"No Library before the server."},
+        {k:"?",t:"Not sure",d:"I'll explain it a different way."}]},
+ {id:"Q104",tab:"Q104 · Offline",title:"Q104 · Which files does each computer keep, for when there is no internet?",
+  about:"In a bush clinic or on a MedEvac there is often no signal. A file that isn't on the computer can't be opened then.",
+  why:"Your brief allows videos. One training video can be 1 GB; ten of them fill a small Mac. Dr L.'s MacBook is the smaller of the two.",
+  wrong:"Keep everything and the disk fills up. Keep too little and the protocol isn't there when it's needed.",
+  opts:[{k:"A",t:"Every file on every computer",d:"Everything works offline. Videos take their full space on every Mac."},
+        {k:"B",t:"Everything except big videos; those download when first opened",tag:["rec","Proposed"],d:"Documents, photos and checklists are always there. A video over 200 MB shows ⤓ and its size until opened once; “Keep on this computer” pins it."},
+        {k:"C",t:"Only files someone marks “Keep on this computer”",d:"Least space; the rest needs internet."},
+        {k:"?",t:"Not sure",d:"I'll explain it a different way."}]},
+ {id:"Q105",tab:"Q105 · Who adds",title:"Q105 · Who may add files and folders, and who may move or rename other people's?",
+  about:"The program has three levels: View, Work and Manage (Q20, 27 Nov). Nurses and doctors are Work; managers are Manage.",
+  why:"If anyone can rename or move anything, a well-ordered Library drifts: a folder renamed by mistake, a guideline moved into the wrong place.",
+  wrong:"Too strict and nobody adds the new guideline; too loose and nobody can find it next month.",
+  role:true,
+  opts:[{k:"A",t:"Work adds; Manage moves, renames and removes anyone's",tag:["rec","Proposed"],d:"A nurse adds files and folders and can change her own. Other people's files show the reason next to the greyed button."},
+        {k:"B",t:"Everyone may do everything",d:"Fast, no greyed buttons, but anyone can move or remove anyone's file."},
+        {k:"C",t:"Only Manage adds anything",d:"A nurse can open and search but never add."},
+        {k:"?",t:"Not sure",d:"I'll explain it a different way."}]},
+ {id:"Q106",tab:"Q106 · Removing",title:"Q106 · What happens when someone removes a file?",
+  about:"For stock the rule is already set (27 Nov): things are archived, and only a mistake made in the last 24 hours can be deleted for good, by Manage level.",
+  why:"A removed protocol may be the only copy anyone had.",
+  wrong:"Delete straight away and a click in the wrong row loses the file for every computer.",
+  opts:[{k:"A",t:"Archive, like stock",tag:["rec","Proposed"],d:"The file disappears from the Library but stays under “Archived”, where Manage can bring it back. Deleting for good: only a mistake within 24 hours, Manage level, logged."},
+        {k:"B",t:"Bin for 30 days, then gone",d:"Like a computer's bin; after 30 days nobody can bring it back."},
+        {k:"C",t:"Gone at once, after asking",d:"No way back."},
+        {k:"?",t:"Not sure",d:"I'll explain it a different way."}]},
+ {id:"Q107",tab:"Q107 · New versions",title:"Q107 · A newer edition of a guideline comes out. What happens to the old one?",
+  about:"Guidelines and drug guides are reissued. Someone adds the 2026 edition of a file that is already there.",
+  why:"Two files with nearly the same name invite the wrong one: a medic opens last year's dose.",
+  wrong:"An out-of-date dose gets given because the old file came first in the list.",
+  opts:[{k:"A",t:"The new one replaces it; earlier editions kept behind it",tag:["rec","Proposed"],d:"One file in the list, always the newest. “Earlier versions (2)” on the file shows who added each and when."},
+        {k:"B",t:"Both stay side by side",d:"Every edition is its own file in the list."},
+        {k:"?",t:"Not sure",d:"I'll explain it a different way."}]},
+ {id:"Q108",tab:"Q108 · Check by",title:"Q108 · Should a file be able to carry a “check by” date?",
+  about:"Protocols go out of date quietly. Nothing today tells anyone a document is three years old.",
+  why:"Medical teams review protocols on a cycle; the Library can remind, the same way the stock list warns of expiry.",
+  wrong:"Without it, an old protocol looks as trustworthy as a new one.",
+  opts:[{k:"A",t:"Yes, optional, with a reminder",tag:["rec","Proposed"],d:"Whoever adds a file may set “check by”. When the date passes, the file gets a yellow “Check due” tag and Home mentions it to Manage."},
+        {k:"B",t:"No dates",d:"Files show only the date they were added."},
+        {k:"?",t:"Not sure",d:"I'll explain it a different way."}]},
+ {id:"Q109",tab:"Q109 · Opening",title:"Q109 · Does a file open inside the program, or in its own app?",
+  about:"Your brief lists Pages, Numbers and Keynote files. Windows computers (on your device list) have no Pages or Keynote, and not every Mac has Word.",
+  why:"A file that can't be opened on that computer is a dead end, often found in a hurry.",
+  wrong:"A nurse on Windows double-clicks a Keynote file and gets an error.",
+  opts:[{k:"A",t:"Look inside the program first",tag:["rec","Proposed"],d:"PDF, photos, videos and (on a Mac) Office and Apple files show in a preview pane. “Open in its own app” and “Save a copy” are always there."},
+        {k:"B",t:"Always open in its own app",d:"The computer's own app opens it; if there is none, an error."},
+        {k:"?",t:"Not sure",d:"I'll explain it a different way."}]},
+ {id:"Q110",tab:"Q110 · Search",title:"Q110 · Does search look inside documents, not only at names?",
+  about:"Your brief: search by date, name and kind. But in a hurry a medic types what she needs (“magnesium”), not a file name.",
+  why:"File names are chosen by whoever added the file. The words inside are what people look for.",
+  wrong:"“No results” while the answer is on page 3 of the eclampsia protocol.",
+  opts:[{k:"A",t:"Names, kind, date and the words inside",tag:["rec","Proposed"],d:"Search also reads text in PDFs, Word, Excel, Pages and Numbers files and shows the line it found. (Photos and videos: names only.)"},
+        {k:"B",t:"Names, kind and date only",d:"As in your brief."},
+        {k:"?",t:"Not sure",d:"I'll explain it a different way."}]},
+ {id:"Q111",tab:"Q111 · Favourites",title:"Q111 · Favourites: a short shelf of the files used most",
+  about:"Most days the same five files get opened. With folders inside folders, they can be four clicks deep.",
+  why:"In an emergency, four clicks is too many.",
+  wrong:"Nothing breaks; it is just slower every time.",
+  opts:[{k:"A",t:"My own stars, plus a shelf Manage pins for everyone",tag:["rec","Proposed"],d:"Each person stars her own; Manage pins a few for the whole team (“Emergency drugs”)."},
+        {k:"B",t:"Only each person's own stars",d:"No shared shelf."},
+        {k:"C",t:"No favourites",d:"Folders and search only."},
+        {k:"?",t:"Not sure",d:"I'll explain it a different way."}]},
+ {id:"Q112",tab:"Q112 · Checklists",title:"Q112 · The medics' checklists: plain files, or checklists you tick?",
+  about:"REACH decided the medics' checklist templates go into this Library (REACH Q24). Today they come from the separate Checklist Builder as printed PDFs.",
+  why:"A file is simple; a checklist you tick on screen is a feature of its own, with who-ticked-what and when.",
+  wrong:"Building tick-checklists now makes the Library much bigger than “nothing crazy”.",
+  opts:[{k:"A",t:"Plain files in a Checklists folder now; tick-checklists later",tag:["rec","Proposed"],d:"The PDFs go in like any file. Ticking on screen becomes its own feature later, written down in the plan."},
+        {k:"B",t:"Tick-checklists now, inside the Library",d:"A medic opens a checklist and ticks it on screen; the ticks are saved with her name."},
+        {k:"?",t:"Not sure",d:"I'll explain it a different way."}]},
+ {id:"Q113",tab:"Q113 · One or two",title:"Q113 · One Library for medics only, or one shared with the pilots?",
+  about:"REACH decided two libraries: this one for medics, the Aviation Library (AV5) for pilots (REACH Q22). An older line in this app's plan still says “shared REACH tool; to decide”.",
+  why:"Two written answers disagree; only you can say which holds.",
+  wrong:"Medics wade through pilots' charts, or files meant for both teams exist twice.",
+  opts:[{k:"A",t:"Two libraries, as REACH decided",tag:["rec","Proposed"],d:"Medical files here, aviation files in AV5. The old line is crossed out."},
+        {k:"B",t:"One REACH library for everyone",d:"Each team sees its folders; one place to keep. Changes REACH Q22 (decided in the REACH chat)."},
+        {k:"?",t:"Not sure",d:"I'll explain it a different way."}]},
+ {id:"Q114",tab:"Q114 · Management",title:"Q114 · May the managers open the Medical Library?",
+  about:"REACH's access list gives medics full access and nobody else any, except Management, which is still “not set” (reach/ACCESS.md, MD5 row).",
+  why:"Managers may need the forms and SOP-like files, but shouldn't change medical guidance.",
+  wrong:"Too open and a non-medic edits a dosing chart; too closed and the office can't find the forms. (Your answer goes to the REACH chat, which owns the list.)",
+  role:"mgmt",
+  opts:[{k:"A",t:"View: open, search, save a copy",tag:["rec","Proposed"],d:"No adding, moving or removing."},
+        {k:"B",t:"Full, like medics",d:"Managers add and change files too."},
+        {k:"C",t:"No access",d:"Library isn't in their menu."},
+        {k:"?",t:"Not sure",d:"I'll explain it a different way."}]},
+ {id:"Q115",tab:"Q115 · Devices",title:"Q115 · Which devices in the first version?",
+  about:"You asked for a Library on iPhone and iPad too (REACH brief, 26 Nov). The program today runs on Mac (and is planned for Windows).",
+  why:"A phone app is its own build and its own review by Apple.",
+  wrong:"Waiting for the phone app delays the Library on the Macs by weeks.",
+  opts:[{k:"A",t:"Desktop first; iPhone/iPad later, reading the same files",tag:["rec","Proposed"],d:"The Library goes into the Mac program now. The phone/tablet Library becomes its own step, sharing the same files."},
+        {k:"B",t:"Desktop and iPhone/iPad together",d:"Nothing ships until both work."},
+        {k:"?",t:"Not sure",d:"I'll explain it a different way."}]},
+ {id:"done",tab:"Your answers"}];
+const IDS=Q.filter(q=>q.opts).map(q=>q.id),KEY="md5-library-answers";
+let ans={};try{ans=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){}
+let cur=0,db=null,saveMsg="";
+let view="list",tsize=110,path="Protocols",search="",sortBy="n",sortDir=1,role="work",selected="PNG treatment guidelines";
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pick=q=>{const a=ans[q]&&ans[q].answer;return a||PROPOSED[q]||"A"};
+const size=s=>s>=1000?(s/1000).toFixed(1)+" GB":s>=1?s.toFixed(1)+" MB":Math.round(s*1000)+" KB";
+const dt=d=>{const m=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];const p=d.split("-");return +p[2]+" "+m[+p[1]-1]+" "+p[0]};
+const icon=(k,big)=>`<span class="ic ${k?"k-"+k:"fold"}"${big?' style="width:100%;height:100%;font-size:14px;margin:0;border-radius:8px"':""}>${k?KINDS[k]:"▤"}</span>`;
+
+/* one window: the Library screen. o: hl, rows(file)->extra html, panel, dialog, note, side, menuOff, top */
+function lib(o){
+  o=o||{};
+  const subs=(TREE[path]||[]);
+  let files=FILES.filter(f=>f.f===path);
+  if(search){const s=search.toLowerCase();files=FILES.filter(f=>f.n.toLowerCase().includes(s)||f.k.toLowerCase().includes(s)||(o.inside&&f.txt&&f.txt.toLowerCase().includes(s)))}
+  files=files.slice().sort((a,b)=>(sortBy==="s"?(a.s-b.s):String(a[sortBy]).localeCompare(String(b[sortBy])))*sortDir);
+  const ext=o.rows||(()=>"");
+  const crumbs=["Library"].concat(path?path.split("/"):[]);
+  const crumb=`<span class="crumb">${crumbs.map((c,i)=>i<crumbs.length-1?`<button type="button" data-path="${esc(crumbs.slice(1,i+1).join("/"))}">${esc(c)}</button> ›`:`<span>${esc(c)}</span>`).join(" ")}</span>`;
+  const can=o.can||{add:true};
+  const tools=`<div class="tools ${o.hl==="tools"?"hl":""}">${search?`<span class="crumb">Search: “${esc(search)}”</span>`:crumb}
+    <span class="right"><span class="mseg" role="group" aria-label="View">${["list","columns","tiles"].map(v=>`<button type="button" data-view="${v}" aria-pressed="${view===v}">${v[0].toUpperCase()+v.slice(1)}</button>`).join("")}</span>
+    ${view==="tiles"?`<label class="hint" style="display:flex;gap:4px;align-items:center">Size <input type="range" id="tsize" min="70" max="190" value="${tsize}" aria-label="Tile size"></label>`:""}
+    <span class="sb ${can.add?"":"off"}">New folder</span><span class="sb pri ${can.add?"":"off"}">Add files…</span></span>
+    ${can.why?`<span class="lock" style="flex-basis:100%">${esc(can.why)}</span>`:""}</div>`;
+  let body;
+  if(search&&!files.length) body=`<div class="empty">${o.noHit||"No files match “"+esc(search)+"”."}</div>`;
+  else if(view==="list"){
+    const th=(k,l,r)=>`<th data-sort="${k}" style="${r?"text-align:right":""}">${l}${sortBy===k?(sortDir>0?" ▲":" ▼"):""}</th>`;
+    body=`<table class="lst"><thead><tr>${th("n","Name")}${th("k","Kind")}${th("d","Added")}${th("s","Size",1)}</tr></thead><tbody>
+      ${search?"":subs.map(s=>`<tr class="folderline" data-open="${esc((path?path+"/":"")+s)}"><td class="nm">${icon()}<b>${esc(s)}</b></td><td>Folder</td><td>—</td><td class="num">—</td></tr>`).join("")}
+      ${files.map(f=>`<tr class="${f.n===selected&&!search?"sel":""}" data-file="${esc(f.n)}"><td class="nm">${icon(f.k)}${esc(f.n)}${ext(f)}${search&&o.inside&&f.txt&&!f.n.toLowerCase().includes(search.toLowerCase())?`<span class="snip">${f.txt}</span>`:""}</td><td>${f.k}</td><td>${dt(f.d)}</td><td class="num">${size(f.s)}</td></tr>`).join("")}</tbody></table>`;
+  } else if(view==="columns"){
+    const parts=path?path.split("/"):[];const cols=[];let p="";
+    cols.push(`<div class="col">${(TREE[""]).map(s=>`<div class="folderline ${parts[0]===s?"on":""}" data-open="${esc(s)}">${icon()}${esc(s)} ›</div>`).join("")}</div>`);
+    for(let i=0;i<Math.max(parts.length,1)&&cols.length<3;i++){p=parts.slice(0,i+1).join("/");
+      if(!p)break;
+      const sub=(TREE[p]||[]).map(s=>`<div class="folderline ${parts[i+1]===s?"on":""}" data-open="${esc(p+"/"+s)}">${icon()}${esc(s)} ›</div>`).join("");
+      const fl=FILES.filter(f=>f.f===p).map(f=>`<div data-file="${esc(f.n)}" class="${f.n===selected?"on":""}">${icon(f.k)}${esc(f.n)}</div>`).join("");
+      cols.push(`<div class="col">${sub+fl||'<span class="hint">Empty folder</span>'}</div>`)}
+    while(cols.length<3)cols.push(`<div class="col"></div>`);
+    body=search?`<p class="hint">Search shows a list.</p>`:`<div class="cols">${cols.join("")}</div>`;
+  } else {
+    body=`<div class="tiles" style="grid-template-columns:repeat(auto-fill,minmax(${tsize}px,1fr))">${search?"":subs.map(s=>`<div class="tile folderline" data-open="${esc((path?path+"/":"")+s)}"><span class="pv fold" style="font-size:${Math.round(tsize/4)}px">▤</span>${esc(s)}</div>`).join("")}
+      ${files.map(f=>`<div class="tile" data-file="${esc(f.n)}"><span class="pv k-${f.k}" style="font-size:${Math.round(tsize/7)}px">${KINDS[f.k]}</span><span>${esc(f.n)}${ext(f)}</span></div>`).join("")}</div>`;
+  }
+  const side=`<nav class="menu ${o.hl==="menu"?"hl":""}" aria-label="Program menu"><span>Home</span><span>Inventory</span><span>Patient Archive</span><span>Roster</span>${o.menuOff?"":`<span class="on">Library</span>`}<span class="gap"></span><span>Settings</span>${o.side||""}</nav>`;
+  return `<div class="win" aria-label="Mock of the Library screen"><div class="bar"><i></i><i></i><i></i></div>
+    <div class="app">${side}<div>
+    <div class="top"><span class="ttl">${o.menuOff?"Home":"Library"}</span><input id="msearch" type="search" placeholder="Search the Library" value="${esc(search)}" aria-label="Search the Library" class="${o.hl==="search"?"hl":""}"><span class="who">${o.who||(role==="work"?"Anna · Nurse · Work":role==="manage"?"Cara · Manager · Manage":"Office · Management")}</span></div>
+    ${o.top||""}${o.menuOff?`<div class="empty">${o.menuOff}</div>`:tools+`<div class="content"><div class="main">${body}</div>${o.panel||""}</div>`}
+    </div></div>${o.dialog?`<div class="dlgwrap"><div class="dlg ${o.hl==="dialog"?"hl":""}">${o.dialog}</div></div>`:""}
+    ${o.note?`<div class="note">${o.note}</div>`:""}</div>`;
+}
+function dia(inner){return `<div class="dia">${inner}</div>`}
+function roleSwitch(m){const rs=m==="mgmt"?[["mgmt","Office (Management)"],["work","Anna (Nurse)"]]:[["work","Anna (Nurse, Work)"],["manage","Cara (Manager, Manage)"]];
+  return `<div class="ctl"><span class="status">See it as:</span><span class="seg">${rs.map(r=>`<button type="button" data-role="${r[0]}" aria-pressed="${role===r[0]}">${r[1]}</button>`).join("")}</span></div>`}
+
+/* the picture for each question and answer */
+function pic(id,a){
+  const A=a==="?"?PROPOSED[id]:a;
+  switch(id){
+  case "Q102": return `<span class="say">Outlined: the Add files box</span>`+lib({hl:"dialog",dialog:`<h4>Add files to Protocols</h4><p>3 files chosen: Eclampsia poster.pdf · Splint steps.jpg · <b>J. Doe wound day 3.jpg</b></p>${A==="A"?`<p class="tag t-warn" style="display:inline-block;margin:0 0 8px">Patient files go to Patient Archive, not here.</p><p class="hint">“J. Doe wound day 3.jpg” looks like a patient photo. Leave it out, or move it to the patient's file.</p>`:`<p class="hint">All three will be added. Every medic can open them.</p>`}<div class="foot"><span class="sb">Cancel</span><span class="sb pri">${A==="A"?"Add the other 2":"Add 3 files"}</span></div>`,note:A==="A"?"The Library holds reference material. Patient files stay in Patient Archive, where access and history are kept per patient.":"Anything goes in, patient photos too, visible to every medic."});
+  case "Q103": {const B=(t,s,c)=>`<div class="box ${c||""}"><b>${t}</b>${s}</div>`;
+    const f=A==="A"?`${B("Your Mac","adds “Malaria in adults.docx”","acc")}<span class="ar">→</span>${B("Shared iCloud folder","carries it (as stock today)","ok")}<span class="ar">→</span>${B("Dr L.'s Mac","sees it a few minutes later","ok")}`
+      :A==="B"?`${B("Your Mac","has 14 files","acc")}<span class="ar">✕</span>${B("Nothing shared","","dim")}<span class="ar">✕</span>${B("Dr L.'s Mac","has 3 different files","bad")}`
+      :`${B("Your Mac","Library: “comes with the server”","dim")}<span class="ar">…</span>${B("REACH server","not built yet (SD2)","dim")}<span class="ar">…</span>${B("Dr L.'s Mac","no Library","dim")}`;
+    return `<span class="say">How a file travels between computers</span>`+dia(`<div class="flow">${f}</div>`)+lib({hl:"tools",top:A==="A"?`<div class="note" style="border-top:0;border-bottom:1px solid var(--border)">Shared with 1 other computer · last file arrived 4 min ago</div>`:A==="C"?"":`<div class="note" style="border-top:0;border-bottom:1px solid var(--border)">Only on this computer</div>`,menuOff:A==="C"?"The Library comes with the REACH server.":""});}
+  case "Q104": {
+    const on=f=>A==="A"||(A==="B"&&f.s<200)||(A==="C"&&f.n==="Splinting a femur");
+    return `<span class="say">Outlined: what is on this computer</span>`+lib({hl:"tools",rows:f=>on(f)?` <span class="tag t-info">on this computer</span>`:` <span class="tag t-warn">⤓ ${size(f.s)}, needs internet</span>`,
+      panel:`<div class="panel"><h4>Dr L.'s MacBook</h4><div class="r"><span>Library on this Mac</span><b>${A==="A"?"2.1 GB":A==="B"?"62 MB":"1.2 GB"}</b></div><div class="r"><span>Works offline</span><b>${A==="A"?"all":A==="B"?"all but 2 videos":"1 file"}</b></div><p class="hint" style="margin-top:8px">${A==="C"?"Each file: “Keep on this computer” ☐":"A video: “Keep on this computer” ☑ pins it."}</p></div>`,
+      note:A==="A"?"Everything offline; every video on every Mac.":A==="B"?"Documents always offline; big videos download the first time they are opened.":"Only marked files work without internet."});}
+  case "Q105": {
+    const isMgr=role==="manage";const add=A!=="C"||isMgr;const others=A==="B"||isMgr;
+    return `<span class="say">Outlined: the buttons for this person</span>`+lib({hl:"tools",can:{add,why:add?"":"Only Manage adds files (Cara, Ben)."},
+      panel:`<div class="panel"><h4>PNG treatment guidelines</h4><div class="r"><span>Added by</span><b>Dr Ben</b></div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><span class="sb">Open</span><span class="sb ${others?"":"off"}">Rename</span><span class="sb ${others?"":"off"}">Move…</span><span class="sb ${others?"":"off"}">Archive</span></div>${others?"":`<p class="lock" style="margin-top:6px">Dr Ben added this. Manage (Cara) moves or archives other people's files.</p>`}</div>`})+roleSwitch();}
+  case "Q106": {
+    const d=A==="A"?`<h4>Archive “Malaria in adults”?</h4><p>It leaves the Library on every computer. Cara or another manager can bring it back from Archived.</p><div class="foot"><span class="sb">Cancel</span><span class="sb pri">Archive file</span></div>`
+      :A==="B"?`<h4>Move “Malaria in adults” to the bin?</h4><p>It is deleted for good on 7 Jan 2027, on every computer.</p><div class="foot"><span class="sb">Cancel</span><span class="sb danger">Move to bin</span></div>`
+      :`<h4>Delete “Malaria in adults” for good?</h4><p>It is removed from every computer now. This can't be undone.</p><div class="foot"><span class="sb">Cancel</span><span class="sb danger">Delete for good</span></div>`;
+    return `<span class="say">Outlined: the question asked before removing</span>`+lib({hl:"dialog",dialog:d});}
+  case "Q107": {
+    return `<span class="say">Outlined: the guideline after the 2026 edition is added</span>`+lib({hl:"tools",
+      rows:f=>f.n==="PNG treatment guidelines"?(A==="A"?` <span class="tag t-info">v3</span>`:` <span class="tag t-warn">2024</span>`):"",
+      top:"",panel:A==="A"?`<div class="panel"><h4>PNG treatment guidelines</h4><div class="r"><span>This edition</span><b>v3 · 8 Dec 2026</b></div><div class="r"><span>Added by</span><b>Dr Ben</b></div><p class="hint" style="margin-top:8px"><b>Earlier versions (2)</b><br>v2 · 12 Mar 2026 · Anna<br>v1 · 3 Jun 2025 · Dr L.</p></div>`
+      :`<div class="panel"><h4>Two files</h4><p class="hint">PNG treatment guidelines (2024)<br>PNG treatment guidelines 2026<br><br>Which one is current? The list doesn't say.</p></div>`});}
+  case "Q108": {
+    return `<span class="say">Outlined: a file past its check date</span>`+lib({hl:"tools",rows:f=>A==="A"&&f.n==="Malaria in adults"?` <span class="tag t-warn">Check due · 1 Dec</span>`:"",
+      top:A==="A"?`<div class="note" style="border-top:0;border-bottom:1px solid var(--border)"><b>Home, for Cara:</b> 1 Library file is due for a check: Malaria in adults.</div>`:""});}
+  case "Q109": {
+    return `<span class="say">Outlined: what opening a Keynote file shows</span>`+lib({hl:"dialog",who:"Anna · on a Windows PC",dialog:A==="A"?`<h4>MedEvac handover</h4><div style="aspect-ratio:16/9;border-radius:8px;background:var(--soft);display:grid;place-items:center;font-weight:700;color:var(--accent)">Slide 1 of 12 · Handover: ABCDE</div><div class="foot"><span class="sb">‹ ›</span><span class="sb">Save a copy</span><span class="sb">Open in its own app</span></div>`
+      :`<h4>Can't open “MedEvac handover.key”</h4><p>This computer has no app for Keynote files.</p><div class="foot"><span class="sb pri">OK</span></div>`});}
+  case "Q110": {
+    return `<span class="say">Outlined: searching “magnesium”</span>`+lib({hl:"search",inside:A==="A",noHit:"No file names contain “magnesium”."});}
+  case "Q111": {const side=A==="C"?"":`<span class="gap"></span>${A==="A"?`<span style="font-weight:700;color:var(--ink)">Pinned for all</span><span>Controlled drugs card</span><span>Eclampsia protocol</span>`:""}<span style="font-weight:700;color:var(--ink)">My stars</span><span>Paediatric dosing</span><span>Burns: rule of nines</span>`;
+    return `<span class="say">Outlined: the shelf in the menu</span>`+lib({hl:"menu",side,rows:f=>A!=="C"&&f.n==="PNG treatment guidelines"?" ☆":""});}
+  case "Q112": {
+    return `<span class="say">Outlined: opening “MedEvac bag check”</span>`+lib({hl:"dialog",dialog:A==="A"?`<h4>MedEvac bag check.pdf</h4><div style="aspect-ratio:3/4;max-height:180px;margin:auto;border:1px solid var(--border);border-radius:6px;background:var(--bg);padding:8px;font-size:11px">☐ Oxygen 2 × 680 L<br>☐ BVM adult / child<br>☐ IV set ×4<br>☐ Morphine (register)</div><p class="hint" style="margin-top:6px">A printed list, like today. Ticking on screen: later, its own feature.</p><div class="foot"><span class="sb">Save a copy</span><span class="sb pri">Print</span></div>`
+      :`<h4>MedEvac bag check · Bag 3</h4><div class="chk"><div><span class="cb y">✓</span>Oxygen 2 × 680 L <span class="hint">Anna 07:12</span></div><div><span class="cb y">✓</span>BVM adult / child <span class="hint">Anna 07:12</span></div><div><span class="cb"></span>IV set ×4</div><div><span class="cb"></span>Morphine (register)</div></div><div class="foot"><span class="sb">Save for later</span><span class="sb pri">Finish check</span></div>`});}
+  case "Q113": {const L=(t,s,c)=>`<div class="box ${c}"><b>${t}</b>${s}</div>`;
+    return `<span class="say">Where the files live</span>`+dia(A==="A"?`<div class="two">${L("Medical Suite › Library (MD5)","Protocols, drug guides, medics' checklists · medics","acc")}${L("Aviation Suite › Library (AV5)","Charts, aircraft manuals, pilots' checklists · pilots","acc")}</div><p class="hint" style="margin:0">A file both teams need (for example the MedEvac handover) is added to each.</p>`
+      :`<div class="box acc"><b>One REACH Library</b>Medical folders · Aviation folders · Shared folders; each team sees its own and the shared ones</div><p class="hint" style="margin:0">Needs a change to REACH Q22, made in the REACH chat, and a home outside both suites.</p>`)+lib({});}
+  case "Q114": {const m=role==="mgmt";
+    if(m&&A==="C")return `<span class="say">Outlined: the menu for Management</span>`+lib({hl:"menu",menuOff:"The Library isn't in the menu for Management.",who:"Office · Management"});
+    return `<span class="say">Outlined: the buttons for this person</span>`+lib({hl:"tools",can:{add:!m||A==="B",why:m&&A==="A"?"Management can open, search and save a copy; medics add and change files.":""}})+roleSwitch("mgmt");}
+  case "Q115": {const B=(t,s,c)=>`<div class="box ${c}"><b>${t}</b>${s}</div>`;
+    return `<span class="say">What comes when</span>`+dia(A==="A"?`<div class="flow">${B("Now","Library in the Mac program (Windows with it later)","ok")}<span class="ar">→</span>${B("Then","iPhone/iPad Library: its own step, Apple review","acc")}<span class="ar">→</span>${B("Same files","both read one Library","ok")}</div>`
+      :`<div class="flow">${B("Mac program","Library ready","dim")}<span class="ar">+</span>${B("iPhone/iPad","built and reviewed by Apple","dim")}<span class="ar">→</span>${B("Both","ship together, weeks later","acc")}</div>`)+lib({});}
+  }
+  return lib({});
+}
+function steps(){document.getElementById("steps").innerHTML=Q.map((q,i)=>`<button type="button" data-i="${i}" ${i===cur?'aria-current="step"':""} class="${ans[q.id]&&!ans[q.id].draft?"done":""}">${esc(q.tab)}</button>`).join("")}
+const INIT={Q104:{path:"Training/Videos"},Q109:{selected:"MedEvac handover"},Q110:{search:"magnesium"},Q112:{path:"Checklists"}};
+function enter(i){cur=i;saveMsg="";view="list";path="Protocols";search="";selected="PNG treatment guidelines";role=Q[cur].role==="mgmt"?"mgmt":"work";const o=INIT[Q[cur].id]||{};if(o.path)path=o.path;if(o.search)search=o.search;if(o.selected)selected=o.selected;render();window.scrollTo(0,0)}
+function render(){
+  steps();const q=Q[cur],v=document.getElementById("view");
+  if(q.id==="start"){
+    v.innerHTML=`<div class="grid"><div><span class="say">Your brief, working: views, tile size, folders, sorting, search</span>${lib({})}</div>
+     <div class="card"><h2>What you asked for</h2>
+      <div class="why"><div><b>Files of every kind</b>PDF, Word, Excel, PowerPoint, Pages, Numbers, Keynote, videos, photos.</div>
+      <div><b>Search</b>by date, name and kind: type in the box at the top (it is the program's one search box, Q97).</div>
+      <div><b>Folders in folders</b>sorted by name, date, kind or size: click a column heading.</div>
+      <div><b>List, Columns or Tiles</b>with a size slider for tiles.</div></div>
+      <p>The 14 questions cover what the brief leaves open: patient files, sharing, offline, who may change what, removing, editions, check dates, opening, searching inside, favourites, checklists, one library or two, managers, and devices.</p>
+      <div class="save"><button class="btn" id="go">Start with Q102</button><button class="btn ghost" id="all">Yes to all 14 proposals</button></div>
+      <p class="status" id="msg" style="margin-top:8px">${esc(saveMsg)}</p></div></div>`;
+  } else if(q.opts){
+    const a=pick(q.id);
+    const picture=pic(q.id,a);
+    v.innerHTML=`<div class="grid"><div>${picture}</div><div class="card"><h2>${esc(q.title)}</h2>
+      <div class="why"><div><b>What it is about</b>${esc(q.about)}</div><div><b>Why it matters</b>${esc(q.why)}</div><div class="w"><b>What goes wrong if answered wrongly</b>${esc(q.wrong)}</div></div>
+      <p class="status">Pick an answer and the window changes. The proposed answer is marked.</p>
+      <div class="opts">${q.opts.map(o=>`<button type="button" class="opt" data-k="${o.k}" aria-pressed="${a===o.k}"><span class="t">${o.k==="?"?"":o.k+" · "}${esc(o.t)} ${o.tag?`<span class="pill ${o.tag[0]}">${o.tag[1]}</span>`:""}</span><span class="d">${esc(o.d)}</span></button>`).join("")}</div>
+      <textarea id="note" placeholder="A note for Claude (optional)">${esc(ans[q.id]&&ans[q.id].note||"")}</textarea>
+      <div class="save"><button class="btn" id="save">Save ${q.id} = ${esc(a)}</button><span class="status" id="msg">${esc(ans[q.id]&&!ans[q.id].draft?"Saved: "+ans[q.id].answer:saveMsg)}</span></div></div></div>`;
+  } else {
+    v.innerHTML=`<div class="card"><h2>Your answers</h2><ul class="sum">${IDS.map(id=>{const x=Q.find(z=>z.id===id),r=ans[id];return `<li><b>${id}</b> ${esc(x.tab.split(" · ")[1])}: ${r&&!r.draft?esc(r.answer)+" · "+esc((x.opts.find(o=>o.k===r.answer)||{}).t||"")+(r.note?" — “"+esc(r.note)+"”":""):"not answered yet"}</li>`}).join("")}</ul>
+    <p>${db?"Saved where Claude can read them. Tell Claude in chat when you're done.":"Saved in this browser only. Tell Claude your answers in chat (for example “Q102 A, Q103 A …” or “yes to all”)."}</p>
+    <p class="status">Nothing is built from these answers. Next comes Stage 3: looking at how others do a library like this.</p></div>`;
+  }
+  bind();
+}
+function rerender(){const y=window.scrollY;render();window.scrollTo(0,y)}
+function bind(){
+  document.querySelectorAll("#steps button").forEach(b=>b.onclick=()=>enter(+b.dataset.i));
+  document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{view=b.dataset.view;if(Q[cur].id==="start")rerender();else liveMock()});
+  document.querySelectorAll("[data-path],[data-open]").forEach(b=>b.onclick=()=>{path=b.dataset.path??b.dataset.open;search="";liveMock()});
+  document.querySelectorAll("[data-file]").forEach(b=>b.onclick=()=>{selected=b.dataset.file;liveMock()});
+  document.querySelectorAll("[data-sort]").forEach(b=>b.onclick=()=>{const k=b.dataset.sort;if(sortBy===k)sortDir=-sortDir;else{sortBy=k;sortDir=1}liveMock()});
+  document.querySelectorAll("[data-role]").forEach(b=>b.onclick=()=>{role=b.dataset.role;rerender()});
+  const r=document.getElementById("tsize");if(r)r.oninput=()=>{tsize=+r.value;const t=document.querySelector(".tiles");if(t){t.style.gridTemplateColumns=`repeat(auto-fill,minmax(${tsize}px,1fr))`;t.querySelectorAll(".pv").forEach(p=>p.style.fontSize=Math.round(tsize/(p.classList.contains("fold")?4:7))+"px")}};
+  const s=document.getElementById("msearch");if(s)s.oninput=()=>{search=s.value;liveMock();const n=document.getElementById("msearch");if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}};
+  const g=document.getElementById("go");if(g)g.onclick=()=>enter(1);
+  const all=document.getElementById("all");if(all)all.onclick=saveAll;
+  document.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{const id=Q[cur].id;ans[id]={...(ans[id]||{}),answer:b.dataset.k,draft:true};rerender()});
+  const sv=document.getElementById("save");if(sv)sv.onclick=save;
+}
+/* exploring the window redraws only the window, keeping the question's changes */
+function liveMock(){const host=document.querySelector(".win");if(!host)return;const q=Q[cur];
+  const html=q.opts?pic(q.id,pick(q.id)):lib({});const tmp=document.createElement("div");tmp.innerHTML=html;const nw=tmp.querySelector(".win");if(nw)host.replaceWith(nw);bind()}
+async function store(id,rec){ans[id]=rec;try{localStorage.setItem(KEY,JSON.stringify(ans))}catch(e){}
+  if(db){try{await db.collection("answers").doc(id).set(rec);return true}catch(e){}}return false}
+async function save(){
+  const id=Q[cur].id,note=document.getElementById("note").value.trim();
+  const ok=await store(id,{answer:pick(id),note,at:new Date().toISOString()});
+  saveMsg=ok?"Saved for Claude.":"Saved in this browser.";
+  if(cur<Q.length-1){const m=saveMsg;enter(cur+1);saveMsg=m;rerender()}else render();
+}
+async function saveAll(){let ok=true;for(const id of IDS){const r=await store(id,{answer:PROPOSED[id],note:"",all:true,at:new Date().toISOString()});ok=ok&&r}
+  enter(Q.length-1);saveMsg=ok?"All 14 proposals saved for Claude.":"All 14 proposals saved in this browser."}
+render();
+try{window.claude&&window.claude.use&&window.claude.use("db").then(d=>{db=d;if(!d)return;
+  Promise.all(IDS.map(k=>d.collection("answers").doc(k).get().then(x=>{const v=x&&(typeof x.data==="function"?x.data():(x.data??x));if(v&&v.answer)ans[k]=v}).catch(()=>{}))).then(()=>rerender())}).catch(()=>{})}catch(e){}
+}
+</script>

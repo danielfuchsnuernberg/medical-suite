@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Door, IdbBackend, MemoryBackend, FakeServer, FolderTransport, Accounts, SettingsStore, InventoryStore, RegisterStore, BackupStore, TrainingStore } from "@md/store";
+import { Door, IdbBackend, MemoryBackend, FakeServer, FolderTransport, Accounts, SettingsStore, InventoryStore, RegisterStore, BackupStore, TrainingStore, LibraryStore } from "@md/store";
 import { demoSeedChanges } from "@md/core";
 
 // Opens the store door once. In everyday use there is no server yet (REACH SD2), so the door works on
@@ -177,7 +177,7 @@ async function openDoor() {
   const trial = !!(window.md && window.md.trial);                        // B76: the real-data trial: no DEMO data, guesses may load
   const share = trial ? await shareInfo() : null;                          // only the real side shares (never DEMO data)
   const installed = trial ? await wasInstalled() : false;
-  const stores = (door) => ({ door, backend, installed, accounts: new Accounts(door), settings: new SettingsStore(door), inventory: new InventoryStore(door, { trial }), register: new RegisterStore(door), training: new TrainingStore(door), backups: nightly(new BackupStore(door, window.md.backups)), mayStay });
+  const stores = (door) => ({ door, backend, installed, accounts: new Accounts(door), settings: new SettingsStore(door), inventory: new InventoryStore(door, { trial }), register: new RegisterStore(door), training: new TrainingStore(door), library: new LibraryStore(door), backups: nightly(new BackupStore(door, window.md.backups)), mayStay });
   // B220: on a computer that was set up, a store found empty at opening is never refilled from the shared folder unasked:
   // the recovery screen comes first (passwords and PINs are only on this computer and are gone), the folder is one choice there
   const lostAtOpen = (door) => trial && installed && !door.records("person").length;
@@ -219,14 +219,15 @@ async function openDoor() {
   const inventory = new InventoryStore(door, { trial });
   const register = new RegisterStore(door);
   const training = new TrainingStore(door);
+  const library = new LibraryStore(door);
   const backups = nightly(new BackupStore(door, window.md.backups));
   window.__mdTest = {
-    door, other, server, backend, accounts, settings, inventory, register, training, backups,
+    door, other, server, backend, accounts, settings, inventory, register, training, library, backups,
     setOnline(v) { here.setOnline(v); return door.sync(); },
     failNextWrite(n = 1) { backend.failNext = n; },
     async otherApplies(p) { await other.apply(p); await other.sync(); },
   };
-  return { door, backend, installed: false, lost: false, accounts, settings, inventory, register, training, backups, mayStay };
+  return { door, backend, installed: false, lost: false, accounts, settings, inventory, register, training, library, backups, mayStay };
 }
 
 // F13.1: one backup a day on this computer when the program opens (and every hour after, for a program left open overnight).
@@ -237,14 +238,14 @@ function nightly(b) {
 }
 
 export default function useDoor() {
-  const [state, setState] = useState({ door: null, backend: null, installed: false, lost: false, accounts: null, settings: null, inventory: null, register: null, training: null, backups: null, error: null, carry: null, diskFull: false, mayStay: false, tick: 0 });
+  const [state, setState] = useState({ door: null, backend: null, installed: false, lost: false, accounts: null, settings: null, inventory: null, register: null, training: null, library: null, backups: null, error: null, carry: null, diskFull: false, mayStay: false, tick: 0 });
   useEffect(() => onStorageFailed(() => setState(s => (s.diskFull ? s : { ...s, diskFull: true }))), []);   // B275
   useEffect(() => {
     let off = () => {}, timer;
     opening = opening || openDoor();
-    opening.then(({ door, backend, installed, lost, accounts, settings, inventory, register, training, backups, carry, mayStay }) => {
+    opening.then(({ door, backend, installed, lost, accounts, settings, inventory, register, training, library, backups, carry, mayStay }) => {
       if (carry) { setState(s => ({ ...s, backend, installed, carry })); return; }   // B237: the carry-over goes no further, or asks first
-      setState(s => ({ ...s, door, backend, installed, lost: !!lost, accounts, settings, inventory, register, training, backups, mayStay: mayStay === true }));
+      setState(s => ({ ...s, door, backend, installed, lost: !!lost, accounts, settings, inventory, register, training, library, backups, mayStay: mayStay === true }));
       // B183: once this computer has people (set up, or joined through the folder), main.cjs keeps the mark
       let marked = installed;
       const mark = () => { if (!marked && window.md && window.md.trial && window.md.installed && door.records("person").length) { marked = true; window.md.installed.mark().catch(() => { marked = false; }); } };

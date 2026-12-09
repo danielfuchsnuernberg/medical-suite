@@ -2,7 +2,8 @@
 // these turn them into plain words. Activity has its own, longer table of the same words.
 const THING = { item: "item", line: "stock line", location: "place", person: "person", case: "case", department: "department", category: "category", course: "course",
   stocktake: "stock take", cdline: "register line", cddecision: "register decision", importwait: "import row", training: "training record", settings: "settings",
-  event: "note in the log", bag: "bag", restorehold: "restore" };
+  event: "note in the log", bag: "bag", restorehold: "restore",
+  libfolder: "Library folder", libitem: "Library file", libedition: "file edition", libextra: "file copy", libstar: "star" };
 const thing = (t) => THING[t] ?? "record";
 const a = (w) => (/^[aeiou]/i.test(w) ? "an " : "a ") + w;
 /** “a new item”, “a change to a person”, “a stock change” … */

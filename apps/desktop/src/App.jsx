@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { stockWhy } from "./state/stockWhy.js";
-import { findEntry, MENU, can, needsMedicalCode, programName, formatCalendarDate, todayIn, formatTimeIn, isCalendarDate, findDuplicates } from "@md/core";
+import { findEntry, MENU, can, needsMedicalCode, programName, formatCalendarDate, todayIn, formatTimeIn, isCalendarDate, findDuplicates, maySeeLibrary, mayManageLibrary, dueItems, twoAtOnce, searchLibrary, folderLabel } from "@md/core";
 import Sidebar from "./components/Sidebar.jsx";
 import SearchBox from "./components/SearchBox.jsx";
 import SyncLight from "./components/SyncLight.jsx";
@@ -19,6 +19,9 @@ import Count from "./screens/Count.jsx";
 import StockTakes from "./screens/StockTakes.jsx";
 import Staff from "./screens/Staff.jsx";
 import ItemList from "./screens/ItemList.jsx";
+import Library, { recentSearches, keepRecent } from "./screens/Library.jsx";
+import PinnedShelf from "./components/library/PinnedShelf.jsx";
+import useLibrary from "./state/useLibrary.js";
 import { installSaveGuard } from "./state/saveGuard.js";
 import { setAppName } from "./state/appName.js";
 import Register from "./screens/Register.jsx";
@@ -44,7 +47,7 @@ const crumbOf = (id) => {
 };
 
 export default function App() {
-  const { door, backend, installed, lost, found, accounts, settings: settingsStore, inventory, register, training, backups, error, carry, diskFull, mayStay, tick } = useDoor();
+  const { door, backend, installed, lost, found, accounts, settings: settingsStore, inventory, register, training, library: libraryStore, backups, error, carry, diskFull, mayStay, tick } = useDoor();
   // B234: on the recovery screen with nothing to put back, Management may set this computer up as a new one (after a warning)
   const [startNew, setStartNew] = useState(false);
   // The base's settings (F5), from the store. Until they are set: the computer's own time zone, and it says so.
@@ -70,6 +73,7 @@ export default function App() {
     setAuth({ id: mayStay ? id : null, mustChange: false, ready: true });
   }, [accounts, auth.ready, mayStay]);
   const me = accounts && auth.id ? accounts.person(auth.id) : null;
+  const library = useLibrary(door, libraryStore, tick, me);   // MD5: offline copies are kept whoever is signed in
   const signedIn = !!(me && me.state === "Active" && !auth.mustChange);
   const [view, setView] = useState("home");
   const [filter, setFilter] = useState(null);     // the Store and bags filters (F7); the Overview opens it with one set (F6.1)
@@ -159,6 +163,7 @@ export default function App() {
   const back = () => { if (!guard({ id: "back", back: true })) backNow(); };
   // B441 (Q97 = A): on Item list and Count a bag the top-bar box searches that list; the screens have no box of their own
   const listSearch = view === "items" ? { label: "Search items", placeholder: "Search items…", title: "By name or item number", value: (filter && filter.q) || "", onChange: (v) => setFilter(f => ({ ...(f || {}), q: v || undefined })) }
+    : view === "library" && me ? { label: "Search the Library", placeholder: "Search the Library…", title: "Names, kind, date and the words inside files", value: (filter && filter.q) || "", onChange: (v) => setFilter(f => ({ ...(f || {}), q: v || undefined, list: v ? undefined : f?.list })), recents: recentSearches(me.id), onKeep: (v) => keepRecent(me.id, v) }
     : view === "count" ? { label: "Find in this list", placeholder: "Find in this list…", title: "Items in the place being counted", value: count.q, onChange: (v) => { setCount(c => ({ ...c, q: v })); setCountResult(null); } }
     : null;
   const openItem = (id) => { if (!guard({ id: "item", f: filter, push: true, extra: { itemId: id } })) goNow("item", filter, true, { itemId: id }); };
@@ -441,14 +446,27 @@ export default function App() {
   const backLabel = prev ? `Back to ${nameOf(prev)}` : view === "item" ? "Back to Store and bags" : "Back to Staff and training";
   // the item page and a profile draw their own Back; every other screen opened from another gets it here
   const ownBack = view === "item" || (view === "staff" && personId);
+  // MD5 (F20.9, F20.8): who sees the Library, its menu shelf, its Home notices and its results in the top search
+  const seesLibrary = maySeeLibrary(me), libManage = mayManageLibrary(me);
+  const libActive = library.items.filter(i => i.state === "Active");
+  const openFile = (i) => go("library", { folderId: String(i.folderId ?? ""), sel: i.id }, false);
+  const libStars = seesLibrary ? libraryStore.stars(me.id) : [];
+  const shelf = seesLibrary ? <PinnedShelf pinned={libActive.filter(i => i.pinned).sort((a, b) => (Number(a.pinOrder) || 0) - (Number(b.pinOrder) || 0))}
+    stars={libStars.map(id => libActive.find(i => i.id === id)).filter(Boolean)} archived={libManage ? library.items.length - libActive.length : 0}
+    onOpen={openFile} onArchived={() => go("library", { list: "archived" }, false)} /> : null;
+  const libDue = libManage ? dueItems(library.items, today).length : 0;
+  const libTwice = libManage ? libActive.flatMap(i => twoAtOnce(library.editions, i.id).map(x => ({ key: x.key, itemId: i.id, name: String(i.name), folderId: String(i.folderId ?? "") }))) : [];
+  const findFiles = seesLibrary ? (q) => searchLibrary(library.rows.filter(r => r.item.state === "Active").map(r => ({ row: r, text: r.edition ? library.textOf(r.edition.id) : "" })), q, { today, timeZone: settings.timeZone, dateStyle: settings.dateStyle })
+    .slice(0, 6).map(h => ({ id: h.row.item.id, name: String(h.row.item.name), sub: `${h.row.kind} · ${folderLabel(library.folders, String(h.row.item.folderId ?? ""))}`, folderId: String(h.row.item.folderId ?? "") })) : null;
   const openResult = (kind, hit) => {
+    if (kind === "file") { go("library", { folderId: hit.folderId, sel: hit.id }); return; }
     if (kind === "person") { if (!guard({ id: "staff", push: true, extra: { personId: hit?.id ?? null } })) goNow("staff", null, true, { personId: hit?.id ?? null }); return; }
     const l = hit ? door.get("line", hit.id) : null;   // B67: a stock result opens its item page
     if (l) openItem(String(l.itemId)); else go("where");
   };
   return (
     <div className={`shell${drawer ? " drawer" : ""}${side.folded ? " folded" : ""}${resizing ? " resizing" : ""}`} style={{ "--side-w": `${side.folded ? 56 : side.w}px` }}>
-      <ErrorBoundary part="The menu" resetKey={tick}><Sidebar view={view === "item" ? ([...trail].reverse().find(t => t.view === "items" || t.view === "where")?.view ?? "where") : view} badges={{ cd: cdBadge }} go={menu} baseName={settings.baseName} folded={side.folded} /></ErrorBoundary>
+      <ErrorBoundary part="The menu" resetKey={tick}><Sidebar hide={seesLibrary ? undefined : new Set(["library"])} shelf={shelf} view={view === "item" ? ([...trail].reverse().find(t => t.view === "items" || t.view === "where")?.view ?? "where") : view} badges={{ cd: cdBadge }} go={menu} baseName={settings.baseName} folded={side.folded} /></ErrorBoundary>
       {/* Q90 = A (7 Dec 2026): no fold button; the edge folds and opens the menu (and ⌘\ / Ctrl+\ still does) */}
       <div className={`sidegrip${resizing ? " dragging" : ""}`} role="separator" aria-orientation="vertical" aria-label={side.folded ? "Menu folded: drag right, or double-click, to open it" : "Menu width: drag; drag far left to fold it; double-click for the normal width"}
         title={`${side.folded ? "Drag right to open the menu" : "Drag to change the width; drag far left to fold the menu"} (${navigator.platform.startsWith("Mac") ? "⌘\\" : "Ctrl+\\"})`}
@@ -463,7 +481,7 @@ export default function App() {
         <header className="topbar">
           <button type="button" className="hamb" aria-label="Open the menu" aria-expanded={drawer} onClick={() => setDrawer(true)}><Icon name="menu" stroke={2} /></button>
           <div><div className="crumb">{crumb}{demo ? <span className="demo-crumb" data-testid="demo-crumb"> · DEMO DATA</span> : null}</div><h1>{title}</h1></div>
-          <ErrorBoundary part="Search" resetKey={tick}><SearchBox key={nav} source={data.source} today={today} dateStyle={settings.dateStyle} onOpen={openResult} list={listSearch} /></ErrorBoundary>
+          <ErrorBoundary part="Search" resetKey={tick}><SearchBox key={nav} source={data.source} today={today} dateStyle={settings.dateStyle} onOpen={openResult} list={listSearch} findFiles={findFiles} /></ErrorBoundary>
           <div className="tb-right"><span className="who" data-testid="who"><span className="who-name">{String(me.name)}</span> · <span className="who-lvl">{String(me.level)}</span></span><button type="button" className="btn small" onClick={signOut}>Sign out</button><ErrorBoundary part="Sharing light" resetKey={tick}><SyncLight status={status} waiting={door.waiting()} describe={describe} timeZone={settings.timeZone} versionWarn={versionWarn} apart={heldWhileApart(door).length} /></ErrorBoundary></div>
         </header>
         <ErrorBoundary part="A notice" resetKey={tick}><Banners status={status} flags={door.flags()} nameOf={nameOfLine} timeZone={settings.timeZone} offlineClosed={offlineClosed} onCloseOffline={() => setOfflineClosed(true)} /></ErrorBoundary>
@@ -471,10 +489,11 @@ export default function App() {
           {prev && !ownBack ? <div className="backbar"><button type="button" className="btn small backlink" data-testid="back" onClick={back}><Icon name="back" width={14} stroke={2} />{backLabel}</button></div> : null}
           <ErrorBoundary resetKey={`${view}|${nav}|${itemId}|${personId}`} onHome={() => go("home", null, false)}>
           {window.__mdTest && window.__mdTest.breakScreen === view ? <Broken /> : null}
-          {view === "home" ? <Home go={go} today={today} baseName={settings.baseName} emergencies={emergencies.length} markAsks={markAsks} noHead={noHead} lockout={lockout} newComputers={newComputers} toCheck={toCheck} onChecked={checkOne} pinReset={pinReset} signAlert={signAlert} refusedHere={refusedHere} versionWarn={versionWarn} wrongTries={wrongTries} pinShort={pinShort} noPin={noPin} headNote={headNote} closed={closedTick >= 0 ? closedFor(me.id) : new Set()} onCloseNotice={(key) => closeNotice(me.id, key)} stockNote={can(me.level, "changeStock") && stockWhy(me) ? { key: String(me.profession ?? "none"), text: stockWhy(me) } : null} onConfirmPin={confirmPin} restores={restores} mayManage={mayManage} onRestore={answerRestore} apart={apart} apartHeld={apart && apart.here === "refused" ? heldWhileApart(door).length : 0} mutual={mutual} onSettleMutual={settleMutual} toConfirm={toConfirm} onConfirmWitness={confirmWitness} witnessPin={witnessPin} duplicates={duplicates} capWarnings={capWarnings} sameName={sameName} archivedHeld={archivedHeld} below={belowLines.length} belowLines={belowLines} onBelow={countAt} />
+          {view === "home" ? <Home go={go} libDue={libDue} libTwice={libTwice} today={today} baseName={settings.baseName} emergencies={emergencies.length} markAsks={markAsks} noHead={noHead} lockout={lockout} newComputers={newComputers} toCheck={toCheck} onChecked={checkOne} pinReset={pinReset} signAlert={signAlert} refusedHere={refusedHere} versionWarn={versionWarn} wrongTries={wrongTries} pinShort={pinShort} noPin={noPin} headNote={headNote} closed={closedTick >= 0 ? closedFor(me.id) : new Set()} onCloseNotice={(key) => closeNotice(me.id, key)} stockNote={can(me.level, "changeStock") && stockWhy(me) ? { key: String(me.profession ?? "none"), text: stockWhy(me) } : null} onConfirmPin={confirmPin} restores={restores} mayManage={mayManage} onRestore={answerRestore} apart={apart} apartHeld={apart && apart.here === "refused" ? heldWhileApart(door).length : 0} mutual={mutual} onSettleMutual={settleMutual} toConfirm={toConfirm} onConfirmWitness={confirmWitness} witnessPin={witnessPin} duplicates={duplicates} capWarnings={capWarnings} sameName={sameName} archivedHeld={archivedHeld} below={belowLines.length} belowLines={belowLines} onBelow={countAt} />
             : view === "overview" ? <Overview inv={data.inv} today={today} dateStyle={settings.dateStyle} open={(f) => go("where", f)} openItem={openItem} openItems={() => go("items")} />
             : view === "where" ? <StockList inv={data.inv} today={today} dateStyle={settings.dateStyle} filter={filter} setFilter={setFilter} openItem={openItem} me={me} store={inventory} toast={toast} openRegister={() => go("cd")} lossIds={loss.ids} />
             : view === "item" ? <ItemPage itemId={itemId} me={me} door={door} inv={data.inv} store={inventory} tick={tick} today={today} timeZone={settings.timeZone} dateStyle={settings.dateStyle} back={back} backLabel={backLabel} toast={toast} openRegister={() => go("cd")} register={register} countAt={countAt} />
+            : view === "library" && seesLibrary ? <Library key={nav} store={libraryStore} model={library} door={door} me={me} filter={filter} setFilter={setFilter} today={today} timeZone={settings.timeZone} dateStyle={settings.dateStyle} toast={toast} />
             : view === "items" ? <ItemList inv={data.inv} door={door} me={me} today={today} dateStyle={settings.dateStyle} openItem={openItem} store={inventory} toast={toast} tick={tick} filter={filter} setFilter={setFilter} />
             : view === "count" ? <Count inv={data.inv} me={me} door={door} reg={register} toast={toast} dateStyle={settings.dateStyle} frozen={(itemId) => (typeof inventory.sameDrugProblem === "function" ? inventory.sameDrugProblem(String(itemId)) : null)} state={count} setState={(f) => { setCount(f); setCountResult(null); }} save={saveCounts} result={countResult} />
             : view === "takes" ? <StockTakes key={nav} door={door} me={me} store={inventory} tick={tick} timeZone={settings.timeZone} dateStyle={settings.dateStyle} toast={toast} typedCounts={typedCounts} />

@@ -3,11 +3,11 @@
 // the screens and stores use. Refused changes are never stored or passed on; they are kept aside and shown in Settings.
 // Hostile round 2 (B117–B128): the rules decide per save (all parts kept or all refused); create data, register lines and
 // the loading window are checked too; the arrival check only guards frozen records (and a second first-start set-up).
-import { can, mayApprove, headDoctors, mayChangeStock, APP_CODE, isLevel, categoryId, AMOUNT_LIMIT, isCalendarDate, isTimeZone, COUNTRIES, SHIFT, registerNamesPerson, registerNamesStock,
+import { can, mayApprove, headDoctors, mayChangeStock, APP_CODE, isLevel, categoryId, AMOUNT_LIMIT, isCalendarDate, isTimeZone, COUNTRIES, SHIFT, registerNamesPerson, registerNamesStock, LIBRARY_TYPES, isLibraryType, libraryProblem,
   type Change, type StoredRecord, type CdLine } from "@md/core";
 import type { Tables } from "./fold";
 /** Records that never change after they are made. `check` (B116): a "checked" mark on a change made after a right was lost. */
-const FROZEN = new Set(["stocktake", "cdline", "cddecision", "check"]);
+const FROZEN = new Set(["stocktake", "cdline", "cddecision", "check", "libedition", "libextra"]);
 
 export const MAX_TEXT = 2000;                 // B92: any text in a change
 export const MAX_NAME = 80;                   // B56, B128: a person's name (set-up too)
@@ -20,12 +20,12 @@ export const CLOCK_OFF_MS = 10 * 60 * 1000;
  *  (B309, B365, B373) and caps what a change can claim to have seen (B289). B121: a change further ahead never moves this clock. */
 export const FUTURE_MS = 2 * CLOCK_OFF_MS;
 const OPS = new Set(["create", "set", "delta", "count", "archive", "restore", "delete"]);
-const TYPES = new Set(["person", "item", "line", "location", "category", "department", "course", "country", "settings", "stocktake", "cdline", "cddecision", "importwait", "training", "event", "check"]);
+const TYPES = new Set(["person", "item", "line", "location", "category", "department", "course", "country", "settings", "stocktake", "cdline", "cddecision", "importwait", "training", "event", "check", ...LIBRARY_TYPES]);
 /** B128: the only fields a change message has (the save mark is B117's); anything else is refused. */
 const KEYS = new Set(["messageId", "at", "by", "app", "recordType", "recordId", "op", "data", "device", "save", "parts", "seen", "format"]);
 /** B241: the format of the change lines this version writes (each new line carries it). A line of a newer format waits until this
  *  computer runs that version (it is never refused); lines without one are older (format 0). */
-export const FORMAT = 1;
+export const FORMAT = 2;                      // 2: the Medical Library's records (MD5); older versions wait for the update
 export const NEWER_WHY = "made by a newer version of the program: it waits until this computer is updated";
 /** B243: the name the lock-out repair (B48) writes under on every computer, so two computers repairing make the very same changes. */
 export const REPAIR_DEVICE = "repair";
@@ -867,6 +867,8 @@ export function ruleProblem(t: Tables, c: Change, real: boolean, x: RuleCtx): st
       if (cur?.state === "Archived") return "that waiting row has already been decided";   // B117, B134: confirming twice changes nothing
       return isDoc() ? null : "only a doctor decides on a waiting import row";
     case "training": return can(by.level, "manageTraining") ? null : "only Management records training";
+    case "libfolder": case "libitem": case "libedition": case "libextra": case "libstar":   // MD5 (F20.9)
+      return libraryProblem({ get: (type, id) => t.get(type)?.get(id), all: type => [...(t.get(type)?.values() ?? [])] }, c, by);
     default: {       // location, category, department, course, country, settings
       if (!manage) return "only Management changes settings";
       return listProblem(t, c, d, cur);

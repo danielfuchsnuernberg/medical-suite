@@ -259,7 +259,7 @@ The existing hook `applyDispense({stockLineId, qty, actorId})` covers only point
 | Dispatcher sees who is on duty (reads this app's roster) | EDP; needs the shared server | Stage 3 answer, 26 Nov 2026 |
 | EDP Settings "Pilot roster" / "Medic roster" are name lists | EDP: become the shared REACH people list (Q6 = C). Whether pilots also need a duty roster is EDP's question, not asked here | found in EDP code, 26 Nov 2026 |
 | Personnel, training and certifications | shared REACH people / crew records (EDP has crew too) | Suite Personnel module |
-| Calendar, Library (documents, course materials) | shared REACH tools; to decide | Suite placeholders |
+| Calendar, ~~Library (documents, course materials)~~ | Calendar: shared REACH tool, to decide. **Library: decided 8 Dec 2026 (MD5 Q113 = A): one per suite, this one for medics (REACH Q22)** | Suite placeholders |
 | **Shared REACH foundation** (one people list, one sign-in, server, activity log) used by EDP and the medical app | REACH family; agree with EDP | Q6, 26 Nov 2026 |
 | Pre-flight medical equipment check / checklist builder | its own app (iCloud › 7 Checklist Template - Medics); could later read bag contents from here | found on disk |
 | Common REACH look | EDP F53 | brief |
@@ -450,4 +450,84 @@ Decisions already made in REACH:
 - **To clear up in Stage 2:** "Belongs elsewhere" above still says "Calendar, Library … shared REACH tools; to decide". REACH Q22 (later) decided one library per suite. Which holds is a question for Danny, not settled here.
 
 ## MD5 — Brief confirmed
-*(open: waiting for Danny to say nothing is missing)*
+**8 Dec 2026, Danny (chat 8.0):** “Nothing missing”. Stage 1 signed off.
+
+## MD5 — Q&A (Stage 2, opened 8 Dec 2026)
+Page: https://claude.ai/artifact/1ELgSXaFZp3tg2o55XijZW (source `docs/md5/stage2-questions.html`, answers in its `answers` collection). Each question is explained in a picture (what it is about, why it matters, what goes wrong) beside a working mock of the Library; the proposed answer is marked; “Yes to all 14 proposals” is one button.
+
+| # | Question | Options (proposed in **bold**) | Danny's answer |
+|---|---|---|---|
+| Q102 | What goes into the Library? | **A: reference material only, no patient files (they go to Patient Archive)** · B: anything, patient files too | **A** (8 Dec, on the page) |
+| Q103 | Until the REACH server, how do files reach the other computers? | **A: the same shared iCloud folder as stock** · B: each computer its own Library · C: Library only once the server exists | **A** (8 Dec, on the page) |
+| Q104 | Which files does each computer keep, for offline use? | A: every file · **B: everything except videos over 200 MB, which download when first opened; “Keep on this computer” pins one** · C: only marked files | **B** (8 Dec, on the page) |
+| Q105 | Who adds files and folders; who moves, renames, removes other people's? | **A: Work adds and changes own; Manage changes anyone's** · B: everyone everything · C: only Manage adds | **A** (8 Dec, on the page) |
+| Q106 | What happens when a file is removed? | **A: archived like stock (Manage brings back; delete for good only a mistake within 24 h, Manage, logged)** · B: bin 30 days · C: gone at once after asking | **A** (8 Dec, on the page) |
+| Q107 | A newer edition of a file comes out | **A: replaces it, earlier versions kept behind it** · B: both side by side | **A** (8 Dec, on the page) |
+| Q108 | A “check by” date on a file? | **A: optional; yellow “Check due” tag and a Home note for Manage** · B: no dates | **A** (8 Dec, on the page) |
+| Q109 | Open inside the program or in its own app? | **A: preview inside first (PDF, photos, videos; Office and Apple files on a Mac), plus “Open in its own app” and “Save a copy”** · B: always its own app | **A** (8 Dec, on the page) |
+| Q110 | Does search look inside documents? | **A: names, kind, date and the words inside text files** · B: names, kind, date only | **A** (8 Dec, on the page) |
+| Q111 | Favourites | **A: own stars plus a shelf Manage pins for everyone** · B: own stars only · C: none | **A** (8 Dec, on the page) |
+| Q112 | The medics' checklists | **A: plain files in a Checklists folder now; tick-on-screen checklists later as their own feature** · B: tick-checklists now | **A** (8 Dec, on the page) |
+| Q113 | One Library for medics, or one shared with pilots? | **A: two libraries as REACH Q22 decided (the older “shared REACH tool” line is retired)** · B: one REACH library | **A** (8 Dec, on the page) |
+| Q114 | May Management open the Medical Library? (REACH ACCESS MD5 row; the answer goes to the REACH chat) | **A: View (open, search, save a copy)** · B: Full · C: none | **A** (8 Dec, on the page) |
+| Q115 | Which devices in the first version? | **A: desktop first; iPhone/iPad Library later, same files** · B: both together | **A** (8 Dec, on the page) |
+
+All 14 answered by Danny on the page on 8 Dec 2026 (02:11–02:16 UTC), one at a time, no notes; every answer is the proposed one. Read back from the page's `answers` collection: 14 of 14.
+- **For the REACH chat (Q114 = A):** set the MD5 row of `../reach/ACCESS.md`, Management = **View**. Not changed here (CORE-DATA R13: only the REACH chat changes the access list).
+- **Later feature written down (Q112 = A):** tick-on-screen checklists for the medics, as their own feature after the Library.
+
+## MD5 — Research decisions (Stage 3, 8 Dec 2026)
+Research: `RESEARCH.md` › MD5 (50 sources). Page: https://claude.ai/artifact/14v1MRdLZDq3u3mdyeuBXn (source `docs/md5/stage3-research.html`, choices in its `picks` collection). Danny saved his picks on 8 Dec 2026 (04:41 UTC), idea by idea; every pick is the proposed one. Read back: 21 of 21 ideas, plus the Microsoft question.
+
+- **Does REACH already use Microsoft 365 or Google Workspace?** No, neither → **build the Library inside REACH Medical Suite.**
+- **Take (16):**
+  1. The program keeps its own copy of each file and its own list of what is on each computer; the shared iCloud folder only carries files.
+  2. Offline status in words next to the icon ("On this computer" / "Downloads when opened · 1.2 GB").
+  3. An edition line on every file ("Edition 3 · date · latest"); earlier editions stamped "Superseded" on screen and in print.
+  4. An owner per file (who reviews it).
+  5. Check-by date suggested at 3 years from adding; can be changed or cleared.
+  6. Printing adds "Uncontrolled when printed · printed <date> · Edition N".
+  7. A "Source and licence" note per file (own document · WHO, free with credit · link only).
+  8. Links as Library items (MSF and other protected guides linked, not copied).
+  9. A PDF copy of Keynote and Pages files made on the Mac when added, so Windows can show and search them.
+  10. Search as you type, recent searches, narrow to "this folder".
+  11. Narrow windows fold: one "View" menu, breadcrumb "… ›", column view only on wide Mac windows.
+  12. A preview pane on the right that can be closed, with edition, owner, check-by, offline status, earlier versions.
+  13. A button for every drag: "Add files", and "Move to…" in each file's "…" menu.
+  14. An empty folder offers Add files / New folder.
+  15. Two new editions of the same file made offline: both kept, the newest current, Manage told; never a silent duplicate.
+  16. Earlier versions: preview first, then bring back.
+- **Later (written down, not in the first version):** 17 read-and-confirm a new edition per person; 18 small copy of big videos; 19 text recognition for scanned PDFs; 20 Seafile or Nextcloud under the REACH server (decide at the server stage).
+- **Skip:** 21 "Group by".
+- **Facts left blank (not blocking; asked again when files are set up):** which national guideline books and editions the team uses; who owns protocols and who owns forms.
+
+## MD5 — Explain it back (Stage 4, 8 Dec 2026)
+Page: https://claude.ai/artifact/GDonQvuuKMfTa96nfvKSgb (source `docs/md5/stage4-explain-back.html`): the screen with 9 points, a file's life in 7 steps, who opens it, what is not in the first version, what the research changed; every point traced to the brief, Q102–Q115 or ideas 1–21.
+**8 Dec 2026, Danny (in chat): “Yes, that's it”.** Stage 4 signed off. (His answer saved on the page reached only his browser, not the page's store; he gave it again in chat.)
+
+## MD5 — Feature list (Stage 5, 8 Dec 2026)
+The Library is F20 in the main feature list. Its parts are F20.1–F20.10; each traces to the brief, a Stage 2 answer or a Stage 3 idea.
+
+| ID | Part | From |
+|---|---|---|
+| F20.1 | The Library screen: menu entry under Patient Archive and Roster; folders in folders; breadcrumb; List / Columns / Tiles with a tile-size slider; sort by name, kind, date, size; narrow windows fold; empty folder offers the next step | brief · Q113 · ideas 11, 14 |
+| F20.2 | Adding: Add files and New folder (drag too); patient-file reminder; owner, edition 1, check-by 3 years out, source and licence; links as items; PDF copy of Keynote and Pages files | Q102 · Q105 · ideas 4, 5, 7, 8, 9, 13 |
+| F20.3 | Sharing and offline: the program keeps its own copies; the shared iCloud folder carries them; videos over 200 MB download when opened; “Keep on this computer”; status in words | Q103 · Q104 · ideas 1, 2 |
+| F20.4 | Search: the one top box; names, kind, date and words inside; results as you type; recent searches; whole Library or this folder | brief · Q110 · idea 10 |
+| F20.5 | Opening: preview pane; open in its own app; save a copy; print with “Uncontrolled when printed” | Q109 · ideas 6, 12 |
+| F20.6 | Editions: a new edition replaces the file; earlier ones kept, stamped “Superseded”, previewed and brought back; two new editions at once both kept | Q107 · ideas 3, 15, 16 |
+| F20.7 | Check by: yellow “Check due” tag; Home tells Manage; owner sets a new date or adds a new edition | Q108 · ideas 4, 5 |
+| F20.8 | Stars and the pinned shelf | Q111 |
+| F20.9 | Who may do what: Work adds and changes own; Manage changes anyone's; Management views; greyed buttons say why | Q105 · Q114 |
+| F20.10 | Archive: archive instead of delete; Manage brings back; delete for good only a mistake within 24 hours, Manage, logged | Q106 |
+
+**Demo approved (9 Dec 2026):** Danny approved all ten parts F20.1–F20.10 with no changes (“I approved all parts on the page”, said in chat; the page store stayed empty). Their “must” lists are now the MD5 Master Checklist in CHECKLIST.md (50 lines).
+
+**Master Checklist approved (9 Dec 2026):** Danny: “Yes, approve”. Stage 5 signed off.
+
+## MD5 — Stage 6 (UI and architecture, 9 Dec 2026)
+| # | Question | Options | Answer |
+|---|---|---|---|
+| Q120 | How are patient photos kept out of the Library? | **A: one tick for photos/videos + name check** · B: name check only · C: a tick per photo | **A** (9 Dec, on the page) |
+
+Screen approved, build plan approved, **GO** (9 Dec, on https://claude.ai/artifact/UmbvzPQKP57c2DUiErtjKT). Q120 adds one line to the Master Checklist (F20.2), now 51 lines.

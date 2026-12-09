@@ -61,8 +61,8 @@ async function inflate(data: Uint8Array, budget: { left: number }): Promise<Uint
 
 interface Entry { method: number; raw: Uint8Array }
 /** The zip's table of contents (nothing unpacked yet). */
-function entries(b: Uint8Array): Map<string, Entry> {
-  if (b.length > XLSX_LIMITS.fileBytes) throw new XlsxError(`This Excel file is too big to read here (more than ${n0(XLSX_LIMITS.fileBytes / 1_000_000)} MB). Split it into smaller files.`);
+function entries(b: Uint8Array, maxFile: number = XLSX_LIMITS.fileBytes): Map<string, Entry> {
+  if (b.length > maxFile) throw new XlsxError(`This Excel file is too big to read here (more than ${n0(maxFile / 1_000_000)} MB). Split it into smaller files.`);
   let eocd = -1;
   for (let i = b.length - 22; i >= Math.max(0, b.length - 65557); i--) if (u32(b, i) === 0x06054b50) { eocd = i; break; }
   if (eocd < 0) throw new XlsxError("This isn't an Excel file (.xlsx), or it is damaged.");
@@ -80,6 +80,15 @@ function entries(b: Uint8Array): Map<string, Entry> {
     p += 46 + nameLen + extraLen + commentLen;
   }
   return files;
+}
+
+/** MD5 (F20.4): only the files whose name `want` says yes to, within a budget of unpacked bytes, for reading the words of a
+ *  Word or PowerPoint file (its pictures and videos are never unpacked). Same zip checks as the Excel reader. */
+export async function unzipSome(b: Uint8Array, want: (name: string) => boolean, maxUnpacked: number, maxFile: number): Promise<Map<string, Uint8Array>> {
+  const budget = { left: maxUnpacked };
+  const out = new Map<string, Uint8Array>();
+  for (const [name, e] of entries(b, maxFile)) if (want(name)) out.set(name, await unpack(e, budget));
+  return out;
 }
 
 /** The files inside a zip, by name (all unpacked, within the same limits). */

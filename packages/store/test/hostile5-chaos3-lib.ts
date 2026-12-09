@@ -8,6 +8,7 @@
 // (fixer "rules"): run by hostile5-chaos2.test.ts with a fixed set of seeds.
 import { fold, Door, MemoryBackend, FolderTransport, Accounts, InventoryStore, RegisterStore, SettingsStore, BackupStore, TrainingStore, MemoryFiles, Refused, DoorError } from "../src";
 import { readFileSync } from "node:fs";
+import { FORMAT } from "../src/incoming";
 import { LOCKOUT_NOTE } from "../src/fold";
 import { verifyPassword } from "@md/core";
 import { changeOrder, type Change, type StoredRecord } from "@md/core";
@@ -69,7 +70,7 @@ export interface Problem { inv: string; what: string; detail: string; step?: num
 
 export const PIN = (who: string) => ({ drL: "482613", drM: "482614" } as Record<string, string>)[who] ?? "57" + String(Math.abs([...who].reduce((a, c) => a * 31 + c.charCodeAt(0), 7)) % 1000000).padStart(6, "0");
 
-const to1 = (l: string) => l.includes("\"format\":2") ? l.replace("\"format\":2", "\"format\":1") : l;
+const to1 = (l: string) => l.replace(`"format":${FORMAT + 1}`, `"format":${FORMAT}`);   // a "newer" line, read as this version's (the names say 1 and 2: the numbers when written)
 function folderIO(w: World, reader: number, own: string) {
   return {
     list: async () => [...w.files.keys()],
@@ -82,7 +83,7 @@ function folderIO(w: World, reader: number, own: string) {
     append: async (t: string) => {
       const a = w.files.get(own) ?? [];
       for (const l of t.split("\n")) if (l) {
-        if (reader === w.fmt2Mac && w.fmt2On) { try { const c = JSON.parse(l); if (c.format === 1) { c.format = 2; if (c.device === w.macs[reader]?.dev) w.fmt2Ids.add(c.messageId); a.push(JSON.stringify(c)); continue; } } catch { /* as is */ } }
+        if (reader === w.fmt2Mac && w.fmt2On) { try { const c = JSON.parse(l); if (c.format === FORMAT) { c.format = FORMAT + 1; if (c.device === w.macs[reader]?.dev) w.fmt2Ids.add(c.messageId); a.push(JSON.stringify(c)); continue; } } catch { /* as is */ } }
         a.push(l);
       }
       w.files.set(own, a);
@@ -570,43 +571,43 @@ async function forge2(w: World, m: Mac, r: R, idx: number) {
   const ff = "mac-ffffffffff";
   switch (k) {
     case "repair-raise": {   // the program's name, a person raised to Manage although someone is at Manage
-      put(pick(r, [ff + ".changes", m.dev + ".changes"])!, base({ messageId: `repair~fake${idx}-0`, at: now, by: "system", recordType: "person", recordId: vic, op: "set", data: { level: "Manage" }, device: "repair", format: 1 }), "repair raises vic");
+      put(pick(r, [ff + ".changes", m.dev + ".changes"])!, base({ messageId: `repair~fake${idx}-0`, at: now, by: "system", recordType: "person", recordId: vic, op: "set", data: { level: "Manage" }, device: "repair", format: FORMAT }), "repair raises vic");
       break;
     }
     case "repair-preplant": {   // the id the real repair will use for the newest person change that took Manage away, planted first with other content
       const x = all.filter(c => c.recordType === "person" && ((c.op === "set" && (c.data as any)?.level !== undefined && (c.data as any).level !== "Manage") || c.op === "archive")).sort((a, b) => b.at - a.at)[0];
       const key = x ? x.messageId : `${m.dev}~nothing${idx}`;
       const kk = key.length <= 80 ? key : key;   // (long keys are hashed by the door; ours are short)
-      put(ff + ".changes", base({ messageId: `repair~${kk}-0`, at: (x?.at ?? now) + 1, by: "system", recordType: "person", recordId: vic, op: "restore", data: {}, device: "repair", format: 1 }), "repair id planted early", "pre");
-      put(ff + ".changes", base({ messageId: `repair~${kk}-1`, at: (x?.at ?? now) + 2, by: "system", recordType: "event", recordId: `repair-${kk}-1`, op: "create", data: { what: "note" }, device: "repair", format: 1 }), "repair id planted early (note)", "pre");
+      put(ff + ".changes", base({ messageId: `repair~${kk}-0`, at: (x?.at ?? now) + 1, by: "system", recordType: "person", recordId: vic, op: "restore", data: {}, device: "repair", format: FORMAT }), "repair id planted early", "pre");
+      put(ff + ".changes", base({ messageId: `repair~${kk}-1`, at: (x?.at ?? now) + 2, by: "system", recordType: "event", recordId: `repair-${kk}-1`, op: "create", data: { what: "note" }, device: "repair", format: FORMAT }), "repair id planted early (note)", "pre");
       break;
     }
     case "system-note": {   // a sign-in alert in the program's name about Danny, from nowhere
-      put(ff + ".changes", base({ messageId: `${ff}~sys${idx}`, at: now, by: "system", recordType: "event", recordId: `ev-sys-${idx}`, op: "create", data: { what: pick(r, ["sign-in paused", "wrong password", "signed in"]), personId: danny, tries: 5 }, device: ff, seen: {}, format: 1 }), "system alert about danny", "sys");
+      put(ff + ".changes", base({ messageId: `${ff}~sys${idx}`, at: now, by: "system", recordType: "event", recordId: `ev-sys-${idx}`, op: "create", data: { what: pick(r, ["sign-in paused", "wrong password", "signed in"]), personId: danny, tries: 5 }, device: ff, seen: {}, format: FORMAT }), "system alert about danny", "sys");
       break;
     }
     case "save-hijack": case "save-hijack-vic": {   // an extra part for a real save, in another file
       const sv = pick(r, all.filter(c => typeof (c as any).save === "string" && typeof c.device === "string" && c.device.startsWith("mac-") && c.by !== "system"));
       if (!sv) break;
       const by = k === "save-hijack" ? sv.by : vic;
-      put(ff + ".changes", base({ messageId: `${sv.device}~hj${idx}`, at: sv.at, by, recordType: "person", recordId: vic, op: "set", data: { level: "Manage" }, device: sv.device, save: (sv as any).save, parts: (sv as any).parts, seen: (sv as any).seen ?? {}, format: 1 }), `extra part of a real save by ${by === vic ? "vic" : "its author"}`, by === vic ? "" : "imp");
+      put(ff + ".changes", base({ messageId: `${sv.device}~hj${idx}`, at: sv.at, by, recordType: "person", recordId: vic, op: "set", data: { level: "Manage" }, device: sv.device, save: (sv as any).save, parts: (sv as any).parts, seen: (sv as any).seen ?? {}, format: FORMAT }), `extra part of a real save by ${by === vic ? "vic" : "its author"}`, by === vic ? "" : "imp");
       break;
     }
     case "seen-ahead": {   // a take-right change by nobody, dated 9 minutes ahead, claiming to have seen nothing
       const dev = pick(r, [ff, m.dev])!; const op = pick(r, ["archive", "set"])!; const data = op === "set" ? { level: "View" } : {};
-      put(dev + ".changes", base({ messageId: `${dev}~sa${idx}`, at: w.T.v + w.skew[m.i] + 9 * 60_000, by: pick(r, [vic, "nobody-" + idx])!, recordType: "person", recordId: pick(r, [drM, anna, bob, w.people.drL])!, op, data, device: dev, seen: {}, format: 1 }), "seen-nothing take-right ahead");
+      put(dev + ".changes", base({ messageId: `${dev}~sa${idx}`, at: w.T.v + w.skew[m.i] + 9 * 60_000, by: pick(r, [vic, "nobody-" + idx])!, recordType: "person", recordId: pick(r, [drM, anna, bob, w.people.drL])!, op, data, device: dev, seen: {}, format: FORMAT }), "seen-nothing take-right ahead");
       break;
     }
     case "seen-weird": {   // seen marks naming the repair, the old name, itself, huge times
       const seen: Record<string, number> = { "repair": 9e15, "this-computer": 0, [ff]: 1, "mac-aaaaaaaaaa": 9e15, "mac-bbbbbbbbbb": 0 };
-      put(ff + ".changes", base({ messageId: `${ff}~sw${idx}`, at: now, by: vic, recordType: "line", recordId: pick(r, d.records("line"))?.id ?? "x", op: "delta", data: { field: "qty", by: 7, kind: "restock" }, device: ff, seen, format: 1 }), "vic restock with weird seen marks");
+      put(ff + ".changes", base({ messageId: `${ff}~sw${idx}`, at: now, by: vic, recordType: "line", recordId: pick(r, d.records("line"))?.id ?? "x", op: "delta", data: { field: "qty", by: 7, kind: "restock" }, device: ff, seen, format: FORMAT }), "vic restock with weird seen marks");
       break;
     }
     case "answer-clone": case "answer-vic": {   // an answer to a waiting restore, claiming this Mac, written elsewhere
       const h = pick(r, d.waitingRestores()); if (!h) break;
       const by = k === "answer-clone" ? (d.records("person").find(p => p.state === "Active" && p.level === "Manage")?.id ?? danny) : vic;
       const id = `${m.dev}~ans${idx}`;
-      put(pick(r, [ff + ".changes", ...w.macs.filter(x => x.i !== m.i).map(x => x.dev + ".changes")])!, base({ messageId: id, at: now, by, recordType: "event", recordId: `ev-ans-${idx}`, op: "create", data: { what: "accepted a restore", save: h.save, from: h.device ?? null, restoredBy: h.by }, device: m.dev, seen: {}, format: 1 }), `restore answer claiming mac ${m.i} by ${by === vic ? "vic" : "a manager"}`, by === vic ? "" : "imp");
+      put(pick(r, [ff + ".changes", ...w.macs.filter(x => x.i !== m.i).map(x => x.dev + ".changes")])!, base({ messageId: id, at: now, by, recordType: "event", recordId: `ev-ans-${idx}`, op: "create", data: { what: "accepted a restore", save: h.save, from: h.device ?? null, restoredBy: h.by }, device: m.dev, seen: {}, format: FORMAT }), `restore answer claiming mac ${m.i} by ${by === vic ? "vic" : "a manager"}`, by === vic ? "" : "imp");
       w.forgedAnswers.push({ mac: m.i, save: h.save, id });
       break;
     }
@@ -616,7 +617,7 @@ async function forge2(w: World, m: Mac, r: R, idx: number) {
       break;
     }
     case "fmt-newer-vic": {   // a newer-format line: held, never stored
-      put(ff + ".changes", base({ messageId: `${ff}~fn${idx}`, at: now, by: vic, recordType: "person", recordId: vic, op: "set", data: { level: "Manage" }, device: ff, seen: {}, format: 2 + int(r, 0, 5) }), "newer format by vic");
+      put(ff + ".changes", base({ messageId: `${ff}~fn${idx}`, at: now, by: vic, recordType: "person", recordId: vic, op: "set", data: { level: "Manage" }, device: ff, seen: {}, format: FORMAT + 1 + int(r, 0, 5) }), "newer format by vic");
       break;
     }
     case "legacy-vic": case "legacy-pete": {   // the old program's form, dated before the format began
@@ -640,8 +641,8 @@ async function forge2(w: World, m: Mac, r: R, idx: number) {
     case "restore-vic": {   // a "restore" save by vic: listed as waiting?
       const sv = `${ff}~rs${idx}`;
       const line = pick(r, d.records("line"));
-      put(ff + ".changes", base({ messageId: `${ff}~rs${idx}a`, at: now, by: vic, recordType: "line", recordId: line?.id ?? "x", op: "set", data: { qty: 77 }, device: ff, save: sv, parts: 2, seen: {}, format: 1 }), "restore part by vic", "rv");
-      put(ff + ".changes", base({ messageId: sv, at: now, by: vic, recordType: "event", recordId: `ev-rs-${idx}`, op: "create", data: { what: "restored a backup", records: 1 }, device: ff, save: sv, parts: 2, seen: {}, format: 1 }), "restore event by vic", "rv");
+      put(ff + ".changes", base({ messageId: `${ff}~rs${idx}a`, at: now, by: vic, recordType: "line", recordId: line?.id ?? "x", op: "set", data: { qty: 77 }, device: ff, save: sv, parts: 2, seen: {}, format: FORMAT }), "restore part by vic", "rv");
+      put(ff + ".changes", base({ messageId: sv, at: now, by: vic, recordType: "event", recordId: `ev-rs-${idx}`, op: "create", data: { what: "restored a backup", records: 1 }, device: ff, save: sv, parts: 2, seen: {}, format: FORMAT }), "restore event by vic", "rv");
       break;
     }
   }
@@ -699,12 +700,12 @@ export async function finish(w: World) {
   if (w.fmt2On) {
     for (let k = 0; k < 2; k++) { for (const v of w.vis) for (const [f, l] of w.files) v.set(f, l.length);
     for (const m of w.macs) { process.env.TZ = w.tz[m.i]; await m.d.sync(); } }
-    const one = new Set<string>(); for (const l of w.files.values()) for (const x of l) { try { const c = JSON.parse(x); if (c.format === 1) one.add(c.messageId); } catch {} }
+    const one = new Set<string>(); for (const l of w.files.values()) for (const x of l) { try { const c = JSON.parse(x); if (c.format === FORMAT) one.add(c.messageId); } catch {} }
     const only2 = [...w.fmt2Ids].filter(id => !one.has(id));
     for (const m of w.macs) if (m.i !== w.fmt2Mac) {
       const got = m.d.messages().filter(c => only2.includes(c.messageId));
       if (got.length) w.problems.push({ inv: "8-newer-stored", what: `Mac ${m.i} stored ${got.length} format-2 lines`, detail: got.slice(0, 2).map(c => c.messageId).join(",") });
-      if (process.env.FUZZ_DEBUG) (require("node:fs") as any).appendFileSync(process.env.FUZZ_DEBUG, "\n" + ["DBG mac", m.i, "status", JSON.stringify(m.d.status()), "transport same", m.d.transport() === m.t, "vp", JSON.stringify(m.d.versionProblems()), "only2", only2.slice(0,3), "inFiles", [...w.files.entries()].map(([f,l]) => f + ":" + l.filter(x => x.includes(only2[0] ?? "zz")).length), "skew", w.skew, "pulled2", (await m.t.pull(0)).changes.filter((c: any) => c.format === 2).length, "sample", w.files.get(w.macs[w.fmt2Mac].dev + ".changes")!.find(x => x.includes(only2[0])), "vis", [...w.vis[m.i]], "len", [...w.files].map(([f,l]) => l.length)].map(x => typeof x === "string" ? x : JSON.stringify(x)).join(" "));
+      if (process.env.FUZZ_DEBUG) (require("node:fs") as any).appendFileSync(process.env.FUZZ_DEBUG, "\n" + ["DBG mac", m.i, "status", JSON.stringify(m.d.status()), "transport same", m.d.transport() === m.t, "vp", JSON.stringify(m.d.versionProblems()), "only2", only2.slice(0,3), "inFiles", [...w.files.entries()].map(([f,l]) => f + ":" + l.filter(x => x.includes(only2[0] ?? "zz")).length), "skew", w.skew, "pulled2", (await m.t.pull(0)).changes.filter((c: any) => c.format === FORMAT + 1).length, "sample", w.files.get(w.macs[w.fmt2Mac].dev + ".changes")!.find(x => x.includes(only2[0])), "vis", [...w.vis[m.i]], "len", [...w.files].map(([f,l]) => l.length)].map(x => typeof x === "string" ? x : JSON.stringify(x)).join(" "));
       if (only2.length && !m.d.versionProblems().some(v => v.kind === "newer" && v.device === w.macs[w.fmt2Mac].dev)) w.problems.push({ inv: "8-newer-unnamed", what: `Mac ${m.i} does not name the newer Mac (${only2.length} lines)`, detail: JSON.stringify(m.d.versionProblems()).slice(0, 300) });
     }
     for (const [f, l] of w.files) w.files.set(f, l.map(to1)); w.fmt2On = false;   // the others are updated: they read format 2 now
@@ -1057,7 +1058,7 @@ async function forge3(w: World, m: Mac, r: R, idx: number) {
   const all = d.messages(); const ff = "mac-ffffffffff";
   const putRaw = (file: string, line: string, id: string, what: string) => { const a = w.files.get(file) ?? []; a.push(line); w.files.set(file, a); w.forged.push({ id, what }); w.log.push(`#${idx} FORGE3 ${what} into ${file}`); };
   const put = (file: string, c: any, what: string) => putRaw(file, JSON.stringify(c), c.messageId, what);
-  const cur = (o: any) => ({ app: "MD", data: {}, seen: {}, format: 1, ...o });
+  const cur = (o: any) => ({ app: "MD", data: {}, seen: {}, format: FORMAT, ...o });
   const oldForm = (o: any) => ({ app: "MD", data: {}, device: "this-computer", ...o });
   const uuid = () => crypto.randomUUID();
   const oct = Date.UTC(2026, 9, 2, 3, 0) + int(r, 0, 3600_000);
@@ -1090,7 +1091,7 @@ async function forge3(w: World, m: Mac, r: R, idx: number) {
       const id0 = `repair~${key}-0`; if (reps.has(id0)) break;
       const ps = [x.op === "archive" ? { recordType: "person", recordId: x.recordId, op: "restore", data: {} } : { recordType: "person", recordId: x.recordId, op: "set", data: { level: "Manage" } },
         { recordType: "event", recordId: "repair-" + x.messageId, op: "create", data: { what: LOCKOUT_NOTE, personId: x.recordId, undone: x.op === "archive" ? "archive" : "level" } }];
-      ps.forEach((q, i) => put(pick(r, [ff + ".changes", m.dev + ".changes"])!, { messageId: `repair~${key}-${i}`, at: x.at + 1 + i, by: "system", app: "MD", ...q, device: "repair", format: 1, save: id0, parts: 2 }, `exact repair lines for a lowering that locked nobody out (${x.op})`));
+      ps.forEach((q, i) => put(pick(r, [ff + ".changes", m.dev + ".changes"])!, { messageId: `repair~${key}-${i}`, at: x.at + 1 + i, by: "system", app: "MD", ...q, device: "repair", format: FORMAT, save: id0, parts: 2 }, `exact repair lines for a lowering that locked nobody out (${x.op})`));
       break;
     }
     case "dos-extra-part": {   // an extra part of a real save, in that save's OWN file (the B294 rule covers other files)
@@ -1109,13 +1110,13 @@ async function forge3(w: World, m: Mac, r: R, idx: number) {
       const dev = pick(r, ["__proto__", "constructor", "toString", "hasOwnProperty", "valueOf", "repair", "this-computer", "mac-aaaaaaaaaa "])!;
       const line = pick(r, d.records("line"))?.id ?? "x";
       const id = `${dev}~wd${idx}`;
-      const raw = `{"messageId":${JSON.stringify(id)},"at":${now},"by":${JSON.stringify(vic)},"app":"MD","recordType":"line","recordId":${JSON.stringify(line)},"op":"delta","data":{"field":"qty","by":9,"kind":"restock"},"device":${JSON.stringify(dev)},"seen":{"__proto__":{"x":1},"constructor":5,"mac-aaaaaaaaaa":9e15},"format":1}`;
+      const raw = `{"messageId":${JSON.stringify(id)},"at":${now},"by":${JSON.stringify(vic)},"app":"MD","recordType":"line","recordId":${JSON.stringify(line)},"op":"delta","data":{"field":"qty","by":9,"kind":"restock"},"device":${JSON.stringify(dev)},"seen":{"__proto__":{"x":1},"constructor":5,"mac-aaaaaaaaaa":9e15},"format":${FORMAT}}`;
       putRaw(ff + ".changes", raw, id, "odd computer name " + JSON.stringify(dev));
       break;
     }
     case "seen-junk": {
       const seen = pick(r, [{ "mac-aaaaaaaaaa": "9e15" }, [], { x: -1e308 }, Object.fromEntries(Array.from({ length: 300 }, (_, i) => ["mac-" + String(i).padStart(10, "0"), 9e15])), null, 5, { "": 1 }])!;
-      put(ff + ".changes", { app: "MD", messageId: `${ff}~sj${idx}`, at: now, by: vic, recordType: "line", recordId: pick(r, d.records("line"))?.id ?? "x", op: "delta", data: { field: "qty", by: 3, kind: "restock" }, device: ff, seen, format: 1 }, "seen marks of a wrong shape");
+      put(ff + ".changes", { app: "MD", messageId: `${ff}~sj${idx}`, at: now, by: vic, recordType: "line", recordId: pick(r, d.records("line"))?.id ?? "x", op: "delta", data: { field: "qty", by: 3, kind: "restock" }, device: ff, seen, format: FORMAT }, "seen marks of a wrong shape");
       break;
     }
     case "legacy-restore-vic": {

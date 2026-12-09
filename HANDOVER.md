@@ -29,12 +29,34 @@ It runs with DEMO data (invented people and stock, marked DEMO). The June protot
 - **Real Excel files:** Settings › Backup and import › Check a stock list. The check lists every problem; loading is refused while a row must be fixed.
 - How the tests were proven able to fail (each rule broken on purpose): `CHECKLIST.md` › Stage 6–8 and `AUDIT.md`.
 
+## 9.0 Inventory (9 Dec 2026) — MD5 Medical Library built
+- **Stage:** [Stage 7 — Execution — 🟡 IN PROGRESS] built, 49 of 51 lines proven, evening pass pending. Not installed (installed version is 0.3.11).
+- **Open:** iPad (no iPad version); Windows not run. PDF copies proven with the real apps (B448, B447 fixed). Not yet proven in an installed build: the macOS permission prompt.
+- **Waiting for Danny:** (1) print one page and judge sharpness (after installing); (2) make GitHub private (Q58).
+- **Tell Danny:** office “Management” can only look in the Library (Q114 = A), and the first set-up person gets that office unless changed.
+- **Known limits:** a PDF copy gives up after about 2 minutes if Pages, Numbers or Keynote is showing a box of its own (seen once, a spelling bubble); the file is still added and tried again at the next start; the apps stay open afterwards; a file's owner is whoever added it (it can't be handed to someone else); preview shows the first 30 pages, print at most 300; some scanned PDFs may not show; HEIC photos have no preview; the patient-file check only reads the file name; a backup restore leaves the Library as is; with many pinned files the menu scrolls in a small window; narrow layout under 1000 px.
+- **Both computers need the new version** (record format 1 → 2): an older one waits for all newer changes.
+- **Tests:** `npx vitest run` (997); `npx playwright test tests/app/md5-library.spec.mjs` (7).
+- **Next step:** Danny's answers, then Stage 8 (Opus 5.5 invents attacks).
+
+## Chat handover (9 Dec 2026, end of 8.0 Inventory — MD5 Medical Library)
+- **Stage:** [MD5 Medical Library — Stage 6 UI/architecture — 🟢 signed off 9 Dec, GO given] → next **Stage 7, build**, on **Sonnet 5.5** (model table). Stages 1–6 all 🟢 (8–9 Dec).
+- **Done in 8.0:** brief (PLAN.md › MD5), Q102–Q115 + Q120 answered, research (RESEARCH.md), explain-back, demo of the ten parts F20.1–F20.10 (all approved), **Master Checklist 51 lines** (CHECKLIST.md › “MD5 Medical Library — Master Checklist”), architecture approved (ARCHITECTURE.md › “MD5 Medical Library — APPROVED”), Library sizes (docs/design/LAYOUT-RULES.md › Library). Pages in docs/md5/ (stage2–stage6). Stage 6 page checked: 54 view × width × state combos, 0 broken labels, 0 overflow; answers read back 4 of 4. No program code touched.
+- **Still missing:** everything of Stage 7–10 for MD5. Carried: Q114 (Management = View on the Library) goes to the REACH chat for reach/ACCESS.md; guideline editions and owners of protocols/forms are asked when the folders are set up.
+- **Waiting for Danny:** commit the MD5 documents (RESEARCH.md, docs/md5/, PLAN/CHECKLIST/ARCHITECTURE/DECISIONS/LAYOUT-RULES edits) — yes/no; make GitHub private (Q58).
+- **Decisions made (DECISIONS.md, 8–9 Dec):** Q102–Q115 (Q104 = B, rest A); built inside the app, no Microsoft/Google; files travel beside the records in `<share>/library/<sha256>`; PDF copies on a Mac by Pages/Numbers/Keynote for Apple and Office files; pdfjs-dist 6.5.438 + pdf-lib 1.17.1; Q120 = A (one tick for photos/videos + name check); Stage 6 GO.
+- **Next step:** Stage 7, F20.1 (Library screen and views) first: menu entry in core/shell/menu.ts, new record types in incoming.ts (FORMAT +1), libraryStore, Library.jsx; each Master Checklist line proven by a test that can fail, in the real program.
+- **Start prompt:**
+  > Medical Suite, MD5 Medical Library, Stage 7 (build), GO given 9 Dec. Read HANDOVER.md (this block), CHECKLIST.md › MD5 Master Checklist (51 lines) and ARCHITECTURE.md › “MD5 Medical Library — APPROVED”.
+  > Build F20.1 → F20.10 in order, touching only the files the architecture names; tests per line; day rule: only the changed tests + screen check.
+  > Name this chat with the next free “N.0 Inventory” number.
+
 ## Chat handover (8 Dec 2026, end of 7.0 Inventory)
 - **Stage:** [Workflow B — 🟡 B443–B446 built in 0.3.10, evening pass pending] · [MD5 Medical Library — Stage 1, brief — 🔴 open] · next chat: **8.0 Inventory**
 - **Done in 7.0:** Danny's design flaws written as bugs B443–B446; page https://claude.ai/artifact/NZYnAG8i4eSJhivQsQYqXj (Q99 B, Q100 B, Q101 A). 0.3.10: even 16 px gaps; Settings and Activity full width; any doctor adds a doctor from her own line, nobody removes the Head Doctor; a doctor with no PIN sets it in the box she is in, Home reminds her. Tests (day): unit 972/972; program tests for the changed screens 97 passed, 5 updated to the new buttons and passing; new b444-b445 test passes; screen check 3/3 with two new measures. 0.3.10 built; installs when Danny quits the program.
 - **Still missing:** evening full pass for 0.3.10. Nothing of 7.0 is committed (6.0's handover edits included). Known gap: an older program on the other Mac could still remove the Head Doctor's right (update both Macs together).
 - **After the handover (still 7.0):** Danny: “Yes, Home should fill the window too” → 0.3.11 (Home full width; its notice no longer doubles the gap above the tiles). Screen check 3/3.
-- **Waiting for Danny:** quit the program so 0.3.11 installs · install 0.3.11 on Dr L.'s Mac · make GitHub private (Q58) · the Library brief (8.0).
+- **Waiting for Danny:** 0.3.11 installed on both Macs (8 Dec, Danny confirmed Dr L.'s) · still waiting: make GitHub private (Q58) · the Library brief (8.0).
 - **Decisions made:** 8 Dec Q99 = B with a limit, Q100 = B, Q101 = A (DECISIONS.md).
 - **Next step:** 8.0 starts MD5 Medical Library at Stage 1: Danny's words into PLAN.md verbatim, then what REACH already says about MD5.
 - **Start prompt:** “8.0 Inventory. Read HANDOVER.md › Chat handover (8 Dec, end of 7.0) and CHECKLIST.md. Start MD5 Medical Library at Stage 1.”

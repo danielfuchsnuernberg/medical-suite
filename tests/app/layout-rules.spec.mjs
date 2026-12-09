@@ -92,6 +92,17 @@ const measure = () => {
   return out;
 };
 
+// DEMO folders and files for the Library screens (made here; nothing real)
+async function seedLibrary() {
+  const t = window.__mdTest, ben = t.accounts.person("demo-p2");
+  const prot = await t.library.newFolder(ben, "", "Protocols"); await t.library.newFolder(ben, "", "Training"); await t.library.newFolder(ben, prot, "Children");
+  const pdf = (w) => new TextEncoder().encode(`%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 200]/Resources<</Font<</F1 4 0 R>>>>/Contents 5 0 R>>endobj\n4 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj\n5 0 obj<</Length 60>>stream\nBT /F1 12 Tf 20 100 Td (${w}) Tj ET\nendstream\nendobj\ntrailer<</Root 1 0 R>>\n%%EOF\n`);
+  const add = async (name, words, o = {}) => { const s = await window.md.library.storeBytes(pdf(words)); const id = await t.library.addFile(ben, { folderId: "", name, hash: s.hash, size: s.size, ext: "pdf", mime: "", ...o }); return id; };
+  const long = await add("Paediatric emergency drug doses and fluid resuscitation reference for remote clinics", "Doses", { checkBy: "2026-01-01" });
+  await add("Snake bite", "Give antivenom early");
+  await t.library.addLink(ben, { folderId: "", name: "MSF clinical guidelines", url: "https://medicalguidelines.msf.org/en" });
+  await t.library.pin(ben, long, true);
+}
 async function start() {
   app = await electron.launch({ args: [DESKTOP, "-ApplePersistenceIgnoreState", "YES"], env: { ...process.env, TZ: "Pacific/Port_Moresby", ...CLEAN, MD_TEST: "1", MD_USER_DATA: fs.mkdtempSync(path.join(os.tmpdir(), "md-layout-")) } });
   const page = await app.firstWindow(); await page.waitForSelector('[data-testid="signin"]');
@@ -111,6 +122,7 @@ test("R2 R3 R5 R6 R7 R8 D12 D13 D14: steady frame, said once, no builder words, 
     if (who !== "Cara Demo") await page.locator(".topbar").getByRole("button", { name: "Sign out" }).click();
     await signIn(page, who); await page.waitForSelector(".shell");
     await size(page, 1470, 920);
+    if (who === "Cara Demo") await page.evaluate(seedLibrary);   // MD5: the Library is measured with folders and files in it
     for (const id of await page.$$eval(".side [data-view]", els => els.map(e => e.getAttribute("data-view")))) {
       await size(page, 1470, 920); await page.click(`.side [data-view="${id}"]`); await page.waitForTimeout(200); await check(`${who.split(" ").pop()}-${id}`);
     }
@@ -119,6 +131,14 @@ test("R2 R3 R5 R6 R7 R8 D12 D13 D14: steady frame, said once, no builder words, 
     if (who === "Cara Demo") await page.evaluate(async () => { const t = window.__mdTest; await t.door.apply({ recordType: "item", op: "create", data: { name: "Accu-Answer multi monitoring system (glucose, cholesterol, HB, uric acid) test strips", unit: "unit", controlled: false }, by: "demo-p2" }); });
     await size(page, 1470, 920); await page.click('.side [data-view="items"]'); await page.locator("[data-item]", { hasText: "Accu-Answer multi" }).first().click(); await check(`${who.split(" ").pop()}-item-long`);
   }
+  // MD5 (F20, LAYOUT-RULES › Library): the three views, the pane, search results and the add box, at all three widths
+  const lib = async () => { await size(page, 1470, 920); await page.click('.side [data-view="home"]'); await page.click('.side [data-view="library"]'); };
+  for (const view of ["Columns", "Tiles", "List"]) { await lib(); await page.getByRole("button", { name: view, exact: true }).click(); await check(`Sample-library-${view.toLowerCase()}`); }
+  await lib(); await page.getByTestId("lib-row").filter({ hasText: "Paediatric" }).click(); await expect(page.getByTestId("pv-pdf").locator("canvas")).toHaveCount(1); await check("Sample-library-pane");
+  await lib(); await page.getByLabel("Search the Library").fill("antivenom"); await expect(page.getByTestId("lib-found").first()).toBeVisible(); await check("Sample-library-search");
+  await lib(); await page.getByTestId("lib-toolbar").getByRole("button", { name: "Add files" }).click(); // an open box covers the screen behind it, which is not a fault
+  for (const [w, h] of SIZES) { await size(page, w, h); for (const f of await page.evaluate(measure)) if (!f.startsWith("covered:")) found.push(`Sample-library-add @${w}: ${f}`); }
+  await page.getByTestId("lib-add").getByRole("button", { name: "Cancel" }).click();
   for (const [k, m] of frame) if (m.size > 1) found.push(`${k}: Sign out and the sync light move between screens: ${[...m.entries()].map(([at, names]) => `${at} on ${names.length} (${names.slice(0, 3).join(", ")})`).join(" | ")}`);
   expect(found).toEqual([]);
 });

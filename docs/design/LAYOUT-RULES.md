@@ -129,3 +129,15 @@ Trial rules: sizes-trial.css; photo run: checks/part2-photos.spec.mjs. Built int
 last block. Checked: the photo run on the built program measures exactly what the trial measured (120 of 120 screen × width measures alike;
 the trial changes nothing more). The screen check (tests/app/layout-rules.spec.mjs) now also tests R2 (six sizes), R3 (grid), R6.1 (two
 button heights), R6.2 (targets) and that nothing sits on top of a button (B432).
+
+## Library (MD5) values — approved 9 Dec 2026 (Stage 6 GO)
+| Part | Value | Rule |
+|---|---|---|
+| List | same row height as every table; name left, size right, status pill in a fixed column | R3.2, R4.2 |
+| List give-way | by the list's own room: Kind below 760 px, then Size below 600 px; Name, Date, Status stay | R7.2 |
+| Tiles | size slider 120–240 px, steps of 8, starts at 160; names may wrap (content), never cut | R5.5, R8.3 |
+| Columns view | 220 px per column; hidden below 1000 px of room | R7.2 |
+| Preview pane | 320 px beside the list; over the list below 1000 px; ✕ closes it | R8.1 |
+| Toolbar | small buttons (26 px); “Add files” the one filled button | R1.3, R6.1 |
+| Narrow (900 px) | one “View” menu; the path starts with “…” | R8.2 |
+| Screen check | Library in List, Columns, Tiles and with the pane, at 1470, 1240 and 900 px, every test person | R8.1, D11 |

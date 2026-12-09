@@ -6,13 +6,14 @@ import { markWords } from "../state/words.js";
 // F4 — Activity: one log for all REACH apps, newest first, old → new, read-only.
 // The entries come from door.log() (worked out from the change messages). This screen only puts them into words.
 
-const AREAS = [["all", "Everything"], ["Inventory", "Inventory"], ["People", "People"], ["Settings", "Settings"], ["EDP", "EDP"]];
-const KIND = { item: "item", line: "stock line", location: "place", person: "person", case: "case", department: "department", category: "category", course: "course", stocktake: "stock take", cdline: "register line", cddecision: "register decision", importwait: "import row", training: "training", settings: "" };
+const AREAS = [["all", "Everything"], ["Inventory", "Inventory"], ["People", "People"], ["Settings", "Settings"], ["Library", "Library"], ["EDP", "EDP"]];
+const KIND = { item: "item", line: "stock line", location: "place", person: "person", case: "case", department: "department", category: "category", course: "course", stocktake: "stock take", cdline: "register line", cddecision: "register decision", importwait: "import row", training: "training", settings: "", libfolder: "folder", libitem: "file", libedition: "edition" };
 const FIELD = { qty: "quantity", required: "required", expiry: "expiry", lot: "lot", name: "name", job: "job", level: "level", state: "state",
   itemId: "item", locationId: "place", category: "category", unit: "unit", kind: "kind", staffNo: "staff number", itemNo: "item number",
   controlled: "controlled drug", cdRight: "doctor's right", caseNo: "case number", baseName: "base name", country: "country", timeZone: "time zone",
   dateStyle: "date style", dayShift: "day shift", nightShift: "night shift", departmentId: "department", categoryId: "category", validMonths: "valid for (months)",
-  profession: "profession", medicalCode: "medical code", headDoctor: "Head Doctor", controlledNote: "reason", status: "status", completedOn: "completed on", expires: "expires", courseId: "course", personId: "person" };
+  profession: "profession", medicalCode: "medical code", headDoctor: "Head Doctor", controlledNote: "reason", status: "status", completedOn: "completed on", expires: "expires", courseId: "course", personId: "person",
+  folderId: "folder", parentId: "inside", url: "web address", ownerId: "owner", checkBy: "check by", source: "source", licence: "licence", pinned: "pinned for all" };
 const PAGE = 100;
 
 // B171 (Q61 = A): email, phone, staff number and medical code only for Manage level and the person themself; PIN alerts only for
@@ -30,7 +31,11 @@ export function mayseeAccountNote(me, what, about, heads) {
   if (!me || me.state !== "Active") return false;
   return me.level === "Manage" || about === me.id || (PIN_NOTES.has(what) && heads.includes(me.id));
 }
-export function privateView(all, me, heads) {
+// MD5: stars are personal and the PDF copies and words are the program's own work: neither is a "change" to show.
+// A first edition is already said by "added file".
+const libraryNoise = (e) => e.recordType === "libstar" || e.recordType === "libextra" || (e.recordType === "libedition" && e.op === "create" && !e.data?.basedOn);
+export function privateView(entries, me, heads) {
+  const all = entries.filter(e => !libraryNoise(e)).map(e => (e.recordType === "libitem" && e.changes.some(c => c.field === "pinOrder") ? { ...e, changes: e.changes.filter(c => c.field !== "pinOrder") } : e));
   if (!me) return all;
   return all.filter(e => !(e.recordType === "event" && PIN_EVENTS.has(String(e.data?.what)) && !mayseePinAlerts(me, String(e.data?.personId ?? ""), heads)))
     .filter(e => e.recordType !== "event" || mayseeAccountNote(me, String(e.data?.what), String(e.data?.personId ?? ""), heads))
@@ -140,6 +145,9 @@ export function words(door, log, dateStyle = "long", here = null) {
     if (k === "locationId") return String(door.get("location", v)?.name ?? v);
     if (k === "departmentId") return String(door.get("department", v)?.name ?? lastName.get("department|" + v) ?? v);
     if ((k === "completedOn" || k === "expires") && isCalendarDate(v)) return formatCalendarDate(v, dateStyle === "short" ? "short" : "long");   // F15: plain dates read as dates
+    if (k === "folderId" || k === "parentId") return String(door.get("libfolder", v)?.name ?? lastName.get("libfolder|" + v) ?? v);
+    if (k === "ownerId") return String(person(v)?.name ?? lastName.get("person|" + v) ?? v);
+    if (k === "checkBy" && isCalendarDate(v)) return formatCalendarDate(v, dateStyle === "short" ? "short" : "long");
     if (k === "courseId") return String(door.get("course", v)?.name ?? lastName.get("course|" + v) ?? v);
     if (k === "personId") return String(person(v)?.name ?? lastName.get("person|" + v) ?? v);
     if (k === "categoryId") return String(door.get("category", v)?.name ?? lastName.get("category|" + v) ?? v);
@@ -183,6 +191,11 @@ export function words(door, log, dateStyle = "long", here = null) {
     if (e.recordType === "importwait") {
       if (e.op === "create") return <>{String(e.data.item)} from {String(e.data.file)} waits for a doctor ({Number(e.data.qty)})</>;
       return <>decided {String(door.get("importwait", e.recordId)?.item ?? "an import row")}: {e.data.decided === "controlled" ? "a controlled drug, into the register" : "not a controlled drug, loaded as ordinary stock"}</>;
+    }
+    // MD5 (F20.6): a new edition names its file and what changed
+    if (e.recordType === "libedition") {
+      const id = String(door.get("libedition", e.recordId)?.itemId ?? e.data.itemId ?? "");
+      return <>added a new edition of {name("libitem", id)}{e.data.note ? `: ${String(e.data.note)}` : ""}</>;
     }
     // F15: training records read as sentences about the course and the person
     if (e.recordType === "training") {
