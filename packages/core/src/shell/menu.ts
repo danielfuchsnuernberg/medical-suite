@@ -34,6 +34,7 @@ export const HOME_CARDS: { id: string; label: string; text: string; icon: string
   { id: "cd", label: "Controlled drugs", text: "Register with doctor, witness and balance", icon: "pill" },
   { id: "staff", label: "Staff and training", text: "People, courses, certificates", icon: "users" },
   { id: "log", label: "Activity", text: "Who changed what, old → new", icon: "history" },
+  { id: "library", label: "Library", text: "Protocols, guidelines and links, one place", icon: "library" },
   { id: "roster", label: "Roster", text: "Who is on duty when", icon: "roster", tag: "Later" },
   { id: "patients", label: "Patient Archive", text: "One file per patient", icon: "folder", tag: "Later" },
 ];

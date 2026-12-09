@@ -34,7 +34,7 @@ test("F1.1 menu as in the June app, Home cards, Settings at the bottom", async (
   expect(items).toEqual(["Home", "Overview", "Store and bags", "Item list", "Count a bag", "Stock takes", "Controlled drugs", "Activity",
     "Staff and training", "Roster", "Patient Archive", "Library", "Settings"]);   // MD5 (F20.1)
   await expect(page.locator(".side .bottom button[data-view]")).toHaveText("Settings");
-  expect(await page.locator(".home-grid .appcard").count()).toBe(6);
+  expect(await page.locator(".home-grid .appcard").count()).toBe(7);
   // every menu entry opens: Home, or a screen that says which feature brings it
   for (const id of ["roster"]) {                                        // staff: built in F14; items: built (B74)
     await page.click(`.side [data-view="${id}"]`);

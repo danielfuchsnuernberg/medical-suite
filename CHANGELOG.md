@@ -1,5 +1,10 @@
 # CHANGELOG — REACH Medical Suite
 
+## 9 Dec 2026 — Library, Stage 8 testing (not committed)
+- Attacked five times by Opus 5.5, fixed by Sonnet 5.5: B449–B478 (BUGS.md), all fixed; the fifth round found nothing. Model record: Stage 8 needed no rework from Danny.
+- “Delete for good” wipes the files 3 days later (Danny: A). Links up to 2,000 letters. Pilots and other non-medical staff no longer see Library lines in Activity.
+- What a user notices: patient names are caught in more spellings, germ guides are accepted; “Delete for good” also reaches the other computers; a restored file whose name is taken comes back as “Name (2)”; “Not here yet” replaces “Not on this computer yet” in the lists; the top search says it finds files.
+
 ## 2026-12-09 — MD5 Medical Library built (F20.1–F20.10, Stage 7; not yet installed, still version 0.3.11)
 - New menu entry “Library”: folders, List / Columns / Tiles, adding files and links, sharing through the shared folder, offline copies, search inside files, preview, print, editions, check-by dates, stars and pins, rights, archive.
 - **Differences from the approved plan:** (1) printing draws each page as a picture (about 190 dots per inch) with the footer, instead of pdf-lib; the plan had rejected page pictures as less sharp, so Danny should judge a real print. (2) Mac permission added so the program may ask Pages, Numbers and Keynote for a PDF copy. (3) The record format went from 1 to 2: a computer on an older version waits for ALL newer changes (stock too) until it is updated.

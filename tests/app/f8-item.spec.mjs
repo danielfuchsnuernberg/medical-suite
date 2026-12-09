@@ -154,13 +154,17 @@ test("F8.4 add a place; add an item (duplicate refused); archive and reactivate;
   await expect(pline("Bag 1 (adult)").locator("[data-stock]")).toHaveText("At or above required");
   // archive and reactivate a line
   await pline("Bag 1 (adult)").getByRole("button", { name: "Archive" }).click();
+  await expect(page.getByTestId("confirm")).toContainText("Archive this line?");   // D6.3: asks first, names what happens
+  await page.getByTestId("confirm").getByRole("button", { name: "Archive line" }).click();
   await expect(pline("Bag 1 (adult)")).toHaveClass(/archived/);
   await expect(page.getByTestId("total")).toHaveText("6 on hand · 1 line");
   await pline("Bag 1 (adult)").getByRole("button", { name: "Reactivate" }).click();
   await expect(pline("Bag 1 (adult)")).not.toHaveClass(/archived/);
   // an item in use can't be archived
   await page.getByRole("button", { name: "Archive item" }).click();
+  await page.getByTestId("confirm").getByRole("button", { name: "Archive item" }).click();
   await expect(page.getByTestId("refusal")).toHaveText("Burn dressing 10×10 cm still has 2 lines in use. Archive or move them first.");
+  await page.getByTestId("confirm").getByRole("button", { name: "Cancel" }).click();
   // delete a mistake: confirm first; Cancel keeps it
   await pline("Bag 1 (adult)").getByRole("button", { name: "Delete (mistake)" }).click();
   await expect(page.getByTestId("confirm")).toContainText("will be deleted and can't be brought back");

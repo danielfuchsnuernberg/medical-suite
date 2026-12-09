@@ -3,7 +3,7 @@ const { contextBridge, ipcRenderer, webUtils } = require("electron");
 // MD5 (F20): the Library. A file comes in only as a File a person picked or dropped (its path never reaches the screens).
 const lib = (name) => (...a) => ipcRenderer.invoke("library:" + name, ...a);
 const library = { stage: (files) => ipcRenderer.invoke("library:stage", Array.from(files).map(f => webUtils.getPathForFile(f)).filter(Boolean)),
-  ...Object.fromEntries(["store", "storeBytes", "status", "fetch", "push", "size", "read", "open", "openLink", "saveCopy", "print", "canMakePdf", "makePdf", "purge"].map(n => [n, lib(n)])) };
+  ...Object.fromEntries(["store", "storeBytes", "status", "fetch", "push", "size", "read", "open", "openLink", "saveCopy", "print", "canMakePdf", "makePdf", "forget"].map(n => [n, lib(n)])) };
 contextBridge.exposeInMainWorld("md", { platform: process.platform, test: process.argv.includes("--md-test"), testOffline: process.argv.includes("--md-test-offline"), testEmpty: process.argv.includes("--md-test-empty"), trial: process.argv.includes("--md-trial"),
   // B425: this program runs translated (the Intel build on an Apple-chip Mac): the screens show a red band
   translated: process.argv.includes("--md-translated"),

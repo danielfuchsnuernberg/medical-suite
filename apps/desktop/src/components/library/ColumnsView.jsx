@@ -1,5 +1,5 @@
 // F20.1 Columns view: one 220 px column per folder level, like Finder.
-import { childFolders, folderPath, sortRows, isCheckDue } from "@md/core";
+import { childFolders, folderPath, fileHome, sortRows, isCheckDue } from "@md/core";
 import KindIcon from "./KindIcon.jsx";
 import { hereWords } from "../../state/useLibrary.js";
 
@@ -10,7 +10,7 @@ export default function ColumnsView({ folders, rows, folderId, sel, onSelect, on
     <div className="lib-columns" data-testid="lib-columns">
       {levels.map((id, i) => {
         const subs = childFolders(folders, id);
-        const files = sortRows(rows.filter(r => r.item.state === "Active" && String(r.item.folderId ?? "") === id), "name", 1);
+        const files = sortRows(rows.filter(r => r.item.state === "Active" && fileHome(folders, r.item) === id), "name", 1);
         return (
           <ul className="lib-col" key={id || "top"} aria-label={id ? path[i - 1].name : "Library"}>
             {subs.map(f => (

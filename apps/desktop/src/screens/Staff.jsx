@@ -141,7 +141,7 @@ function Profile({ p, me, accounts, training, today, manage, departments, deptNa
           <div className="muted">{String(p.job || "No job set")} · {p.departmentId ? deptName(p.departmentId) : "no department"}</div>
           <div className="badges"><span className="badge b-accent nodot">{String(p.level)}</span>
             {archived ? <span className="badge b-danger nodot" data-testid="prof-archived">Archived</span> : <span className="badge b-success nodot">Active</span>}
-            {p.profession ? <span className="badge b-muted nodot">{String(p.profession)}</span> : null}</div>
+            {p.profession && String(p.profession) !== String(p.job || "") ? <span className="badge b-muted nodot">{String(p.profession)}</span> : null}</div>
           {head ? <div className="muted small" data-testid="head-line">{head}</div> : null}
         </div>
         {p.id === me.id && !archived ? <div className="actions"><button type="button" className="btn" onClick={() => setPwOpen(true)} data-testid="change-my-password">Change my password</button></div> : null}

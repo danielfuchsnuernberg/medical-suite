@@ -1,7 +1,7 @@
 // F20.2: adding files (and the small boxes next to it: new folder, add link, move, folder name). A file that looks like
 // a patient's is stopped; photos and videos need the one tick (Q120 = A).
 import { useEffect, useRef, useState } from "react";
-import { looksLikePatientFile, needsPhotoTick, nameWithoutExt, suggestedCheckBy, linkProblem, sizeWords, SOURCES, MAX_NAME_LEN, childFolders } from "@md/core";
+import { looksLikePatientFile, cleanName, cutName, linkHref, needsPhotoTick, nameWithoutExt, suggestedCheckBy, linkProblem, sizeWords, SOURCES, MAX_NAME_LEN, childFolders } from "@md/core";
 import Dialog from "../Dialog.jsx";
 
 const words = (e) => String(e?.message ?? e).replace(/^Error invoking remote method '[^']+': (Error: )?/, "");
@@ -24,13 +24,15 @@ export default function AddDialog({ store, me, today, folderId, folderName, init
   const [busy, setBusy] = useState("");
   const [problem, setProblem] = useState("");
   const picker = useRef(null);
+  const open = useRef(true);
+  useEffect(() => { open.current = true; return () => { open.current = false; }; }, []);
 
   const add = async (files) => {
     if (!files || !files.length) return;
     setProblem("");
     try {
       const got = await window.md.library.stage(Array.from(files));   // a FileList does not cross the bridge to the program
-      setRows(r => [...r, ...got.map(g => ({ ...g, key: g.token ?? Math.random().toString(36), name: g.token ? nameWithoutExt(g.name).slice(0, MAX_NAME_LEN) : g.name, original: g.name }))]);
+      setRows(r => [...r, ...got.map(g => ({ ...g, key: g.token ?? Math.random().toString(36), name: g.token ? cutName(cleanName(nameWithoutExt(g.name)), MAX_NAME_LEN) : g.name, original: g.name }))]);
     } catch (e) { setProblem(words(e)); }
   };
   useEffect(() => { if (initial?.length) add(initial); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -51,6 +53,7 @@ export default function AddDialog({ store, me, today, folderId, folderName, init
   const save = async () => {
     let done = 0, last = null;
     for (const r of good) {
+      if (!open.current) break;       // Cancel (or signed out) while adding: no more files are added
       setBusy(`Adding ${done + 1} of ${good.length}…`);
       try {
         const s = await window.md.library.store(r.token);
@@ -95,7 +98,7 @@ export default function AddDialog({ store, me, today, folderId, folderName, init
 export function LinkDialog({ store, me, today, folderId, onClose, onAdded }) {
   const [v, set] = useState({ name: "", url: "https://", checkBy: suggestedCheckBy(today), source: "Link only", licence: "" });
   const [problem, setProblem] = useState("");
-  const why = !v.name.trim() ? "Give it a name." : looksLikePatientFile(v.name) ? PATIENT : linkProblem(v.url.trim()) ?? "";
+  const why = !v.name.trim() ? "Give it a name." : looksLikePatientFile(v.name) ? PATIENT : linkProblem(linkHref(v.url.trim())) ?? "";
   const save = async () => { try { const id = await store.addLink(me, { folderId, ...v }); onAdded(id); onClose(); } catch (e) { setProblem(words(e)); } };
   return (
     <Dialog title="Add a link" onClose={onClose} testid="lib-link" footer={<>
@@ -104,7 +107,7 @@ export function LinkDialog({ store, me, today, folderId, onClose, onAdded }) {
       <button type="button" className="btn primary" disabled={!!why} onClick={save}>Add link</button></>}>
       <p>For guides that must stay on their own website (MSF, paid guides). It needs internet to open.</p>
       <label className="field">Name<input type="text" maxLength={MAX_NAME_LEN} value={v.name} onChange={(e) => set({ ...v, name: e.target.value })} /></label>
-      <label className="field">Web address<input type="url" maxLength={500} value={v.url} onChange={(e) => set({ ...v, url: e.target.value })} /></label>
+      <label className="field">Web address<input type="url" value={v.url} onChange={(e) => set({ ...v, url: e.target.value })} /></label>
       <Facts v={v} set={set} />
       {problem ? <p className="perr" role="alert">{problem}</p> : null}
     </Dialog>
@@ -138,8 +141,7 @@ export function MoveDialog({ store, me, item, folders, onClose, onDone }) {
   const same = to === String(item.folderId ?? "") && name.trim() === item.name;
   const save = async () => {
     try {
-      if (name.trim() !== item.name) await store.rename(me, item.id, name);
-      if (to !== String(item.folderId ?? "")) await store.move(me, item.id, to);
+      await store.moveRename(me, item.id, name, to);
       onDone(to); onClose();
     } catch (e) { setProblem(words(e)); }
   };

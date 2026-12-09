@@ -40,11 +40,18 @@ export const nameWithoutExt = (n: string) => String(n).replace(/\.[a-z0-9]{1,8}$
 export const OFFICE_OR_APPLE = new Set(["doc", "docx", "xls", "xlsx", "ppt", "pptx", "pages", "numbers", "key"]);
 export const needsPhotoTick = (ext: string) => { const k = kindOfExt(ext); return k === "Photo" || k === "Video"; };
 
+/** "S. aureus", "P. falciparum": a germ written with its initial reads like a person and never is (B465). */
+const GERM = /\b[abceghklmnprstvwy]\. ?(aureus|epidermidis|pneumoniae|pyogenes|agalactiae|suis|typhi|typhimurium|paratyphi|flexneri|sonnei|dysenteriae|enterica|falciparum|vivax|ovale|malariae|knowlesi|aeruginosa|mirabilis|acnes|coli|histolytica|faecalis|faecium|diff|difficile|tetani|perfringens|botulinum|albicans|auris|neoformans|diphtheriae|tuberculosis|leprae|ulcerans|marinum|avium|influenzae|pylori|ducreyi|meningitidis|gonorrhoeae|pallidum|anthracis|cereus|pertussis|burgdorferi|pseudomallei|mallei|cholerae|vulnificus|baumannii|monocytogenes|lamblia|bancrofti|trachomatis|psittaci|burnetii|prowazekii|brucei|cruzi|donovani|solium|saginata|mansoni|japonicum|haematobium|stercoralis|vermicularis|duodenale|americanus|lumbricoides|trichiura|gondii|parvum|jejuni|enterocolitica|pestis|multocida|canimorsus|fumigatus|scabiei)\b/gi;
+
 /** F20.2 (Q102 = A): a name that looks like it belongs to one patient. The words "patient" or "wound" alone never stop a
  *  protocol or a checklist; a date of birth, a record number, or a person's initial and surname with a clinical word do. */
 export function looksLikePatientFile(name: string): boolean {
-  const n = nameWithoutExt(name).replace(/[_]+/g, " ");
-  if (/\b(dob|d\.o\.b|date of birth|mrn|medical record( number)?|patient (file|record|report|notes)|discharge summary)\b/i.test(n)) return true;
+  // the name as a reader sees it: odd spaces are spaces, invisible letters are nothing (B449)
+  let n = nameWithoutExt(String(name).normalize("NFKC").replace(/\p{Cf}/gu, "")).replace(/[_\s]+/g, " ").replace(GERM, " ");
+  // all capitals (or all small) with an initial, "J. DOE": read as "J. Doe"
+  if ((n === n.toUpperCase() || n === n.toLowerCase()) && /(^| )\p{L}\. ?\p{L}{2,}/u.test(n)) n = n.toLowerCase().replace(/(^|[^\p{L}])(\p{L})/gu, (_, a: string, b: string) => a + b.toUpperCase());
+  if (/\b(dob|d\.o\.b|mrn)(?![a-z])/i.test(n)) return true;
+  if (/\b(date of birth|medical record( number)?|patient (file|record|report|notes)|discharge summary)\b/i.test(n)) return true;
   if (/\bUR ?\d{3,}\b/.test(n)) return true;
   const person = /\b[A-Z]\.? ?[A-Z][a-z]{1,}\b/;
   const clinical = /\b(wound|injury|x-?ray|ecg|scan|ultrasound|referral|medevac report|day ?\d+|bite|burn)\b/i;
@@ -82,19 +89,42 @@ export const whyNotAdd = (p: Who | null | undefined) => mayAdd(p) ? "" : (String
 export type Rec = StoredRecord & Record<string, any>;
 const byName = (a: Rec, b: Rec) => String(a.name).localeCompare(String(b.name), "en", { numeric: true, sensitivity: "base" });
 export const activeFolders = (folders: Rec[]) => folders.filter(f => f.state === "Active");
-export const childFolders = (folders: Rec[], parentId: string) => activeFolders(folders).filter(f => String(f.parentId ?? "") === parentId).sort(byName);
+/** Where a folder is shown: in its folder, or at the top when that one was removed meanwhile on another computer. When two
+ *  computers moved folders into each other, one of the ring (the same on every computer) shows at the top and the others
+ *  inside it. A folder is never out of sight (B452). */
+function shownIn(map: Map<string, Rec>, f: Rec): string {
+  const parent = String(f.parentId ?? "");
+  if (map.get(parent)?.state !== "Active") return "";
+  const seen = new Set<string>();
+  let first = f.id;
+  for (let p = map.get(parent); p && p.state === "Active" && !seen.has(p.id); p = map.get(String(p.parentId ?? ""))) {
+    if (p.id === f.id) return first === f.id ? "" : parent;      // round in a ring: its first folder opens it
+    if (p.id < first) first = p.id;
+    seen.add(p.id);
+  }
+  return parent;
+}
+/** Where a file is shown: in its folder, or at the top when that folder was removed meanwhile. */
+export const fileHome = (folders: Rec[], item: Rec) => folders.some(f => f.id === item.folderId && f.state === "Active") ? String(item.folderId) : "";
+export function childFolders(folders: Rec[], parentId: string): Rec[] {
+  const map = new Map(folders.map(f => [f.id, f]));
+  return activeFolders(folders).filter(f => shownIn(map, f) === parentId).sort(byName);
+}
 /** The path from the top down to this folder (cycle-safe: two computers could each move a folder into the other). */
 export function folderPath(folders: Rec[], id: string): Rec[] {
   const map = new Map(folders.map(f => [f.id, f]));
   const out: Rec[] = []; const seen = new Set<string>();
-  for (let f = map.get(id); f && !seen.has(f.id); f = map.get(String(f.parentId ?? ""))) { seen.add(f.id); out.unshift(f); }
+  const up = (f: Rec) => { const p = map.get(String(f.parentId ?? "")); return p?.state === "Active" ? p : undefined; };
+  for (let f = map.get(id); f && !seen.has(f.id); f = up(f)) { seen.add(f.id); out.unshift(f); }
   return out;
 }
 /** A folder can never be moved into itself or into one of its own folders. */
 export function canMoveFolder(folders: Rec[], id: string, newParent: string): boolean {
   if (newParent === "") return true;
   if (newParent === id) return false;
-  return !folderPath(folders, newParent).some(f => f.id === id);
+  const map = new Map(folders.map(f => [f.id, f])), seen = new Set<string>();
+  for (let f = map.get(newParent); f && !seen.has(f.id); f = map.get(String(f.parentId ?? ""))) { if (f.id === id) return false; seen.add(f.id); }
+  return true;
 }
 export const folderLabel = (folders: Rec[], id: string) => id ? folderPath(folders, id).map(f => String(f.name)).join(" › ") : "Library";
 
@@ -116,6 +146,17 @@ export function twoAtOnce(all: Rec[], itemId: string): { key: string; editions: 
 export function extraOf(extras: Rec[], editionId: string): { pdfHash: string; textHash: string } {
   const l = extras.filter(x => x.editionId === editionId).sort((a, b) => a.createdAt - b.createdAt || (a.id < b.id ? -1 : 1));
   return { pdfHash: String(l.find(x => x.pdfHash)?.pdfHash ?? ""), textHash: String(l.find(x => x.textHash)?.textHash ?? "") };
+}
+
+/** F20.10 (B463): the files of entries deleted for good that nothing else uses. Every computer removes these. An edition
+ *  never arrives before its entry (the check refuses it), so an edition without an entry means the entry was deleted. */
+export function deletedHashes(items: Rec[], editions: Rec[], extras: Rec[]): string[] {
+  const alive = new Set(items.map(i => i.id));
+  const kept = new Set(editions.filter(e => alive.has(String(e.itemId))).map(e => e.id));
+  const used = new Set<string>(), gone = new Set<string>();
+  for (const e of editions) (kept.has(e.id) ? used : gone).add(String(e.hash));
+  for (const x of extras) for (const h of [x.pdfHash, x.textHash]) if (h) (kept.has(String(x.editionId)) ? used : gone).add(String(h));
+  return [...gone].filter(h => !used.has(h));
 }
 
 // ── check by (F20.7) ─────────────────────────────────────────────────────────
@@ -157,7 +198,7 @@ export function sortRows(rows: Row[], key: SortKey, dir: 1 | -1): Row[] {
 // ── search (F20.4, Q110) ─────────────────────────────────────────────────────
 export interface SearchDoc { row: Row; text: string }
 export interface Hit { row: Row; snippet: { before: string; match: string; after: string } | null }
-const squash = (s: string) => String(s ?? "").toLowerCase().replace(/\s+/g, " ").trim();
+const squash = (s: string) => String(s ?? "").normalize("NFC").toLowerCase().replace(/\s+/g, " ").trim();
 export function searchLibrary(docs: SearchDoc[], rawQuery: string, opts: { today: CalendarDate; timeZone: string; dateStyle: "long" | "short" }): Hit[] {
   const q = squash(rawQuery);
   if (!q) return [];
@@ -166,8 +207,11 @@ export function searchLibrary(docs: SearchDoc[], rawQuery: string, opts: { today
   for (const d of docs) {
     const date = todayIn(opts.timeZone, d.row.at);
     const meta = squash(`${d.row.item.name} ${d.row.kind} ${formatCalendarDate(date, "long")} ${formatCalendarDate(date, "short")} ${date} ${d.row.item.url ?? ""}`);
-    const text = d.text.replace(/\s+/g, " ");
-    const low = text.toLowerCase();
+    // only text with separate accent marks needs rewriting (B467); the rest is searched as it is, which is quicker
+    const text = (/[\u0300-\u036f]/.test(d.text) ? d.text.normalize("NFC") : d.text).replace(/\s+/g, " ");
+    // small letters of the same length as the text, so a place found in one is the same place in the other (B462: İ grows)
+    let low = text.toLowerCase();
+    if (low.length !== text.length) low = Array.from(text, c => { const l = c.toLowerCase(); return l.length === c.length ? l : c; }).join("");
     if (!words.every(w => meta.includes(w) || low.includes(w))) continue;
     let snippet: Hit["snippet"] = null;
     const word = low.includes(q) ? q : words.find(w => !meta.includes(w) && low.includes(w));
@@ -193,11 +237,28 @@ const FIELDS: Record<string, Set<string>> = {
   libextra: new Set(["editionId", "pdfHash", "textHash", "country", "demo"]),
   libstar: new Set(["personId", "itemId", "country", "demo"]),
 };
+/** The address as the web browser will open it (look-alike letters in the host show as what they are). Kept and shown so. */
+export function linkHref(url: string): string {
+  if (cleanName(url) !== url) return url;                    // hidden or reversing letters: left as it is, and refused
+  try { return new URL(url).href; } catch { return url; }
+}
 export function linkProblem(url: unknown): string | null {
-  if (typeof url !== "string" || url.length > 500) return "A link is a web address.";
+  if (typeof url !== "string") return "A link is a web address.";
+  if (url.length > 2000) return "This address is too long (over 2,000 letters).";   // an email's "safe link" can pass 500 (B476)
+  if (!/^[\x21-\x7e]+$/.test(url)) return "This address has spaces, hidden or look-alike letters in it. Copy it from the web page again.";
   try { const u = new URL(url); return u.protocol === "https:" && !!u.hostname && !u.username && !u.password ? null : "A link starts with https://."; } catch { return "A link starts with https://."; }
 }
-const nameProblem = (v: unknown) => str(v, MAX_NAME_LEN, 1) && !/[\u0000-\u001f\u007f]/.test(String(v)) ? null : `a name of 1 to ${MAX_NAME_LEN} letters`;
+/** Letters nobody sees, or that turn the reading order round ("10 gm" shown backwards). Joiners (emoji, some scripts) stay. */
+const HIDDEN = /(?![\u200c\u200d])[\p{Cf}\u2028\u2029\u034f\u115f\u1160\u17b4\u17b5\u2800\u3164\uffa0]/gu;
+export const cleanName = (v: string) => String(v).replace(HIDDEN, "");
+/** A name cut to a length without leaving half an emoji at the end. */
+export const cutName = (v: string, max: number) => v.slice(0, max).replace(/[\ud800-\udbff]$/, "");
+const nameProblem = (v: unknown) => {
+  if (!str(v, MAX_NAME_LEN, 1) || /[\u0000-\u001f\u007f-\u009f]/.test(String(v))) return `a name of 1 to ${MAX_NAME_LEN} letters`;
+  if (cleanName(String(v)) !== v) return "this name has hidden characters in it: type it again";
+  if (!String(v).replace(/[\s\u200c\u200d]/g, "")) return `a name of 1 to ${MAX_NAME_LEN} letters`;
+  return looksLikePatientFile(String(v)) ? "Patient files go to Patient Archive" : null;
+};
 /** A name already used by a folder or file standing in the same folder (only asked on this computer, never of arrivals:
  *  two computers offline may each make "Neonates", and both are kept). */
 export const sameNameThere = (look: LibraryLook, folderId: string, name: string, type: "libfolder" | "libitem", exceptId = "") => {
@@ -222,6 +283,7 @@ export function libraryProblem(look: LibraryLook, c: LibraryChange, by: Rec): st
       return look.get("libitem", String(d.itemId)) ? null : "a star on a file that isn't there";
     }
     if (c.op === "delete") return "a star is switched off, never deleted";
+    if (c.op === "set") return "a star is switched on and off, never rewritten";
     return cur!.personId === c.by ? null : "a star is a person's own";
   }
   if (role === "view") return "View level (and the Management office) can't add or change Library files";
@@ -270,12 +332,13 @@ export function libraryProblem(look: LibraryLook, c: LibraryChange, by: Rec): st
   }
   const creating = c.op === "create";
   if (!creating && !mayChange(by, cur)) return "only the owner or a manager changes a file";
-  if (creating || "name" in d) { const w = nameProblem(d.name); if (w) return w; if (looksLikePatientFile(String(d.name))) return "Patient files go to Patient Archive"; }
+  if (creating || "name" in d) { const w = nameProblem(d.name); if (w) return w; }
   if ((creating || "folderId" in d) && !folderOk(d.folderId ?? "")) return "a file in a folder that isn't there";
   if (creating && d.kind !== "file" && d.kind !== "link") return "a Library item is a file or a link";
   if (!creating && "kind" in d) return "a file stays a file and a link stays a link";
   const kind = creating ? d.kind : cur!.kind;
   if (kind === "link" && (creating || "url" in d)) { const w = linkProblem(d.url); if (w) return w; }
+  if (kind === "file" && "url" in d && d.url !== "") return "a file has no web address";
   if ("ownerId" in d && !look.get("person", String(d.ownerId))) return "an owner who isn't in the people list";
   if ("checkBy" in d && d.checkBy !== "" && !isCalendarDate(d.checkBy)) return "a check-by date that isn't a date";
   if (("source" in d && !str(d.source, 120)) || ("licence" in d && !str(d.licence, 200))) return "text too long";

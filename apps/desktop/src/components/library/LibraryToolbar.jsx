@@ -10,7 +10,7 @@ export default function LibraryToolbar({ path, onOpenFolder, narrow, view, onVie
     <div className="lib-toolbar" data-testid="lib-toolbar">
       <nav className="lib-path" aria-label="Folder path" data-testid="lib-path">
         {narrow && crumbs.length > 1 ? <><button type="button" className="crumbbtn" onClick={() => onOpenFolder(crumbs[crumbs.length - 2].id)} aria-label="Up one folder" title="Up one folder">…</button><span aria-hidden="true">›</span></> : null}
-        {shown.map((c, i) => (
+        {(crumbs.length > 1 ? shown : []).map((c, i) => (
           <span key={c.id || "top"} className="crumbpart">
             {i ? <span aria-hidden="true">›</span> : null}
             {i === shown.length - 1 ? <b>{c.name}</b> : <button type="button" className="crumbbtn" onClick={() => onOpenFolder(c.id)}>{c.name}</button>}
@@ -33,12 +33,12 @@ export default function LibraryToolbar({ path, onOpenFolder, narrow, view, onVie
         )}
         {view === "tiles" && !searching ? <label className="lib-size">Size <input type="range" min="120" max="240" step="8" value={tile} onChange={(e) => onTile(Number(e.target.value))} aria-label="Tile size" /></label> : null}
         <span className="lib-adds">
+          {why ? <span className="lib-why" data-testid="lib-why-add">{why}</span> : null}
           <button type="button" className="btn small" disabled={!!why} onClick={onNewFolder}>New folder</button>
           <button type="button" className="btn small" disabled={!!why} onClick={onAddLink}>Add link</button>
           <button type="button" className="btn small primary" disabled={!!why} onClick={onAddFiles}>Add files</button>
         </span>
       </div>
-      {why ? <p className="lib-why" data-testid="lib-why-add">{why}</p> : null}
     </div>
   );
 }

@@ -309,6 +309,27 @@ test("F20.3 Sharing and offline: two computers with one shared folder", async ()
       await B.p.evaluate(() => window.__mdTest.library.newFolder(window.__mdTest.door.records("person").find(p => p.name === "Dr Lee Example"), "", "Wake the sync"));
       await expect.poll(() => shared().includes(small[0]), { timeout: 30000 }).toBe(true);
     });
+    await test.step("Delete for good wipes the file from the other computer too, after 3 days (B463, B464)", async () => {
+      const hash = await A.p.evaluate(() => window.__mdTest.library.allEditions().find(e => e.ext === "pdf").hash);
+      const onA = () => fs.existsSync(path.join(A.dir, "library", "files", hash));
+      expect(onA()).toBe(true);
+      await B.p.evaluate(async () => {
+        const t = window.__mdTest, me = t.door.records("person").find(p => p.name === "Dr Lee Example");
+        const id = t.library.items().find(i => i.name === "Malaria").id;
+        await t.library.deleteMistake(me, id);
+        await t.door.sync();
+      });
+      await A.p.evaluate(() => window.__mdTest.door.sync());
+      await expect(row("Malaria", A.p)).toHaveCount(0);
+      const gone = path.join(A.dir, "library", "gone.json");
+      await expect.poll(() => fs.existsSync(gone) && fs.readFileSync(gone, "utf8").includes(hash), { timeout: 30000 }).toBe(true);
+      expect(onA()).toBe(true);                       // gone from the Library at once, still on disk
+      const g = JSON.parse(fs.readFileSync(gone, "utf8"));
+      fs.writeFileSync(gone, JSON.stringify(Object.fromEntries(Object.entries(g).map(([h, at]) => [h, at - 4 * 86400000]))));
+      await A.p.evaluate(() => window.__mdTest.library.newFolder(window.__mdTest.door.records("person").find(p => p.name === "Dr Lee Example"), "", "Wake it"));
+      await expect.poll(onA, { timeout: 30000 }).toBe(false);
+      await expect.poll(() => shared().includes(hash), { timeout: 30000 }).toBe(false);
+    });
     await test.step("Signing out never removes the offline copies", async () => {
       const count = () => fs.readdirSync(path.join(A.dir, "library", "files")).length;
       const before = count();
@@ -610,7 +631,7 @@ test("F20.8, F20.9, F20.10 Stars and pins, rights, archive and delete for good",
     await row("Anna's note").click();
     await pane().getByRole("button", { name: "Bring back" }).click();
     await expect(page.getByTestId("lib-row")).toHaveCount(0);
-    await page.getByRole("button", { name: "Back to the folders" }).click();
+    await page.getByRole("button", { name: "All folders" }).click();
     await expect(row("Anna's note")).toBeVisible();
   });
   await test.step("Delete for good only for a file added in the last 24 hours, Manage level, written in the change log", async () => {

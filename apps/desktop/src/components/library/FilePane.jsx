@@ -40,8 +40,9 @@ function TextPreview({ hash }) {
   useEffect(() => { let off = false; window.md.library.read(hash).then(b => { if (!off) setText(new TextDecoder().decode(b).slice(0, 20000)); }).catch(() => { if (!off) setText(""); }); return () => { off = true; }; }, [hash]);
   return <pre className="pv-text" data-testid="pv-text">{text ?? "Opening…"}</pre>;
 }
-function Preview({ item, edition, pdfHash, here, making, why, onFetch }) {
+function Preview({ item, edition, pdfHash, copyAway, here, checking, making, why, onFetch }) {
   if (item.kind === "link") return <p className="pv-note">A web page. “Open link” shows it in your web browser.<br /><span className="pv-url">{item.url}</span></p>;
+  if (!here && checking) return <div className="pv-note"><p>Checking…</p></div>;
   if (!here) return <div className="pv-note" data-testid="pv-away"><p>{why || (isBigVideo(edition) ? `A big video (${sizeWords(edition.size)}): it downloads when first opened.` : "Not on this computer yet.")}</p><button type="button" className="btn small" onClick={onFetch}>{isBigVideo(edition) ? "Download and play" : "Download now"}</button></div>;
   const ext = edition.ext, kind = kindOfExt(ext), src = `libfile://f/${edition.hash}.${ext}`;
   if (ext === "pdf") return <PdfPreview hash={edition.hash} />;
@@ -49,6 +50,7 @@ function Preview({ item, edition, pdfHash, here, making, why, onFetch }) {
   if (kind === "Video") return <video className="pv-img" src={src} controls preload="metadata" data-testid="pv-video" />;
   if (kind === "Audio") return <audio src={src} controls data-testid="pv-audio" />;
   if (kind === "Text" && ext !== "rtf") return <TextPreview hash={edition.hash} />;
+  if (pdfHash && copyAway) return <p className="pv-note">The PDF copy isn't here yet: open it in its own app.</p>;
   if (pdfHash) return <PdfPreview hash={pdfHash} />;
   return <p className="pv-note">{making && OFFICE_OR_APPLE.has(ext) ? "Making a PDF copy…" : "No preview: open it in its own app."}</p>;
 }
@@ -61,7 +63,8 @@ export default function FilePane({ item, model, me, door, store, library, timeZo
   const edition = editions.find(e => e.id === shown) ?? current;
   const old = !!edition && edition !== current;
   const extra = edition ? extraOf(model.extras, edition.id) : { pdfHash: "", textHash: "" };
-  const here = !!edition && model.status[edition.hash] === "here" && (!extra.pdfHash || !OFFICE_OR_APPLE.has(edition.ext) || model.status[extra.pdfHash] === "here");
+  const here = !!edition && model.status[edition.hash] === "here";
+  const copyAway = !!extra.pdfHash && model.status[extra.pdfHash] !== "here";   // the PDF copy travels on its own
   const row = { item, kind: item.kind === "link" ? "Link" : kindOfExt(current?.ext ?? "") ?? "Text", edition: current };
   const name = (id) => String(door.get("person", id)?.name ?? "someone");
   const date = (at) => formatCalendarDate(todayIn(timeZone, at), dateStyle);
@@ -109,7 +112,7 @@ export default function FilePane({ item, model, me, door, store, library, timeZo
       <div className="pane-head"><KindIcon kind={row.kind} /><h2>{item.name}</h2><button type="button" className="btn small" onClick={onClose} aria-label="Close the pane" title="Close">✕</button></div>
       <div className={`pv${old ? " superseded" : ""}`} data-testid="pv">
         {/* the key starts the preview afresh for every file and edition: one file's pages must never stand under another's name */}
-        <Preview key={`${item.id}|${edition?.hash ?? ""}|${extra.pdfHash}`} item={item} edition={edition} pdfHash={extra.pdfHash}here={item.kind === "link" || here} making={!!(edition && model.busy[edition.id])} why={why} onFetch={() => attempt(async () => { if (await ensure(edition.hash) && extra.pdfHash) await ensure(extra.pdfHash); })} />
+        <Preview key={`${item.id}|${edition?.hash ?? ""}|${extra.pdfHash}`} item={item} edition={edition} pdfHash={extra.pdfHash} copyAway={copyAway} here={item.kind === "link" || here} checking={!!edition && model.status[edition.hash] === undefined} making={!!(edition && model.busy[edition.id])} why={why} onFetch={() => attempt(async () => { if (await ensure(edition.hash) && extra.pdfHash) await ensure(extra.pdfHash); })} />
         {old ? <span className="stamp" data-testid="stamp">Superseded</span> : null}
       </div>
       <div className="pane-acts">
@@ -125,12 +128,12 @@ export default function FilePane({ item, model, me, door, store, library, timeZo
         <dt>Check by</dt><dd>{item.checkBy ? formatCalendarDate(item.checkBy, dateStyle) : "No check date"} {isCheckDue(item, today) ? <span className="badge b-warning nodot">Check due</span> : null}</dd>
         <dt>Source</dt><dd>{item.source || "—"}{item.licence ? ` · ${item.licence}` : ""}</dd>
         <dt>Folder</dt><dd>{folderLabel(model.folders, String(item.folderId ?? ""))}</dd>
-        <dt>On this computer</dt><dd data-testid="pane-here">{hereWords(row, model.status, model.kept)}{edition ? ` · ${sizeWords(edition.size)}` : ""}</dd>
+        <dt>On this computer</dt><dd data-testid="pane-here">{(() => { const w = hereWords(row, model.status, model.kept); return w === "On this computer" ? "Yes" : w; })()}{edition ? <> · <span className="nw">{sizeWords(edition.size)}</span></> : null}</dd>
       </dl>
       {current && isBigVideo(current) ? <label className="lib-tick"><input type="checkbox" checked={model.kept.has(item.id)} onChange={(e) => attempt(() => model.keepOnThisComputer(item.id, e.target.checked))} /> Keep on this computer</label> : null}
       <div className="pane-acts">
         {archived ? (
-          <button type="button" className="btn small" disabled={!manage} onClick={() => attempt(async () => { await store.restore(me, item.id); toast(`${item.name} is back in the Library.`, "success"); })}>Bring back</button>
+          <button type="button" className="btn small" disabled={!manage} onClick={() => attempt(async () => { const name = await store.restore(me, item.id); toast(name === item.name ? `${name} is back in the Library.` : `Back in the Library as “${name}”: “${item.name}” is taken.`, "success"); })}>Bring back</button>
         ) : <>
           {item.kind === "file" ? <button type="button" className="btn small" disabled={!change} onClick={() => onDialog({ kind: "edition", item, current })}>New edition…</button> : null}
           <button type="button" className="btn small" disabled={!change} onClick={() => onDialog({ kind: "checkby", item })}>Set check date…</button>

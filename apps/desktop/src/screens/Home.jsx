@@ -2,7 +2,7 @@ import { useState } from "react";
 import { HOME_CARDS, formatDayLong } from "@md/core";
 import Icon from "../components/Icon.jsx";
 
-export default function Home({ go, today, baseName, emergencies = 0, markAsks = [], noHead = false, lockout = null, below = 0, belowLines = [], onBelow = null, newComputers = [], toCheck = [], onChecked, pinReset = null, signAlert = null, refusedHere = [], versionWarn = [], wrongTries = null, pinShort = false, noPin = false, headNote = null, onConfirmPin, restores = [], mayManage = false, onRestore, duplicates = [], capWarnings = [], sameName = 0, apart = null, apartHeld = 0, mutual = [], onSettleMutual, toConfirm = [], onConfirmWitness, witnessPin = false, archivedHeld = [], closed = new Set(), onCloseNotice = null, stockNote = null, libDue = 0, libTwice = [] }) {
+export default function Home({ libAccess = false, go, today, baseName, emergencies = 0, markAsks = [], noHead = false, lockout = null, below = 0, belowLines = [], onBelow = null, newComputers = [], toCheck = [], onChecked, pinReset = null, signAlert = null, refusedHere = [], versionWarn = [], wrongTries = null, pinShort = false, noPin = false, headNote = null, onConfirmPin, restores = [], mayManage = false, onRestore, duplicates = [], capWarnings = [], sameName = 0, apart = null, apartHeld = 0, mutual = [], onSettleMutual, toConfirm = [], onConfirmWitness, witnessPin = false, archivedHeld = [], closed = new Set(), onCloseNotice = null, stockNote = null, libDue = 0, libTwice = [] }) {
   // B428: the ✕ beside an information notice (never inside its button); jobs and red warnings get none (Q86 = A)
   const shut = (key) => closed.has(key);
   const X = ({ k }) => onCloseNotice ? <button type="button" className="notice-x" aria-label="Close this notice" title="Close this notice (on this computer)" data-testid="notice-x" onClick={() => onCloseNotice(k)}>✕</button> : null;
@@ -110,7 +110,7 @@ export default function Home({ go, today, baseName, emergencies = 0, markAsks = 
       {libDue ? <button type="button" className="att att-warning home-alert" data-testid="home-lib-due" onClick={() => go("library", { list: "due" })}><span><b>{libDue} Library {libDue === 1 ? "file is" : "files are"} due for a check.</b> Look through {libDue === 1 ? "it" : "them"} and set a new date, or add a new edition.</span></button> : null}
       {libTwice.filter(x => !shut(`le:${x.key}`)).map(x => <div key={x.key} className="closable"><button type="button" className="att att-info home-alert" data-testid="home-lib-twice" onClick={() => go("library", { folderId: x.folderId, sel: x.itemId })}><span><b>Two new editions at once: {x.name}.</b> Both are kept; the newest is current. Check it is the right one.</span></button><X k={`le:${x.key}`} /></div>)}
       <div className="home-grid">
-        {HOME_CARDS.map(c => (
+        {HOME_CARDS.filter(c => c.id !== "library" || libAccess).map(c => (
           <button type="button" className="appcard" key={c.id} data-card={c.id} onClick={() => go(c.id)}>
             <span className="appcard-ic"><Icon name={c.icon} /></span>
             <span className="appcard-name">{c.label}{c.tag ? <span className="appcard-tag">{c.tag}</span> : null}</span>

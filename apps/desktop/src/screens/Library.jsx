@@ -1,7 +1,7 @@
 // MD5 Medical Library (F20): the screen. Folders on the left of the path, three views, a pane beside, search from the
 // one box at the top (filter.q), and the lists "Check due" and "Archived".
 import { useEffect, useMemo, useState } from "react";
-import { childFolders, folderPath, folderLabel, sortRows, searchLibrary, dueItems, mayAdd, mayChange, mayManageLibrary } from "@md/core";
+import { childFolders, folderPath, fileHome, folderLabel, sortRows, searchLibrary, dueItems, mayAdd, mayChange, mayManageLibrary } from "@md/core";
 import LibraryToolbar from "../components/library/LibraryToolbar.jsx";
 import ListView from "../components/library/ListView.jsx";
 import ColumnsView from "../components/library/ColumnsView.jsx";
@@ -39,8 +39,7 @@ export default function Library({ store, model, door, me, filter, setFilter, tod
   const selected = f.sel ? model.items.find(i => i.id === f.sel) : null;
   const view = narrow && prefs.view === "columns" ? "list" : prefs.view;
   const activeRows = useMemo(() => model.rows.filter(r => r.item.state === "Active"), [model.rows]);
-  // a file whose folder was removed meanwhile (on another computer) shows at the top, never nowhere
-  const homeOf = (r) => model.folders.some(x => x.id === r.item.folderId && x.state === "Active") ? r.item.folderId : "";
+  const homeOf = (r) => fileHome(model.folders, r.item);   // never nowhere
   const here = sortRows(activeRows.filter(r => homeOf(r) === folderId), sort.key, sort.dir);
   const subs = childFolders(model.folders, folderId);
   const stars = new Set(store.stars(me.id));
@@ -67,7 +66,7 @@ export default function Library({ store, model, door, me, filter, setFilter, tod
       : sortRows(activeRows.filter(r => dueItems([r.item], today).length), "name", 1);
     body = (
       <>
-        <div className="lib-listhead"><h2>{list === "archived" ? "Archived files" : "Files due for a check"}</h2><button type="button" className="btn small" onClick={() => set({ list: undefined, sel: undefined })}>Back to the folders</button></div>
+        <div className="lib-listhead"><h2>{list === "archived" ? "Archived files" : "Files due for a check"}</h2><button type="button" className="btn small" onClick={() => set({ list: undefined, sel: undefined })}>All folders</button></div>
         {rows.length ? <ListView {...listProps} folders={[]} rows={rows} /> : <p className="empty">{list === "archived" ? "Nothing is archived." : "No file is due for a check."}</p>}
       </>
     );

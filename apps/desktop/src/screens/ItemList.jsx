@@ -73,7 +73,7 @@ export default function ItemList({ inv, door, me, today, dateStyle, openItem, st
         <div className="panel-head">
           <div><h2>All items</h2><p className="muted" data-testid="count">{shown.length} of {outOf} {outOf === 1 ? "item" : "items"}{f.archived ? " (archived ones too)" : ""} · totals over the Store and every bag</p></div>
           <div className="acts">
-            <button type="button" className="btn small" onClick={exportCsv} disabled={shown.length === 0}><Icon name="download" width={14} stroke={2} />Export CSV</button>
+            {shown.length ? <button type="button" className="btn small" onClick={exportCsv}><Icon name="download" width={14} stroke={2} />Export CSV</button> : null}
             {work ? <button type="button" className="btn small primary" onClick={() => setAdding(true)}><Icon name="plus" width={14} stroke={2.2} />Add item</button> : null}
           </div>
         </div>
@@ -92,17 +92,17 @@ export default function ItemList({ inv, door, me, today, dateStyle, openItem, st
         {shown.length === 0 ? <p className="empty">{rows.length ? "No items match." : "No items yet."}</p> : (
           <div className="tscroll">   {/* B423: in a very narrow window the list scrolls sideways instead of chopping words */}
           <table className="table stock fixed" data-testid="items">
-            <thead><tr><th className={work ? "c-no c-no-tick" : "c-no"}>{work ? <input type="checkbox" className="tickbox" aria-label="Tick all shown items" checked={allTicked} onChange={() => setPicked(allTicked ? new Set() : new Set(pickable.map(r => r.id)))} /> : null}No.</th><th>Item</th><th className="hide-sm c-cat gw-1">Category</th><th className="c-num">Total</th><th className="hide-sm c-places gw-2">Places</th><th className="c-date">Next expiry</th><th className="c-stock">Stock</th></tr></thead>
+            <thead><tr><th className={work ? "c-no c-no-tick" : "c-no"}>{work ? <input type="checkbox" className="tickbox" aria-label="Tick all shown items" checked={allTicked} onChange={() => setPicked(allTicked ? new Set() : new Set(pickable.map(r => r.id)))} /> : null}No.</th><th>Item</th><th className="hide-sm c-cat gw-1">Category</th><th className="c-num">Total</th><th className="hide-sm c-places gw-2 c-right">Places</th><th className="c-date">Next expiry</th><th className="c-stock">Stock</th></tr></thead>
             <tbody>
               {shown.map(r => (
                 <tr key={r.id} data-item={r.id} className={`click${r.archived ? " archived" : ""}`} onClick={() => openItem(r.id)}>
                   <td className="muted">{work && !r.archived ? <input type="checkbox" className="tickbox" aria-label={`Tick ${r.name}`} checked={picked.has(r.id)} onClick={e => e.stopPropagation()} onChange={() => toggle(r.id)} /> : null}{nos.get(r.id) || r.itemNo || "—"}</td>
                   <td><button type="button" className="rowlink" onClick={(e) => { e.stopPropagation(); openItem(r.id); }}>{r.name}</button>
-                    {r.controlled ? <span className="badge b-danger nodot arch" title="Controlled drug">CD</span> : null}
-                    {r.archived ? <span className="badge b-muted nodot arch">Archived</span> : null}</td>
+                    {r.controlled || r.archived ? <div className="namemarks">{r.controlled ? <span className="badge b-danger nodot" title="Controlled drug">CD</span> : null}
+                    {r.archived ? <span className="badge b-muted nodot">Archived</span> : null}</div> : null}</td>
                   <td className="muted hide-sm gw-1">{r.categoryId ? catName(r.categoryId) : "—"}</td>
-                  <td className="c-num" data-testid="total"><b>{r.total}</b> <span className="muted">{r.unit}</span></td>
-                  <td className="muted hide-sm gw-2" data-testid="places">{r.places}</td>
+                  <td className="c-num" data-testid="total"><b>{r.total}</b><span className="muted u">{r.unit}</span></td>
+                  <td className="muted hide-sm gw-2 c-right" data-testid="places">{r.places}</td>
                   <td>{r.nextExpiry ? <ExpiryBadge expiry={r.nextExpiry} today={today} dateStyle={dateStyle} /> : <span className="muted">—</span>}</td>
                   <td><span className={`badge ${STATUS_BADGE[r.status]}`} data-stock={r.status}>{ITEM_STATUS_WORD[r.status]}</span></td>
                 </tr>

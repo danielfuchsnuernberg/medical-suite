@@ -53,7 +53,7 @@ export default function Count({ inv, me, state, setState, save, result, frozen =
         {!work ? <p className="lockm" data-testid="not-clinical">{can(me.level, "changeStock") ? stockWhy(me) : "View level can look but not count."}</p> : null}
         {shown.length === 0 ? <p className="empty">{placeLines.length ? `Nothing in this list matches “${state.q}”. Your typed counts are still kept.` : "No lines in this place yet."}</p> : (
           <table className="table counttable" data-testid="count-lines">
-            <thead><tr><th>Item</th><th>Expected</th><th>Counted</th><th>Difference</th></tr></thead>
+            <thead><tr><th>Item</th><th className="c-right">Expected</th><th>Counted</th><th>Difference</th></tr></thead>
             <tbody>
               {shown.map(l => {
                 const it = items.get(l.itemId);
@@ -67,7 +67,7 @@ export default function Count({ inv, me, state, setState, save, result, frozen =
                 return (
                   <tr key={l.id} data-line={l.id}>
                     <td><b>{String(it?.name ?? "?")}</b>{it?.unit ? <span className="muted"> {String(it.unit)}</span> : null}{tg.tag ? <div className="muted lot">{tg.tag}</div> : null}</td>
-                    <td data-label="Expected">{Number(l.qty)}</td>
+                    <td data-label="Expected" className="c-right">{Number(l.qty)}</td>
                     <td>{cd ? (door && reg && reg.isDoctor(me.id) && typeof reg.countLine === "function"
                       ? <button type="button" className="btn small" data-testid="cd-count-btn" aria-label={`Count ${String(it?.name ?? "")}${tg.tag ? ` (${tg.tag})` : ""}`} onClick={() => setCdLine(l)}>Count… (a difference becomes a correction)</button>
                       : <span className="muted small" data-testid="cd-count">Controlled drug: a doctor counts it. A difference becomes a correction line in the register.</span>) : wait ? <span className="muted small" data-testid="count-frozen" title={String(wait)}>Waits for the Head Doctor: same name as a controlled drug. Counted once she decides.{has ? ` Your count (${String(v).trim()}) is kept until then.` : ""}</span> : <>

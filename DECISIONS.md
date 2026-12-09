@@ -218,3 +218,5 @@
 | 2026-12-09 | MD5 Stage 6 GO: screen and build plan approved as shown | — | Danny on the page (look ok, build ok, GO) |
 | 2026-12-09 | MD5 Stage 7, **to be confirmed by Danny**: print draws the pages as pictures with the footer; pdf-lib not used | pdf-lib stamp (approved in Stage 6) | built this way during Stage 7; sharpness to be judged on a real print |
 | 2026-12-09 | MD5 Stage 7: a backup restore leaves the Library as it is | restore Library records too | the backup holds no file bytes, so records could point at nothing |
+| 2026-12-09 | B464 (Danny: A): “Delete for good” takes the entry off at once; its files are wiped 3 days after each computer first sees it gone. Known limit: a computer that deletes and stays offline more than 3 days wipes its own copy even if the delete is later refused (computers that have the file put it back) | wipe at once | a delete the records later take back left an entry with no file anywhere |
+| 2026-12-09 | B476: a link may be up to 2,000 letters (was 500); the round-1 test's “too long” example went from 600 to 2,600 letters with it | keep 500 and say “too long” | addresses copied from email are often longer than 500 |

@@ -1,5 +1,20 @@
 # CHECKLIST — REACH Medical Suite
-**Now:** MD5 Medical Library · Stage 7 — build 🟡 F20.1–F20.10 built, 49 of 51 lines proven · waiting for Danny: print one page and judge it (page pictures instead of the planned way); make GitHub private (Q58) · 0.3.11 is what's installed; the Library is not installed yet
+**Now:** MD5 Medical Library · Stage 8 — testing 🟡 round 5 found nothing, 30 of 30 bugs fixed, midnight full pass pending · waiting for Danny: commit?; print one page and judge it; make GitHub private (Q58) · 0.3.11 is what's installed; the Library is not installed yet
+
+### STAGE 8 — MD5 Medical Library: Testing, adversarial (Workflow A, 9 Dec 2026)
+**Goal:** try to break the Library until a full round of new attacks finds nothing.
+**Checklist:**
+- [x] Every Master Checklist line tried to be broken (51 lines; iPad and Windows stay open): 5 rounds
+- [x] Security gates that apply attacked, at least three ways each (SECURITY-LOG.md)
+- [x] Every bug found written in BUGS.md and fixed: B449–B478
+- [x] One real task walked through as nurse, manager/doctor and Management (round 2; DEMO has no Work-level doctor)
+- [x] A complete round of new attacks finds zero bugs (round 5)
+**Tests for this stage:**
+- [x] All unit tests, old and new: 1,119 of 1,119
+- [x] Library program tests, screen check and the two-Macs test: 26 of 26 on the last change
+- [ ] Midnight full pass
+**Status:** 🟡 attacks finished; signed off when the midnight full pass is green
+**Open questions:** none
 
 ### STAGE 7 — MD5 Medical Library: Execution (Workflow A, 9 Dec 2026)
 **Goal:** F20.1–F20.10 built as approved, each Master Checklist line proven by a test.
@@ -14,7 +29,7 @@
 - [x] Program tests for what changed: Library 7 of 7, screen check, menu and request tests: 28 of 28
 - [x] Pictures of the Library looked at (1470, 1240, 900 px)
 - [ ] Midnight full pass
-**Status:** 🟡 in progress (built, evening pass pending)
+**Status:** 🟡 built, evening pass pending; Danny: start Stage 8 with iPad and Windows left open (9 Dec)
 **Open questions:** see “Waiting for Danny” in HANDOVER.md
 
 ### STAGE 6 — MD5 Medical Library: UI / Architecture / Structure (Workflow A, 9 Dec 2026)

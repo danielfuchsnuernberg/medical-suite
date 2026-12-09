@@ -29,6 +29,11 @@ It runs with DEMO data (invented people and stock, marked DEMO). The June protot
 - **Real Excel files:** Settings › Backup and import › Check a stock list. The check lists every problem; loading is refused while a row must be fixed.
 - How the tests were proven able to fail (each rule broken on purpose): `CHECKLIST.md` › Stage 6–8 and `AUDIT.md`.
 
+## 9.0 Inventory (9 Dec 2026) — Stage 8, testing the Library
+- **Stage:** [Stage 8 — Testing — 🟡] five attack rounds (Opus 5.5), B449–B478 all fixed, round 5 found nothing. **Not committed.** Midnight full pass pending.
+- **Tests:** 1,119 of 1,119 unit; program tests for what changed 26 of 26 on the last change.
+- **Next step:** read the midnight result; then Stage 9 audit (includes the one risk noted in SECURITY-LOG.md).
+
 ## 9.0 Inventory (9 Dec 2026) — MD5 Medical Library built
 - **Stage:** [Stage 7 — Execution — 🟡 IN PROGRESS] built, 49 of 51 lines proven, evening pass pending. Not installed (installed version is 0.3.11).
 - **Open:** iPad (no iPad version); Windows not run. PDF copies proven with the real apps (B448, B447 fixed). Not yet proven in an installed build: the macOS permission prompt.

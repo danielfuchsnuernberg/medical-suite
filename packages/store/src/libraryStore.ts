@@ -2,12 +2,14 @@
 // library.cjs). Every change is checked with the same rules the other computers use (core libraryProblem), against the
 // person as stored now, one change at a time; the DEMO side is checked the same way.
 import {
-  libraryProblem, libraryRole, maySeeLibrary, sameNameThere, editionsOf, extraOf, suggestedCheckBy, todayIn, newRecordId,
+  libraryProblem, libraryRole, maySeeLibrary, sameNameThere, editionsOf, extraOf, suggestedCheckBy, todayIn, newRecordId, MAX_NAME_LEN, cleanName, cutName, linkHref,
   type LibraryLook, type StoredRecord, type CalendarDate, type ChangeOp, type Edition,
 } from "@md/core";
 import { Door } from "./door";
 import { Refused, keeping } from "./accounts";
 
+// pasted names: tabs and line breaks become a space (B472), invisible letters go
+const tidy = (name: string) => cleanName(name.replace(/[\u0000-\u001f\u007f-\u009f]+/g, " ")).normalize("NFC").trim();
 export interface FileFacts { hash: string; size: number; ext: string; mime: string }
 export interface NewFile extends FileFacts { folderId: string; name: string; checkBy?: string; source?: string; licence?: string; pdfHash?: string; textHash?: string }
 export interface NewLink { folderId: string; name: string; url: string; checkBy?: string; source?: string; licence?: string }
@@ -69,7 +71,7 @@ export class LibraryStore {
 
   newFolder(actor: StoredRecord, parentId: string, name: string) {
     return this.one(async () => {
-      const me = this.person(actor), n = name.trim();
+      const me = this.person(actor), n = tidy(name);
       this.freeName(parentId, n, "libfolder");
       const id = newRecordId();
       await this.save(me, [{ recordType: "libfolder", recordId: id, op: "create", data: { name: n, parentId } }]);
@@ -78,7 +80,7 @@ export class LibraryStore {
   }
   renameFolder(actor: StoredRecord, id: string, name: string) {
     return this.one(async () => {
-      const me = this.person(actor), f = this.folder(id), n = name.trim();
+      const me = this.person(actor), f = this.folder(id), n = tidy(name);
       if (n === f.name) return;
       this.freeName(String(f.parentId ?? ""), n, "libfolder", id);
       await this.save(me, [{ recordType: "libfolder", recordId: id, op: "set", data: { name: n } }]);
@@ -90,7 +92,7 @@ export class LibraryStore {
 
   addFile(actor: StoredRecord, f: NewFile) {
     return this.one(async () => {
-      const me = this.person(actor), name = f.name.trim();
+      const me = this.person(actor), name = tidy(f.name);
       this.freeName(f.folderId, name, "libitem");
       const itemId = newRecordId(), editionId = newRecordId();
       const parts: Part[] = [
@@ -104,10 +106,10 @@ export class LibraryStore {
   }
   addLink(actor: StoredRecord, l: NewLink) {
     return this.one(async () => {
-      const me = this.person(actor), name = l.name.trim();
+      const me = this.person(actor), name = tidy(l.name);
       this.freeName(l.folderId, name, "libitem");
       const id = newRecordId();
-      await this.save(me, [{ recordType: "libitem", recordId: id, op: "create", data: { folderId: l.folderId, name, kind: "link", url: l.url.trim(), ownerId: me.id, checkBy: l.checkBy ?? suggestedCheckBy(this.today()), source: l.source ?? "Link only", licence: l.licence ?? "", pinned: false } }]);
+      await this.save(me, [{ recordType: "libitem", recordId: id, op: "create", data: { folderId: l.folderId, name, kind: "link", url: linkHref(l.url.trim()), ownerId: me.id, checkBy: l.checkBy ?? suggestedCheckBy(this.today()), source: l.source ?? "Link only", licence: l.licence ?? "", pinned: false } }]);
       return id;
     });
   }
@@ -146,23 +148,28 @@ export class LibraryStore {
   private set(actor: StoredRecord, id: string, data: Record<string, unknown>) {
     return this.one(async () => { const me = this.person(actor); this.item(id); await this.save(me, [{ recordType: "libitem", recordId: id, op: "set", data }]); });
   }
-  move(actor: StoredRecord, id: string, folderId: string) {
-    const i = this.item(id);
-    if (String(i.folderId ?? "") === folderId) return Promise.resolve();
-    try { this.freeName(folderId, String(i.name), "libitem", id); } catch (e) { return Promise.reject(e); }
-    return this.set(actor, id, { folderId });
+  /** Name and folder together, looked up and saved in one go: all of it or nothing, and never two of a name (B456). */
+  moveRename(actor: StoredRecord, id: string, name: string, folderId: string) {
+    return this.one(async () => {
+      const me = this.person(actor), i = this.item(id), n = tidy(name);
+      const data: Record<string, unknown> = {};
+      if (n !== i.name) data.name = n;
+      if (String(i.folderId ?? "") !== folderId) data.folderId = folderId;
+      if (!Object.keys(data).length) return;
+      this.freeName(folderId, n, "libitem", id);
+      await this.save(me, [{ recordType: "libitem", recordId: id, op: "set", data }]);
+    });
   }
-  rename(actor: StoredRecord, id: string, name: string) {
-    const i = this.item(id), n = name.trim();
-    if (n === i.name) return Promise.resolve();
-    try { this.freeName(String(i.folderId ?? ""), n, "libitem", id); } catch (e) { return Promise.reject(e); }
-    return this.set(actor, id, { name: n });
-  }
+  move(actor: StoredRecord, id: string, folderId: string) { return this.moveRename(actor, id, String(this.item(id).name), folderId); }
+  rename(actor: StoredRecord, id: string, name: string) { return this.moveRename(actor, id, name, String(this.item(id).folderId ?? "")); }
   setCheckBy(actor: StoredRecord, id: string, checkBy: string) { return this.set(actor, id, { checkBy }); }
   /** F20.8: a manager pins for everyone; the shelf keeps the order they were pinned in. */
   pin(actor: StoredRecord, id: string, on: boolean) {
-    const order = Math.max(0, ...this.items().map(i => Number(i.pinOrder) || 0)) + 1;
-    return this.set(actor, id, on ? { pinned: true, pinOrder: order } : { pinned: false });
+    return this.one(async () => {
+      const me = this.person(actor); this.item(id);
+      const order = Math.max(0, ...this.items().map(i => Number(i.pinOrder) || 0)) + 1;
+      await this.save(me, [{ recordType: "libitem", recordId: id, op: "set", data: on ? { pinned: true, pinOrder: order } : { pinned: false } }]);
+    });
   }
   /** F20.8: a person's own star. Switching off archives it (and any twin made on another computer). */
   star(actor: StoredRecord, itemId: string, on: boolean) {
@@ -181,15 +188,21 @@ export class LibraryStore {
   archive(actor: StoredRecord, id: string) {
     return this.one(async () => { const me = this.person(actor); this.item(id); await this.save(me, [{ recordType: "libitem", recordId: id, op: "archive" }]); });
   }
-  /** F20.10: a manager brings it back; if its folder has gone since, it comes back at the top of the Library. */
+  /** F20.10: a manager brings it back; if its folder has gone since, it comes back at the top of the Library; if its name
+   *  has been taken since, it comes back as "Name (2)". Returns the name it came back with. */
   restore(actor: StoredRecord, id: string) {
     return this.one(async () => {
       const me = this.person(actor), i = this.item(id);
       const f = i.folderId ? this.door.get("libfolder", String(i.folderId)) : null;
       const gone = !!i.folderId && (!f || f.state !== "Active");
       const parts: Part[] = [{ recordType: "libitem", recordId: id, op: "restore" }];
-      if (gone) parts.push({ recordType: "libitem", recordId: id, op: "set", data: { folderId: "" } });
+      const folderId = gone ? "" : String(i.folderId ?? "");
+      let name = String(i.name);
+      for (let n = 2; sameNameThere(this.look(), folderId, name, "libitem", id); n++) { const end = ` (${n})`; name = cutName(String(i.name), MAX_NAME_LEN - end.length) + end; }
+      const data = { ...(gone ? { folderId } : {}), ...(name !== i.name ? { name } : {}) };
+      if (Object.keys(data).length) parts.push({ recordType: "libitem", recordId: id, op: "set", data });
       await this.save(me, parts);
+      return name;
     });
   }
   /** F20.10: delete for good, a manager, only within 24 hours of adding; the change log keeps a line with the name.

@@ -2,7 +2,7 @@
 // the ones that aren't (two at a time, big videos only when asked for), putting lost copies back into the shared folder,
 // and making the words and PDF copies of new files. It runs whoever is signed in, so offline copies are always complete.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { rowsOf, mayAdd, extraOf, BIG_VIDEO_BYTES, OFFICE_OR_APPLE, kindOfExt } from "@md/core";
+import { rowsOf, mayAdd, extraOf, deletedHashes, BIG_VIDEO_BYTES, OFFICE_OR_APPLE, kindOfExt } from "@md/core";
 
 const api = () => window.md && window.md.library;
 let worker = null, nextId = 0;
@@ -38,6 +38,8 @@ export default function useLibrary(door, store, tick, me) {
 
   const work = useCallback(async () => {
     const lib = api(); if (!lib || !door) return;
+    // deleted for good (here or elsewhere): the shelf wipes those files after 3 days (read fresh, never an older picture)
+    if (store) await lib.forget(deletedHashes(store.items(), store.allEditions(), store.extras())).catch(() => {});
     const { editions, extras, items } = dataRef.current;
     const alive = new Set(items.map(i => i.id));
     const eds = editions.filter(e => alive.has(e.itemId));
@@ -49,7 +51,7 @@ export default function useLibrary(door, store, tick, me) {
     const keep = keptRef.current;
     const skip = new Set(eds.filter(e => isBigVideo({ ...e }) && !keep.has(e.itemId)).map(e => e.hash));
     const queue = all.filter(h => (st[h] === "shared" || st[h] === "cloud") && !skip.has(h));
-    const fetchOne = async () => { for (let h = queue.shift(); h; h = queue.shift()) await lib.fetch(h).catch(() => {}); };
+    const fetchOne = async () => { for (let h = queue.shift(); h; h = queue.shift()) if ((await lib.fetch(h).catch(() => null))?.ok) setStatus(s => ({ ...s, [h]: "here" })); };   // said as soon as it is here
     if (queue.length) { await Promise.all([fetchOne(), fetchOne()]); st = await lib.status(all); }
     setStatus(st);
     await lib.push(all.filter(h => st[h] === "here")).catch(() => {});
@@ -65,6 +67,7 @@ export default function useLibrary(door, store, tick, me) {
     if (!who || !mayAdd(who)) return;
     const canPdf = await lib.canMakePdf().catch(() => false);
     for (const e of eds) {
+      if (meRef.current?.id !== who.id) break;       // signed out or someone else now: nothing more in the first one's name
       const x = extrasBy.get(e.id);
       if (st[e.hash] !== "here" || isBigVideo(e)) continue;
       const kind = kindOfExt(e.ext);
@@ -111,6 +114,12 @@ export default function useLibrary(door, store, tick, me) {
   // files arriving through iCloud don't change any record, so look again now and then
   useEffect(() => { const t = setInterval(again_, 60000); return () => clearInterval(t); }, [again_]);
 
+  // a file just added is looked for at once, not only when the quiet work gets round to it (B469)
+  useEffect(() => {
+    const lib = api(); if (!lib) return;
+    const unknown = [...new Set([...data.editions.map(e => e.hash), ...data.extras.map(x => x.pdfHash)].filter(h => h && status[h] === undefined))];
+    if (unknown.length) lib.status(unknown).then(st => setStatus(old => ({ ...st, ...old }))).catch(() => {});
+  }, [data]);   // eslint-disable-line react-hooks/exhaustive-deps
   /** The words of an item's current edition, for search. */
   const textOf = useCallback((editionId) => texts[extraOf(data.extras, editionId).textHash] ?? "", [texts, data.extras]);
   const keepOnThisComputer = async (itemId, on) => {
@@ -127,6 +136,7 @@ export function hereWords(row, status, kept) {
   const h = row.edition?.hash;
   if (status[h] === "here") return kept.has(row.item.id) ? "On this computer · kept" : "On this computer";
   if (isBigVideo(row.edition)) return "Downloads when opened";
-  return status[h] === "shared" || status[h] === "cloud" ? "Downloading…" : "Not on this computer yet";
+  if (status[h] === undefined) return "Checking…";
+  return status[h] === "shared" || status[h] === "cloud" ? "Downloading…" : "Not here yet";
 }
 export { isBigVideo };

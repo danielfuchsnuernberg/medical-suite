@@ -404,6 +404,7 @@ Also: REACH Q12 asks for a REACH section in this CLAUDE.md (needs Danny's OK). S
 ---
 
 # MD5 Medical Library (new part, Workflow A, started 8 Dec 2026, chat 8.0 Inventory)
+- **9 Dec 2026, Danny (during MD5 Stage 8):** “Can you read the design-rules file and scan the entire program and see what you have to adjust. I found a few flaws, I want that you scan it and find them and fix them.” → Workflow B (his words are the GO to fix); MD5 Stage 8 waits only for the midnight pass.
 
 ## MD5 — Original brief (verbatim)
 **8 Dec 2026, Danny (chat 7.0, during Workflow B testing of 0.3.10):**

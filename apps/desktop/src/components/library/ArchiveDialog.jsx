@@ -10,8 +10,7 @@ export default function ArchiveDialog({ store, door, me, item, adder, onClose, t
   const run = async () => {
     try {
       if (deleting) {
-        const hashes = await store.deleteMistake(me, item.id);
-        await window.md.library.purge(hashes).catch(() => {});
+        await store.deleteMistake(me, item.id);        // the files are wiped 3 days later (useLibrary, forget)
         toast(`${item.name} deleted. The change log keeps a line.`, "success");
       } else {
         await store.archive(me, item.id);
@@ -26,7 +25,7 @@ export default function ArchiveDialog({ store, door, me, item, adder, onClose, t
       {!deleting && fresh ? <button type="button" className="btn danger" onClick={() => setDeleting(true)}>Delete for good…</button> : null}
       <button type="button" className="btn danger-fill" onClick={run}>{deleting ? "Delete for good" : "Archive file"}</button></>}>
       <p>{deleting
-        ? `Added by ${adder} less than 24 hours ago. The file and its editions go from every computer and can't be brought back. The change log keeps a line.`
+        ? `Added by ${adder} less than 24 hours ago. The file and its editions leave the Library on every computer now, and are wiped 3 days later. The change log keeps a line.`
         : "It leaves the Library on every computer. A manager can bring it back from Archived."}</p>
       {problem ? <p className="perr" role="alert">{problem}</p> : null}
     </Dialog>

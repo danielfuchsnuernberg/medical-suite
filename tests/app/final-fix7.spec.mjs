@@ -62,6 +62,7 @@ test("B394 the emptied expired lot is not under Soonest to expire; archiving it 
   await view(page, "items");
   await page.locator(`[data-item="${id.item}"]`).click();
   await page.locator(`[data-line="${id.old}"]`).getByRole("button", { name: "Archive" }).click();
+  await page.getByTestId("confirm").getByRole("button", { name: "Archive line" }).click();   // D6.3: asks first
   await expect(page.getByText("Line archived. Bag 2 (child) still has to carry 3: the required amount moved to its other line (lot AD-8).")).toBeVisible();
   await expect(page.locator(`[data-line="${id.neu}"]`)).toContainText("required 3");
   await expect(page.locator(`[data-line="${id.neu}"] [data-stock]`)).toHaveText("Below required");

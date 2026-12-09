@@ -89,6 +89,16 @@ const measure = () => {
     const wdt = scr.getBoundingClientRect().width; if (Math.abs(wdt - room) > 1) once(`screen narrower than the window: ${String(scr.getAttribute("class") || "").split(" ")[0]} ${Math.round(wdt)} of ${Math.round(room)} px`); }
   const codes = String(document.body.innerText).match(/\b(F\d{1,2}|Q\d{2,3}|B\d{2,3}|release \d)\b/g);
   if (codes) once(`builder words on screen: ${[...new Set(codes)].join(", ")}`);
+  // Design scan, 9 Dec 2026 (D2.3, D4.1, D4.2, D5.2, D6.2, S1): kept so the same flaws can't come back
+  for (const td of document.querySelectorAll("table td.c-num, table td.c-right")) { if (!vis(td)) continue;
+    if (getComputedStyle(td).textAlign !== "right" && getComputedStyle(td).textAlign !== "end") once("D2.3 number not right-aligned: " + td.innerText.trim().slice(0, 20));
+    if (getComputedStyle(td).fontVariantNumeric.indexOf("tabular-nums") < 0) once("D2.3 digits not even-width: " + td.innerText.trim().slice(0, 20)); }
+  for (const card of document.querySelectorAll(".panel, .card")) { const h = card.querySelector(":scope > .panel-head h2, :scope > h2"); const th = card.querySelector("table.table th, table.table td"); if (!h || !th || !vis(h) || !vis(th)) continue;
+    const pad = parseFloat(getComputedStyle(th).paddingLeft) || 0; const dx = Math.round(th.getBoundingClientRect().left + pad - h.getBoundingClientRect().left); if (Math.abs(dx) > 1) once("D4.1 table text is " + dx + " px off its heading: " + h.innerText.trim().slice(0, 30)); }
+  for (const b of document.querySelectorAll("td .namemarks")) { const n = b.parentElement.querySelector(".rowlink"); if (n && b.getBoundingClientRect().top < n.getBoundingClientRect().bottom - 1) once("D4.2 pill beside the name, not under it: " + n.innerText.trim().slice(0, 30)); }
+  for (const tb of document.querySelectorAll("input.tickbox")) { if (!vis(tb)) continue; const nx = tb.nextSibling; const r = tb.getBoundingClientRect(); const cell = tb.closest("td, th"); const txt = cell && cell.innerText.trim() ? cell : null; if (txt) { const rg = document.createRange(); const tn = [...cell.childNodes].find(n => n.nodeType === 3 && n.nodeValue.trim()); if (tn) { rg.selectNodeContents(tn); const gap = Math.round(rg.getBoundingClientRect().left - r.right); if (gap < 12) once("D4 tick box " + gap + " px from its text"); } } }
+  const nm = document.querySelector(".logo .name small"); const sd = document.querySelector(".side"); if (nm && sd && nm.scrollWidth > nm.clientWidth + 1) once("D5.2 base name cut off in the menu");
+  const sb = document.querySelector('.side [data-view="settings"]'); if (sb && vis(sb) === false) once("D12.1 Settings outside the window");
   return out;
 };
 
@@ -145,7 +155,7 @@ test("R2 R3 R5 R6 R7 R8 D12 D13 D14: steady frame, said once, no builder words, 
 
 test("Q88 = A: as the window narrows, Category gives way first, then Place (shown under the name), then Required; Item, On hand, Stock and Expiry always stay in view", async () => {
   const page = await start();
-  const ORDER = ["Category", "Place", "Required / reorder at"];
+  const ORDER = ["Category", "Place", "Required"];
   for (const who of ["Cara Demo", "Anna Example"]) {                     // Anna (a nurse) also has the + − column
     if (who !== "Cara Demo") await page.locator(".topbar").getByRole("button", { name: "Sign out" }).click();
     await signIn(page, who); await page.waitForSelector(".shell");

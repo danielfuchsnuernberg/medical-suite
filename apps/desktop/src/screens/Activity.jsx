@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { todayIn, formatCalendarDate, formatTimeIn, isCalendarDate, visibleFields, mayseePinAlerts, PRIVATE_PERSON_FIELDS } from "@md/core";
+import { todayIn, formatCalendarDate, formatTimeIn, isCalendarDate, visibleFields, mayseePinAlerts, PRIVATE_PERSON_FIELDS, maySeeLibrary } from "@md/core";
 import Icon from "../components/Icon.jsx";
 import { markWords } from "../state/words.js";
 
@@ -37,7 +37,8 @@ const libraryNoise = (e) => e.recordType === "libstar" || e.recordType === "libe
 export function privateView(entries, me, heads) {
   const all = entries.filter(e => !libraryNoise(e)).map(e => (e.recordType === "libitem" && e.changes.some(c => c.field === "pinOrder") ? { ...e, changes: e.changes.filter(c => c.field !== "pinOrder") } : e));
   if (!me) return all;
-  return all.filter(e => !(e.recordType === "event" && PIN_EVENTS.has(String(e.data?.what)) && !mayseePinAlerts(me, String(e.data?.personId ?? ""), heads)))
+  const library = maySeeLibrary(me);          // F20.9 (B477): no Library, no Library lines
+  return all.filter(e => library || !String(e.recordType).startsWith("lib")).filter(e => !(e.recordType === "event" && PIN_EVENTS.has(String(e.data?.what)) && !mayseePinAlerts(me, String(e.data?.personId ?? ""), heads)))
     .filter(e => e.recordType !== "event" || mayseeAccountNote(me, String(e.data?.what), String(e.data?.personId ?? ""), heads))
     .map(e => {
       if (e.recordType !== "person") return e;
@@ -62,7 +63,7 @@ export default function Activity({ door, tick, timeZone, dateStyle, me = null, r
   return (
     <div className="activity">
       <div className="seg" role="group" aria-label="Show">
-        {AREAS.map(([k, l]) => <button key={k} type="button" data-area={k} aria-pressed={area === k} onClick={() => { setArea(k); setShown(PAGE); }}>{l}</button>)}
+        {AREAS.filter(([id]) => id !== "Library" || !me || maySeeLibrary(me)).map(([k, l]) => <button key={k} type="button" data-area={k} aria-pressed={area === k} onClick={() => { setArea(k); setShown(PAGE); }}>{l}</button>)}
       </div>
       {rec ? (
         <div className="history-bar" data-testid="history">

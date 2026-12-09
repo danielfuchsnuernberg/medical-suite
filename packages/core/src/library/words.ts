@@ -39,7 +39,7 @@ export async function officeWords(bytes: Uint8Array, ext: string): Promise<strin
   for (const name of [...parts.keys()].sort((a, b) => (a < "xl/w" ? 0 : 1) - (b < "xl/w" ? 0 : 1) || num(a) - num(b))) {
     let xml = dec.decode(parts.get(name)!);
     // Excel: a cell that points into the shared strings holds only a number, which isn't a word
-    if (ext === "xlsx" && name.startsWith("xl/worksheets/")) xml = xml.replace(/<c\b[^>]*\bt="s"[^>]*>.*?<\/c>/gs, " ").replace(/<f\b[^>]*>.*?<\/f>/gs, " ");
+    if (ext === "xlsx" && name.startsWith("xl/worksheets/")) xml = xml.replace(/(<c\b[^<>]*\bt="s"[^<>]*(?<!\/)>(?:<f\b[^<>]*\/>|<f\b[^<>]*>[^<]*<\/f>)?)<v>[^<]*<\/v>/g, "$1 ").replace(/<f\b[^<>]*(?<!\/)>[^<]*<\/f>/g, " ");   // one pass each (B453, B454)
     out += " " + xmlWords(xml);
     if (out.length >= MAX_WORDS) break;
   }

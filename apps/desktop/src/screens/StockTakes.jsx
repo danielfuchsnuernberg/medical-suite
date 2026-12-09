@@ -43,14 +43,14 @@ export default function StockTakes({ door, me, store, tick, timeZone, dateStyle,
         <section className="panel">
           <div className="panel-head"><div><h2>Then vs now</h2><p className="muted">What each line held when it was frozen, and now{added ? ` · ${added} ${added === 1 ? "line" : "lines"} added since (not in this stock take)` : ""}</p></div></div>
           <table className="table thennow" data-testid="then-now">
-            <thead><tr><th>Item</th><th>Place</th><th>Then</th><th>Now</th><th>Change</th></tr></thead>
+            <thead><tr><th>Item</th><th>Place</th><th className="c-right">Then</th><th className="c-right">Now</th><th>Change</th></tr></thead>
             <tbody>
               {rows.map(r => (
                 <tr key={r.line.lineId} data-line={r.line.lineId} data-state={r.state} className={r.state === "archived" || r.state === "deleted" ? "archived" : ""}>
                   <td><b>{r.line.item}</b>{r.line.lot ? <div className="muted lot">Lot {r.line.lot}</div> : null}</td>
                   <td className="muted">{r.line.place}</td>
-                  <td data-label="Then"><b>{r.line.qty}</b></td>
-                  <td data-label="Now">{r.now === null ? "—" : r.now}</td>
+                  <td data-label="Then" className="c-right"><b>{r.line.qty}</b></td>
+                  <td data-label="Now" className="c-right">{r.now === null ? "—" : r.now}</td>
                   <td data-testid="change">{r.state === "deleted" ? <span className="muted">removed (deleted since)</span>
                     : r.state === "archived" ? <span className="muted">removed (archived since)</span>
                     : r.change === 0 ? <span className="muted">no change</span>

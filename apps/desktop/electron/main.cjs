@@ -652,6 +652,7 @@ app.on("second-instance", () => {
   const [w] = BrowserWindow.getAllWindows();
   if (w) { if (w.isMinimized()) w.restore(); w.focus(); }
 });
+app.commandLine.appendSwitch("lang", "en-GB");   // D5.4: date boxes show day-month-year like the rest of the program, whatever the Mac's language
 app.whenReady().then(() => {
   // B225: the throwaway folder is looked at again just before anything opens (nothing may have been linked in meanwhile)
   { const k = badTestFolder(); if (k) refuseStart(`${k} is for program tests and must be a folder in the temporary folder, with no link in it.`); }

@@ -62,3 +62,18 @@ An installed desktop program (Electron) on each Mac. **No server yet** (REACH SD
 - **Q57 = A** (gate 5): real data opens only on a Mac with FileVault on. Being built.
 - **Q58 = A** (gates 18/19): make the GitHub project private and turn on GitHub two-factor: Danny's clicks.
 - **Q59 = A**: gates 12, 14, 16, 17 N/A until the server; PBKDF2 at 600,000 rounds instead of argon2/bcrypt; the spare copy is the other Mac (a full copy) plus nightly backups and Time Machine; the 6 moderate electron-builder findings accepted until a fix exists.
+
+## MD5 Medical Library, Stage 8 (9 Dec 2026)
+Gates that apply to the Library: 1, 4, 5, 8, 9, 11, 19 (and 7 for pdf.js). Attacks: packages/*/test/md5-attack*.test.ts.
+
+| Round | Attacks | Bugs | Fixed | Note |
+|---|---|---|---|---|
+| 1 (Opus 5.5) | 126 that held, 23 that broke; gates 1, 4, 8, 11, 19 | 15 (B449–B463) | 15 | B463 found by reading the code, proven in the two-computer program test |
+| 2 (Opus 5.5) | new attacks on the fixes, walkthrough as nurse, manager/doctor, Management; 35 held | 7 (B464–B470) | 7 | B464 fixed after Danny's choice (wipe after 3 days) |
+| 3 (Opus 5.5) | 3-day wipe, germ list, pasted names and links, pane states; 15 guards held | 5 (B471–B475) | 5 | |
+| 4 (Opus 5.5) | links, hidden letters on real names, words reader, rights mid-dialog, check-by, stars, editions; 14 guards held | 2 (B476, B477) | 2 | |
+| 5 (Opus 5.5) | the same class as B477 on every screen: Activity, Home, sharing panel, search, shelf, backup, profile, sign-out | **0** | – | clean round |
+
+Seen, left as they are (round 1): any Work medic's computer may make the first PDF copy or search words for another's file (needed so a Mac can serve files added on Windows); recent searches are kept on this computer unencrypted (FileVault covers it); the file shelf trusts its own screens for who may delete.
+
+For the Stage 9 audit (seen in round 5, needs a changed program, not the normal one): a Work-level medic could add the first PDF copy of another person's Word or Apple file, so it previews and prints as something else until noticed.

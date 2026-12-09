@@ -22,7 +22,8 @@ const TEXT = new Set(["txt", "csv", "rtf"]);
 const APP_FOR = { doc: "Pages", docx: "Pages", pages: "Pages", xls: "Numbers", xlsx: "Numbers", numbers: "Numbers", ppt: "Keynote", pptx: "Keynote", key: "Keynote" };
 
 const extOf = (name) => { const m = /\.([a-z0-9]{1,8})$/i.exec(String(name)); return m ? m[1].toLowerCase() : ""; };
-const allowed = (ext) => ext in MIME || ZIPPED.has(ext) || OLD_OFFICE.has(ext) || TEXT.has(ext);
+const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);   // never "constructor" or "__proto__" (B458)
+const allowed = (ext) => own(MIME, ext) || ZIPPED.has(ext) || OLD_OFFICE.has(ext) || TEXT.has(ext);
 
 /** Gate 4: the first bytes must be what the name says, and never a program. Returns why not, or null. */
 function sniffProblem(ext, head) {
@@ -48,7 +49,11 @@ function sniffProblem(ext, head) {
   return ok ? null : `This isn't really a .${ext} file: what is inside doesn't match the name.`;
 }
 /** A name that is safe as a file name on Mac and Windows. */
-const safeName = (name) => (String(name).replace(/[\u0000-\u001f\u007f/\\:*?"<>|]+/g, " ").replace(/\s+/g, " ").replace(/^[. ]+/, "").trim().slice(0, 100) || "file");
+const safeName = (name) => {
+  const n = String(name).replace(/(?![\u200c\u200d])[\p{Cf}\u2028\u2029\u034f\u115f\u1160\u17b4\u17b5\u2800\u3164\uffa0]/gu, "")
+    .replace(/[\u0000-\u001f\u007f-\u009f/\\:*?"<>|]+/g, " ").replace(/\s+/g, " ").replace(/^[. ]+/, "").trim().slice(0, 100) || "file";
+  return /^(con|prn|aux|nul|com\d|lpt\d) *(\.|$)/i.test(n) ? `_${n}` : n;   // names Windows keeps for itself
+};
 
 function register({ app, ipcMain, protocol, shell, dialog, BrowserWindow, realOnly, shareInfo, TEST }) {
   const base = () => path.join(app.getPath("userData"), "library");
@@ -106,6 +111,8 @@ function register({ app, ipcMain, protocol, shell, dialog, BrowserWindow, realOn
 
   // ── coming in ──
   const staged = new Map();
+  const added = new Set();   // stored by this run: its record may not be saved yet, so "forget" leaves it alone
+  const headOf = (file, size) => { const head = Buffer.alloc(Math.min(4096, size)); const fd = fs.openSync(file, "r"); try { fs.readSync(fd, head, 0, head.length, 0); } finally { fs.closeSync(fd); } return head; };
   handle("stage", (_e, paths) => {
     if (!Array.isArray(paths) || paths.length > 200) throw new Error("At most 200 files at once.");
     return paths.map(p => {
@@ -114,12 +121,11 @@ function register({ app, ipcMain, protocol, shell, dialog, BrowserWindow, realOn
       let real, st;
       try { real = fs.realpathSync(p); st = fs.statSync(real); } catch { return no("This file can't be read."); }
       const ext = extOf(name);
-      if (st.isDirectory()) return no(ext in APP_FOR ? `Save this as a single file first: open it in ${APP_FOR[ext]}, then File › Advanced › Change File Type › Single File.` : "A folder can't be added; add the files in it.");
+      if (st.isDirectory()) return no(own(APP_FOR, ext) ? `Save this as a single file first: open it in ${APP_FOR[ext]}, then File › Advanced › Change File Type › Single File.` : "A folder can't be added; add the files in it.");
       if (!st.isFile()) return no("This file can't be read.");
       if (st.size === 0) return no("This file is empty.");
       if (st.size > MAX_FILE) return no("Files over 4 GB can't be added.");
-      const head = Buffer.alloc(Math.min(4096, st.size));
-      try { const fd = fs.openSync(real, "r"); try { fs.readSync(fd, head, 0, head.length, 0); } finally { fs.closeSync(fd); } } catch { return no("This file can't be read."); }
+      let head; try { head = headOf(real, st.size); } catch { return no("This file can't be read."); }
       const why = sniffProblem(ext, head); if (why) return no(why);
       const token = crypto.randomBytes(12).toString("hex");
       staged.set(token, { real, name, ext });
@@ -128,16 +134,21 @@ function register({ app, ipcMain, protocol, shell, dialog, BrowserWindow, realOn
   });
   handle("store", async (_e, token) => {
     const s = staged.get(token); if (!s) throw new Error("Pick the file again.");
+    let c, why;
     try {
-      const c = await copyHashed(s.real, shelf());
-      keep(c.tmp, c.to);
-      await send(c.hash).catch(() => false);   // not reachable now: sent after the next sync
-      return { hash: c.hash, size: c.size };
+      c = await copyHashed(s.real, shelf());
+      // what is kept is what is checked: the file may have changed since it was chosen (B455)
+      why = c.size === 0 ? "This file is empty now." : sniffProblem(s.ext, headOf(c.tmp, c.size));
+      if (why) fs.unlinkSync(c.tmp);
+      else { added.add(c.hash); keep(c.tmp, c.to); await send(c.hash).catch(() => false); }   // not reachable now: sent after the next sync
     } catch (e) { throw new Error(words(e)); }
+    if (why) throw new Error(why);
+    return { hash: c.hash, size: c.size };
   });
   async function storeBytes(bytes) {
     const hash = crypto.createHash("sha256").update(bytes).digest("hex");
     const to = mine(hash);
+    added.add(hash);
     if (!plain(to)) { const tmp = to + ".tmp-" + crypto.randomBytes(4).toString("hex"); fs.writeFileSync(tmp, bytes, { flag: "wx", mode: 0o600 }); keep(tmp, to); }
     await send(hash).catch(() => false);
     return { hash, size: bytes.length };
@@ -254,7 +265,7 @@ section{height:${landscape ? "190mm" : "277mm"};display:flex;flex-direction:colu
   handle("canMakePdf", () => canMakePdf());
   handle("makePdf", (_e, h, ext) => {
     const job = making.then(async () => {
-      const hash = await good(h), appName = APP_FOR[String(ext)];
+      const hash = await good(h), appName = own(APP_FOR, String(ext)) ? APP_FOR[String(ext)] : null;
       if (!appName || !canMakePdf()) return { ok: false };
       if (TEST) {                                   // program tests never drive Pages, Numbers or Keynote
         if (process.env.MD_TEST_PDFCOPY === "fail") return { ok: false };
@@ -288,14 +299,26 @@ section{height:${landscape ? "190mm" : "277mm"};display:flex;flex-direction:colu
     return job;
   });
 
-  /** F20.10: only after a delete for good, and only files no other entry uses (the store works that out). */
-  handle("purge", (_e, hashes) => {
-    let n = 0; const d = shared();
-    for (const h of (Array.isArray(hashes) ? hashes : []).slice(0, 100)) {
+  /** F20.10, B463, B464 (Danny, 9 Dec: A): the files of entries deleted for good are wiped 3 days after this computer
+   *  first saw them gone, because the records can still take a delete back. `hashes` is the whole list as it is now (the
+   *  store works it out): one that has left the list (the entry is back) starts again from nothing. Nothing else removes. */
+  const WIPE_AFTER = 3 * 24 * 60 * 60 * 1000;
+  const goneFile = () => path.join(base(), "gone.json");
+  handle("forget", (_e, hashes) => {
+    let seen = {}; try { seen = JSON.parse(fs.readFileSync(goneFile(), "utf8")) || {}; } catch { /* none yet */ }
+    const next = {}, now = Date.now();
+    let d;                                  // looked up only to wipe: looking makes the folder
+    let n = 0;
+    for (const h of (Array.isArray(hashes) ? hashes : []).slice(0, 20000)) {
       if (!HASH.test(String(h))) continue;
-      for (const p of [mine(h), d && path.join(d, h)]) if (p && plain(p)) { try { fs.chmodSync(p, 0o600); fs.unlinkSync(p); n++; } catch { /* stays */ } }
+      const since = Number(seen[h]) > 0 && Number(seen[h]) <= now ? Number(seen[h]) : now;
+      if (added.has(h) || now - since < WIPE_AFTER) { next[h] = since; continue; }
+      try { fs.rmSync(path.join(base(), "open", h.slice(0, 12)), { recursive: true, force: true }); } catch { /* in use; cleared at the next start */ }
+      if (d === undefined) d = shared();
+      for (const p of [mine(h), d && path.join(d, h)]) if (p && plain(p)) { try { fs.chmodSync(p, 0o600); fs.unlinkSync(p); n++; } catch { next[h] = since; } }
       checked.delete(h);
     }
+    if (JSON.stringify(next) !== JSON.stringify(seen)) { fs.mkdirSync(base(), { recursive: true }); fs.writeFileSync(goneFile(), JSON.stringify(next)); }
     return n;
   });
 

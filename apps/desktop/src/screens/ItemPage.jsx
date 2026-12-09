@@ -87,7 +87,7 @@ export default function ItemPage({ itemId, me, door, inv, store, tick, today, ti
             {item.state === "Active" && !frozen && (item.controlled !== true || (register && mayApprove(me))) ? <button type="button" className="btn" data-testid="edit-item" onClick={() => open({ kind: "item-edit" })}>Edit item</button> : null}
             {item.state === "Active" && item.controlled !== true ? <button type="button" className="btn" onClick={() => open({ kind: "add" })}><Icon name="plus" width={14} stroke={2.2} />Add a place</button> : null}
             {item.state === "Active"
-              ? <button type="button" className="btn" onClick={() => run(() => store.archive(me, "item", itemId), "Item archived. It can be restored.")}>Archive item</button>
+              ? <button type="button" className="btn" onClick={() => open({ kind: "archive", type: "item", id: itemId })}>Archive item</button>
               : <button type="button" className="btn" onClick={() => run(() => store.restore(me, "item", itemId), "Item restored.")}>Restore item</button>}
             {itemDel ? <button type="button" className="btn danger" onClick={() => open({ kind: "delete", type: "item", id: itemId })}>Delete (mistake)</button> : null}
           </div>
@@ -98,7 +98,7 @@ export default function ItemPage({ itemId, me, door, inv, store, tick, today, ti
 
       <div className="prof-grid">
         <section className="panel">
-          <div className="panel-head"><div><h2>Stock by place</h2><p className="muted">{total} on hand</p></div></div>
+          <div className="panel-head"><div><h2>Stock by place</h2></div></div>
           {lines.length === 0 ? <p className="empty">No stock anywhere yet.</p> : (
             <ul className="plines" data-testid="lines">
               {lines.map(l => {
@@ -125,7 +125,7 @@ export default function ItemPage({ itemId, me, door, inv, store, tick, today, ti
                           <button type="button" className="btn small" aria-label={`Dispense ${placeName(l.locationId)}`} title="Dispense (−)" onClick={() => open({ kind: "dispense", lineId: l.id })}><Icon name="minus" width={13} stroke={2.4} />Dispense</button>
                           <button type="button" className="btn small" onClick={() => open({ kind: "move", lineId: l.id })}>Move</button>
                           <button type="button" className="btn small" onClick={() => open({ kind: "edit", lineId: l.id })}>Edit</button>
-                          {item.controlled === true && Number(l.qty) !== 0 ? null : <button type="button" className="btn small" onClick={() => run(() => store.archive(me, "line", l.id), (r) => archivedWords(r, placeName(l.locationId), isStore, door))}>Archive</button>}
+                          {item.controlled === true && Number(l.qty) !== 0 ? null : <button type="button" className="btn small" onClick={() => open({ kind: "archive", type: "line", id: l.id })}>Archive</button>}
                         </>}
                         {del ? <button type="button" className="btn small danger" onClick={() => open({ kind: "delete", type: "line", id: l.id })}>Delete (mistake)</button> : null}
                       </div>
@@ -158,6 +158,14 @@ export default function ItemPage({ itemId, me, door, inv, store, tick, today, ti
       {dlg?.kind === "item-edit" ? <EditItemDialog item={item} me={me} inv={inv} store={store} register={register} door={door} close={() => { setDlg(null); setWhy(""); }} done={(m) => { setDlg(null); setWhy(""); toast(m, "success"); }} /> : null}
       {dlg?.kind === "cd-ask" ? <AskControlled item={item} me={me} register={register} close={() => { setDlg(null); setWhy(""); }}
         done={(t) => { setDlg(null); toast(t, "success"); }} /> : null}
+      {dlg?.kind === "archive" ? (
+        <Dialog title={dlg.type === "item" ? "Archive this item?" : "Archive this line?"} onClose={() => { setDlg(null); setWhy(""); }} testid="confirm" footer={<>
+          <button type="button" className="btn" onClick={() => { setDlg(null); setWhy(""); }}>Cancel</button>
+          <button type="button" className="btn primary" onClick={() => { const ln = dlg.type === "line" ? door.get("line", dlg.id) : null; const where = ln ? placeName(ln.locationId) : ""; const isStore = place(ln?.locationId)?.kind === "store"; return run(() => store.archive(me, dlg.type, dlg.id), dlg.type === "item" ? "Item archived. It can be restored." : (r) => archivedWords(r, where, isStore, door)).then((ok) => { if (ok) setDlg(null); }); }}>{dlg.type === "item" ? "Archive item" : "Archive line"}</button></>}>
+          <p>{dlg.type === "item" ? <><b>{String(item.name)}</b> is taken out of the lists.</> : <>{String(item.name)} in <b>{placeName(door.get("line", dlg.id)?.locationId)}</b> is taken out of the lists.</>} It can be restored later; nothing is deleted.</p>
+          {why ? <div className="form-err" role="alert" data-testid="refusal">{why}</div> : null}
+        </Dialog>
+      ) : null}
       {dlg?.kind === "delete" ? (
         <Dialog title="Delete for good?" onClose={() => { setDlg(null); setWhy(""); }} testid="confirm" footer={<>
           <button type="button" className="btn" onClick={() => { setDlg(null); setWhy(""); }}>Cancel</button>
