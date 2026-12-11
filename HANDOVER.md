@@ -1,6 +1,7 @@
 # HANDOVER — REACH Medical Suite
 
 ## 11 Dec 2026, 10.0 Inventory
+- **12 Dec (0.3.16 installed; full pass green: 334 program tests, 2 skipped, 1128 unit tests):** B509 clash notice, B511 restore note; B510 not a bug, B512 accepted. 0.3.15 is committed and pushed (6a86ac9). Next: Danny tries it; commit when he asks on Danny's yes.
 - **Newest (0.3.15, installed on Danny's Mac and both Latest Version folders):** B514 button instead of tick box; B515 tidy rows. Next: Danny tries it; midnight pass; install on the other Mac.
 - **Stage:** [Workflow B · step 10 — 🟡] **0.3.14 installed** on Danny's Mac and in both Latest Version folders, **not committed**. The other Mac needs it too (format 3).
 - **Next:** Danny tries it; midnight pass; commit on his word; his Library issues.

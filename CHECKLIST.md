@@ -1,5 +1,5 @@
 # CHECKLIST — REACH Medical Suite
-**Now:** Workflow B · step 10 — 0.3.15 installed (tidy rows, controlled-drug button) · waiting for Danny: try it; the other Mac; commit?; his Library issues; print one page; make GitHub private (Q58)
+**Now:** Workflow B · step 10 — 0.3.16 installed (B509 clash notice, B511 restore note) · waiting for Danny: try it; the other Mac; commit?; his Library issues; print one page; make GitHub private (Q58)
 ### STEP 5 — Workflow B, Inventory reports (11 Dec 2026)
 **Goal:** fix B504–B508 with B502/B503.
 **Checklist:**

@@ -97,6 +97,7 @@ export default function ItemPage({ itemId, me, door, inv, store, tick, today, ti
         ) : null}
       </div>
       {register && item.state === "Active" ? <ControlledNote item={item} me={me} register={register} /> : null}
+      {register && typeof register.deleteClashes === "function" ? register.deleteClashes().filter(c => c.itemId === itemId).map(c => <div key="c" className="form-err" role="alert" data-testid="delete-clash">{c.text}</div>) : null}
       {why && !dlg ? <div className="form-err" role="alert" data-testid="refusal">{why}</div> : null}
 
       <div className="prof-grid">

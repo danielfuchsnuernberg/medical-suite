@@ -1,5 +1,11 @@
 # CHANGELOG — REACH Medical Suite
 
+## 12 Dec 2026 — B509 and B511 (0.3.16 installed 12 Dec, not committed)
+- **B509:** a doctor's delete meeting a booking from another computer is named in red on Home, the register and the item page, in plain words, until it is put right.
+- **B511:** the restore box lists controlled drugs the restore leaves as they are now.
+- B510 measured: not a bug. B512 left as it is (Danny).
+- Model: Sonnet 5.5 built.
+
 ## 11 Dec 2026 — tidy rows and the controlled-drug button — 0.3.15 (B514, B515; installed, not committed)
 - **Button** (Danny: A, GO): “Make ordinary item” / “Make controlled drug” (nurse: “Ask to make …”) next to Edit item, and on the register. The tick-box strip is gone. Same confirm box (why, PIN).
 - **Rows** (D4.4, new rule): cells top-aligned; register shows “entered late” as a short pill with the date under it, one name once, and folds lot, expiry and doctor under Place and By when narrow.

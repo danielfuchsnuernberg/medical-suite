@@ -126,7 +126,7 @@ export class BackupStore {
    * data (nothing here changes): the records it sets back, one line each (“archives Bag 9”), how many, and the counts after it.
    * Nothing is ever deleted: people stay as they are now (B164), the log only grows, register lines stay.
    */
-  async restorePreview(actor: StoredRecord, text: string): Promise<{ ok: false; why: string } | { ok: true; records: number; changes: { recordType: string; recordId: string; name: string; what: "makes again" | "archives" | "brings back" | "sets back"; data?: Record<string, unknown> }[]; undone: Undone[]; unsure?: number; unsureRecs?: (UnsureRecord & { name: string; byNames: string[]; wheres: string[] })[]; refusedAfter?: RefusedAfterPreview[]; before: Summary; after: Summary }> {
+  async restorePreview(actor: StoredRecord, text: string): Promise<{ ok: false; why: string } | { ok: true; records: number; changes: { recordType: string; recordId: string; name: string; what: "makes again" | "archives" | "brings back" | "sets back"; data?: Record<string, unknown> }[]; keptControlled: { name: string; text: string }[]; undone: Undone[]; unsure?: number; unsureRecs?: (UnsureRecord & { name: string; byNames: string[]; wheres: string[] })[]; refusedAfter?: RefusedAfterPreview[]; before: Summary; after: Summary }> {
     const me = this.manager(actor);
     const c = checkBackup(text, this.current(), { real: this.door.isReal() }); if (!c.ok) return c;
     // hostile round 7 (rules fixer): the copy has this computer's own view (held restores stay held, extra parts stay out), so the
@@ -170,7 +170,17 @@ export class BackupStore {
     const refusedAfter: RefusedAfterPreview[] = [...fresh.values()].sort((x, y) => x.m.at - y.m.at).map(({ m, whys }) => ({ messageId: m.messageId, recordType: m.recordType, recordId: m.recordId, op: m.op, by: m.by, at: m.at, device: m.device,
       data: { ...(m.data ?? {}) }, why: whys.find(w => !/^part of one save/.test(w)) ?? whys[0], mine: m.device === this.door.device(), now: this.door.get(m.recordType, m.recordId), name: name(m.recordType, m.recordId),
       byName: String(this.door.get("person", m.by)?.name ?? copy.get("person", m.by)?.name ?? "someone"), where: this.door.computerName(m.device) }));
-    return { ok: true, records, changes: [...out.values()], undone, unsure, unsureRecs, refusedAfter, before: this.current(), after: summaryOf(copy.messages()) };
+    // B511 (11 Dec 2026): a restore never changes a controlled drug (B245), so a drug deleted or changed after the backup stays as it is now: named here
+    const then = fold(c.messages).records.get("item") ?? new Map<string, StoredRecord>();
+    const kept: { name: string; text: string }[] = [];
+    for (const h of this.door.records("item")) {
+      const w = then.get(h.id); if (!w || (h.controlled !== true && w.controlled !== true)) continue;
+      const name = String(h.name);
+      if (h.state !== "Active" && (w.state ?? "Active") === "Active") kept.push({ name, text: `${name} stays deleted (it was deleted after this backup)` });
+      else if (h.controlled === true && w.controlled !== true) kept.push({ name, text: `${name} stays a controlled drug (it was made one after this backup)` });
+      else if (h.controlled !== true && w.controlled === true) kept.push({ name, text: `${name} stays an ordinary item (it was made one after this backup)` });
+    }
+    return { ok: true, records, changes: [...out.values()], keptControlled: kept, undone, unsure, unsureRecs, refusedAfter, before: this.current(), after: summaryOf(copy.messages()) };
   }
   /** F13.4: restore after the tick; a backup of today is saved first; F13.5: every screen shows it at once. */
   restore(actor: StoredRecord, text: string, confirmed: boolean) {

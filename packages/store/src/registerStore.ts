@@ -59,6 +59,32 @@ export class RegisterStore {
   }
   /** B252: an archived controlled drug whose Store or bags still hold some (an alarm on the screen), or a former one that is archived. */
   archivedWithStock(itemId: string): boolean { const i = this.door.get("item", itemId); return !!i && i.controlled === true && i.state !== "Active" && this.onShelves(itemId) > 0; }
+  /**
+   * B509 (11 Dec 2026): a doctor deletes a controlled drug on one computer while someone books it on another before they sync. The
+   * rules cannot know which came first, so the result can be a deleted drug with a number other than 0 on the shelves, or a drug that
+   * stays although it was deleted. Both computers agree, but nobody was told: this names each such drug (a doctor or nurse sees it
+   * on Home, the register and the item page) until it is put right (counted and booked, or deleted again, or brought back).
+   */
+  deleteClashes(): { itemId: string; name: string; text: string }[] {
+    const out: { itemId: string; name: string; text: string }[] = [];
+    const msgs = this.door.messages();
+    for (const item of this.door.records("item")) {
+      if (item.controlled !== true) continue;
+      const mine = this.lines().filter(l => l.itemId === item.id);
+      const del = mine.filter(l => String(l.reason ?? "").startsWith("Item deleted:")).reduce((m, l) => Math.max(m, Number(l.createdAt) || 0), 0);
+      if (!del) continue;
+      const name = String(item.name), unit = String(item.unit ?? "");
+      const shelves = this.onShelves(item.id);
+      if (item.state !== "Active") {
+        if (shelves !== 0) out.push({ itemId: item.id, name, text: `${name} was deleted, but the Store and bags now show ${shelves} ${unit}, because a booking on another computer met the delete. Count it and book the difference through the register: a doctor brings the drug back first.` });
+        continue;
+      }
+      const restored = msgs.some(m => m.recordType === "item" && m.recordId === item.id && m.op === "restore" && Number(m.at) > del);
+      const later = mine.some(l => Number(l.createdAt) > del && !String(l.reason ?? "").startsWith("Item deleted:"));
+      if (!restored && later) out.push({ itemId: item.id, name, text: `A doctor deleted ${name}, but a booking made on another computer at the same time kept it. Check the register and the shelves; a doctor deletes it again if it should go.` });
+    }
+    return out;
+  }
   private lines() { return this.door.records("cdline") as unknown as CdLine[]; }
   private decisions() { return this.door.records("cddecision") as unknown as CdDecision[]; }
   /** The register of one drug, with names, place, lot and expiry as they were (B255, B257) and late lines marked (B256). */

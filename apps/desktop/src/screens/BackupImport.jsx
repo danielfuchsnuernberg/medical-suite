@@ -155,6 +155,9 @@ function RestoreDialog({ me, store, door, timeZone, dateStyle, preview, close, d
       </table>
       {dry && dry.ok ? <div className="muted small" data-testid="restore-what">{dry.changes.length ? <><b>{dry.records} {dry.records === 1 ? "record" : "records"} set back:</b><ul>{dry.changes.slice(0, 12).map(x => <li key={x.recordType + x.recordId}>{restoreWords(x.what, x.recordType, x.name, x.data)}</li>)}{dry.changes.length > 12 ? <li>and {dry.changes.length - 12} more</li> : null}</ul></> : "Nothing would change: this computer already matches the backup."}</div>
         : null}
+      {dry && dry.ok && Array.isArray(dry.keptControlled) && dry.keptControlled.length ? <div className="att att-warning" data-testid="restore-kept-cd" style={{ flexDirection: "column", alignItems: "stretch" }}>
+        <span><b>Controlled drugs are never changed by a restore.</b> Only a doctor changes them, so these stay as they are now:</span>
+        <ul className="tocheck-list">{dry.keptControlled.map(k => <li key={k.name}>{k.text}</li>)}</ul></div> : null}
       {dry && dry.ok && Array.isArray(dry.undone) && dry.undone.length ? <div className="att att-warning" data-testid="restore-undone" style={{ flexDirection: "column", alignItems: "stretch" }}>
         {/* B387 (final normal-use round 5): every change made after the backup that the restore undoes, by whom and on which computer */}
         <span><b>It also undoes work done after the backup</b>, on every computer. Note it before you restore: work that really happened (not the mistake you are undoing) has to be entered again afterwards:</span>
