@@ -1,5 +1,21 @@
 # CHANGELOG — REACH Medical Suite
 
+## 11 Dec 2026 — tidy rows and the controlled-drug button — 0.3.15 (B514, B515; installed, not committed)
+- **Button** (Danny: A, GO): “Make ordinary item” / “Make controlled drug” (nurse: “Ask to make …”) next to Edit item, and on the register. The tick-box strip is gone. Same confirm box (why, PIN).
+- **Rows** (D4.4, new rule): cells top-aligned; register shows “entered late” as a short pill with the date under it, one name once, and folds lot, expiry and doctor under Place and By when narrow.
+- Tests: program 331 passed, 1 failed (row check), 2 skipped; fixed, then layout, design scan, register and B514 tests 19 passed. Unit 1,124 of 1,124. The full program pass was not repeated after that last style change.
+- Model: Sonnet 5.5 built.
+
+## 11 Dec 2026 — 0.3.14: Inventory reports (B502–B508, B513; installed, not committed)
+- **A doctor books alone** (Q122, Q123): no witness field or witness needed for any controlled-drug action. Nurses unchanged. This replaces Q15/F12.5 for doctors.
+- **Delete item** (Q124, Q125): one button and one confirm, whatever the stock; nothing is erased, “Show deleted” and “Bring back” return it. A controlled drug: doctor only, PIN and reason, stock booked out in the register. Several ticked items can be deleted together.
+- **Words** (Q121, Q126): “Take out” instead of “Dispense”; “in stock · in N places” instead of “on hand · lines”; “52 days left”. Take out is greyed when nothing is in stock.
+- **Format 3:** an older version waits and asks to be updated instead of refusing a doctor's entries. Install on both Macs.
+- **Test mode:** MD_TEST_HIDDEN=1 runs program tests without showing the window (test mode only).
+- Fresh check (Opus 5.5, separate agent): 1 high, 2 medium, several low; fixed except B509, B510.
+- Tests: unit 1,123 of 1,124 in the last full run (one Library timing test, passed when run alone, 52 of 52); program tests 331 passed, 1 failed (B423), 2 skipped; fixed by one column width, then layout, screen check and design scan files 9 of 9. Then, on Danny's “check, then install”: click logic check (12 actions, about 59 ways) and reliability check by a fresh agent (Opus 5.5); five small defects fixed (B513). Last full run: unit 1,124 of 1,124; program 329 passed, 1 old expected word (fixed, passed alone), 4 skipped, of which the two installer checks passed after the build; the two older-program checks stay skipped. 0.3.14 installed in Applications and put in both Latest Version folders (0.3.13 removed from each).
+- Model: Sonnet 5.5 built.
+
 ## 9 Dec 2026 — Library, Stage 8 testing (not committed)
 - Attacked five times by Opus 5.5, fixed by Sonnet 5.5: B449–B478 (BUGS.md), all fixed; the fifth round found nothing. Model record: Stage 8 needed no rework from Danny.
 - “Delete for good” wipes the files 3 days later (Danny: A). Links up to 2,000 letters. Pilots and other non-medical staff no longer see Library lines in Activity.

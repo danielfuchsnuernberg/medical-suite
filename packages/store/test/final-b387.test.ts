@@ -37,8 +37,8 @@ it("B387 the restore box and the other Mac's question name every change after th
   expect(u).toEqual([[p, "count", "Dr L. Example", "this computer", 496, 418], [p, "delta", "Bob Nurse", where, 496, 418], [c, "delta", "Bob Nurse", "this computer", 7, 8]].sort());
   const line = undoneWords(pv.undone.map((x: any) => ({ x, name: x.name, who: x.byName, where: x.where })));
   expect(line).toHaveLength(2);
-  expect(line).toContain("Cannula (R5) in Store: Bob Nurse's dispense of 1 on this computer is undone: it goes up from 7 to 8");
-  expect(line.find(l => l.startsWith("Paracetamol"))!).toContain(`Bob Nurse's dispense of 4 on ${where}`);
+  expect(line).toContain("Cannula (R5) in Store: Bob Nurse's take-out of 1 on this computer is undone: it goes up from 7 to 8");
+  expect(line.find(l => l.startsWith("Paracetamol"))!).toContain(`Bob Nurse's take-out of 4 on ${where}`);
   expect(line.find(l => l.startsWith("Paracetamol"))!).toContain("Dr L. Example's count of 500 on this computer");
   expect(line.find(l => l.startsWith("Paracetamol"))!).toMatch(/are undone: it goes down from 496 to 418$/);
   // the restore itself: unchanged

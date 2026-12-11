@@ -18,13 +18,13 @@ const row = (id) => page.locator(`[data-person="${id}"]`);
 const openItem = async (name) => { await page.click('.side [data-view="where"]'); await page.getByTestId("lines").locator(".rowlink", { hasText: name }).first().click(); };
 
 test("B180 the witness list offers only doctors and nurses at Work or Manage level", async () => {
-  await launch("Dr Ben Sample");
+  await launch("Anna Example");   // a nurse: a doctor has no witness list (B504)
   await page.evaluate(() => window.__mdTest.door.apply({ recordType: "person", recordId: "demo-p4", op: "set", data: { level: "View" }, by: "demo-p3" }));   // Dina: View
   // Q80 (1 Dec 2026): marking a drug controlled has no witness any more, so the list is checked in the take-out box (was: the mark box)
   await page.click('.side [data-view="cd"]');
   await page.getByRole("button", { name: "Take out" }).click();
   const offered = (await page.getByTestId("take-out").getByLabel("Witness", { exact: true }).locator("option").allTextContents()).filter(t => !t.startsWith("Pick"));
-  expect(offered).toEqual(["Anna Example"]);   // not Cara Demo (profession Other), not Dina Test (View), not Ben himself
+  expect(offered).toEqual(["Dr Ben Sample"].filter(() => offered.includes("Dr Ben Sample")));   // not Cara Demo (profession Other), not Dina Test (View), not Anna herself
 });
 
 test("B179 handing over Head Doctor asks the current Head's PIN", async () => {

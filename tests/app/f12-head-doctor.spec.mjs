@@ -90,7 +90,7 @@ test("F12.14 Management names the one Head Doctor; a lone doctor is it automatic
   await expect(page.getByTestId("doctors").locator('[data-doctor="demo-p2"]').getByTestId("head-badge")).toHaveText("Head Doctor");
   // Management still can't do anything else: no ticking of drugs
   await openItem("Saline");
-  await expect(page.getByTestId("cd-box").getByLabel("Controlled drug")).toBeDisabled();
+  await expect(page.getByTestId("cd-button")).toHaveCount(0);
   // and not as Work level
   const why = await page.evaluate(async () => { const t = window.__mdTest; try { await t.register.setHead(t.door.get("person", "demo-p1"), "demo-p2", false); return "done"; } catch (e) { return e.message; } });
   expect(why).toBe("Only Management names Head Doctors.");
@@ -100,11 +100,11 @@ test("F12.14 Management names the one Head Doctor; a lone doctor is it automatic
 test("F12.15 (Q80) a doctor ticks Controlled drug alone, after a confirm box (PIN, no witness) that opens the register; unticking asks why; the history stays", async () => {
   await launch("Anna Example");
   await openItem("Saline");
-  await expect(page.getByTestId("cd-box").getByLabel("Controlled drug")).toBeDisabled();
-  await expect(page.getByTestId("cd-box").getByTestId("cd-ask")).toHaveText("Ask a doctor to make it controlled");   // a nurse asks
+  await expect(page.getByTestId("cd-button")).toHaveCount(0);
+  await expect(page.getByTestId("cd-ask")).toHaveText("Ask to make controlled");   // a nurse asks
   await switchTo("Dr Ben Sample");                                                                    // the only doctor: Head Doctor
   await openItem("Saline");
-  await page.getByTestId("cd-box").getByLabel("Controlled drug").click();
+  await page.getByTestId("cd-button").click();
   const c = page.getByTestId("cd-confirm");
   await expect(c).toContainText("Make Saline 0.9% 500 ml a controlled drug?");
   await expect(c.getByTestId("cd-shelves")).toHaveText("28");                                         // Bag 1 and the Store
@@ -112,9 +112,9 @@ test("F12.15 (Q80) a doctor ticks Controlled drug alone, after a confirm box (PI
   await c.getByLabel("Your PIN").fill("1234");                                                       // B125 (Q53 = A): the doctor's own PIN (B311, round 7: typed first, the button waits for it)
   await c.getByRole("button", { name: "Yes, make it controlled" }).click();
   await expect(c).toHaveCount(0);
-  await expect(page.getByTestId("cd-box").getByLabel("Controlled drug")).toBeChecked();
+  await expect(page.getByTestId("cd-button")).toHaveText("Make ordinary item");
   // now its stock goes through the register only
-  await page.getByRole("button", { name: "Dispense Bag 1 (adult)" }).click();
+  await page.getByRole("button", { name: "Take out Bag 1 (adult)" }).click();
   await expect(page.getByTestId("cd-note")).toContainText("This is a controlled drug.");
   await page.getByTestId("adjust").getByRole("button", { name: "Close" }).click();
   await page.click('.side [data-view="cd"]');
@@ -125,13 +125,13 @@ test("F12.15 (Q80) a doctor ticks Controlled drug alone, after a confirm box (PI
   await expect(page.getByTestId("ledger").locator("tbody tr").first()).toContainText("Made a controlled drug: what the Store and bags held");
   // untick: a reason, and the register stays read-only
   await openItem("Saline");
-  await page.getByTestId("cd-box").getByLabel("Controlled drug").click();
+  await page.getByTestId("cd-button").click();
   await page.getByTestId("cd-confirm").getByLabel("Your PIN").fill("1234");                          // B125 (B311, round 7: typed first)
   await page.getByTestId("cd-confirm").getByRole("button", { name: "Yes, no longer controlled" }).click();
   await expect(page.getByTestId("cd-confirm").getByTestId("refusal")).toContainText("Say why it is no longer a controlled drug.");
   await page.getByTestId("cd-confirm").getByLabel("Why").fill("Ticked by mistake");
   await page.getByTestId("cd-confirm").getByRole("button", { name: "Yes, no longer controlled" }).click();
-  await expect(page.getByTestId("cd-box").getByLabel("Controlled drug")).not.toBeChecked();
+  await expect(page.getByTestId("cd-button")).toHaveText("Make controlled drug");
   await page.click('.side [data-view="cd"]');
   await page.locator('[data-drug="demo-i2"]').click();
   await expect(page.getByTestId("former")).toContainText("No longer a controlled drug: Ticked by mistake. Its register stays here, read-only.");

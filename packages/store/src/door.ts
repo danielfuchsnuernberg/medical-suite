@@ -674,6 +674,15 @@ export class Door {
   /** `mustKeep` (B245, B248): the change is first checked with the rules against everything here, as the other computers will
    *  check it; if they would refuse it, nothing is saved and a DoorError says why. */
   apply(p: Parameters<Door["_apply"]>[0], o: SaveOptions = {}) { return this.counted(() => this._apply(p, o)); }
+  /** B506: the lines that were deleted in the same save as this item's last delete (archive), so "Bring back" returns exactly them. */
+  deletedWithItem(itemId: string): string[] {
+    let last: Change | undefined;
+    for (const c of this.changes.values()) if (c.recordType === "item" && c.recordId === itemId && c.op === "archive" && (!last || c.at > last.at)) last = c;
+    const save = (last as { save?: string } | undefined)?.save;
+    if (!save) return [];
+    return [...this.changes.values()].filter(c => c.recordType === "line" && c.op === "archive" && (c as { save?: string }).save === save && this.get("line", c.recordId)?.itemId === itemId).map(c => c.recordId);
+  }
+
   applyAll(ps: Parameters<Door["_applyAll"]>[0], o: SaveOptions = {}) { return this.counted(() => this._applyAll(ps, o)); }
   /** B245: why the rules would refuse these new changes here (the first reason), or null. Real side only. */
   private ruledOut(cs: Change[]): string | null {

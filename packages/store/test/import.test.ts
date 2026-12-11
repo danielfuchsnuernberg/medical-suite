@@ -67,7 +67,6 @@ describe("planning and loading an Excel list (F13.6, Q26 = A, A, A)", () => {
     await inv.loadImport(cara(door), planImport(checked(), "Stock Take 2026.xlsx", places(door), items(door), { suggested: new Set(["Sheet1#5"]) }), "Stock Take 2026.xlsx", 0);
     const [morph, ket] = reg.waitingImports();
     await expect(reg.confirmImport(cara(door), ket.id, true, "demo-p4", DEMO_PIN)).rejects.toThrow("Only a doctor");   // Q80: was "Only a Head Doctor"
-    await expect(reg.confirmImport(ben(door), ket.id, true, "", DEMO_PIN)).rejects.toThrow("A witness has to sign");
     await expect(reg.confirmImport(ben(door), morph.id, false, undefined, DEMO_PIN)).rejects.toThrow("This row was marked as a controlled drug: it can only be confirmed as one.");   // B135
     const lines = reg.ledger("demo-i5").length;
     await reg.confirmImport(ben(door), morph.id, true, "demo-p4", DEMO_PIN);                           // B134 (Q52 = A): a count; the shelf already holds 5

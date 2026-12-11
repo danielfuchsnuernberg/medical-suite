@@ -22,7 +22,7 @@ test("B372 typing an amount straight away replaces the 1 the box opens with (Res
   await page.keyboard.type("3"); await page.keyboard.press("Enter");
   await expect(page.getByTestId("adjust")).toHaveCount(0);
   expect(await qty()).toBe(start + 3);
-  await page.getByRole("button", { name: "Dispense Gauze 10×10 cm in Bag 1 (adult)" }).click();
+  await page.getByRole("button", { name: "Take out Gauze 10×10 cm in Bag 1 (adult)" }).click();
   await page.keyboard.type("2"); await page.keyboard.press("Enter");
   await expect(page.getByTestId("adjust")).toHaveCount(0);
   expect(await qty()).toBe(start + 1);

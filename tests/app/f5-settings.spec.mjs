@@ -68,7 +68,7 @@ test("F5.2 'today' and every expiry follow the base's time zone, not the compute
   await page.click(".logo");
   await expect(page.getByTestId("today")).toHaveText("Friday 27 November 2026");
   await page.fill('[aria-label="Search staff and inventory"]', "glucose");
-  await expect(page.locator(".results [data-expiry]")).toHaveText("Expires tomorrow");          // not "Expires today" or "Expired"
+  await expect(page.locator(".results [data-expiry]")).toHaveText("1 day left");          // not "Expires today" or "Expired"
 });
 
 test("F5.3 every box in Settings looks like every other box in the app (B8)", async () => {

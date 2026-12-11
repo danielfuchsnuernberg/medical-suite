@@ -40,7 +40,7 @@ async function takeOut({ mode, qty = "1", witness = "Dina Test", reason = "Pain 
   const d = dlg("take-out");
   if (mode) await d.getByRole("button", { name: mode }).click();
   await d.getByLabel("How many").fill(qty);
-  if (witness) { await pick(d, "Witness", witness); await witnessPw(d); }
+  if (witness && await d.getByLabel("Witness", { exact: true }).count()) { await pick(d, "Witness", witness); await witnessPw(d); }   // a doctor has no witness field (B504)
   await d.getByLabel("Reason / case").fill(reason);
   if (doctor) await pick(d, "Doctor", doctor);
   if (pin !== undefined) await d.getByLabel("Doctor's PIN").fill(pin);
@@ -58,13 +58,13 @@ test("F12.1 a running balance; every line has when, in / out / moved / correctio
   await expect(balance()).toHaveText("Balance 3 amp");
   const cells = await lastRow().locator("td").allTextContents();
   // B257 (round 5): the Place, Lot and Expiry columns sit between Balance and By
-  expect([...cells.slice(1, 4), ...cells.slice(7, 11)]).toEqual(["Out", "2", "3", "Dr Ben Sample", "Dr Ben Sampletook it out personally", "Dina Testwitnessed and confirmed", "Pain relief · case 117"]);   // Q74 = A: the witness confirmed it herself
+  expect([...cells.slice(1, 4), ...cells.slice(7, 11)]).toEqual(["Out", "2", "3", "Dr Ben Sampletook it out personally", "Dr Ben Sampletook it out personally", "—", "Pain relief · case 117"]);   // Q74 = A: the witness confirmed it herself
   expect(cells[0]).toMatch(/^\d{1,2} \w{3} 2026, \d\d:\d\d$/);
   expect(await store()).toBe(3);                                                                   // Store and bags moved with it
   await expect(page.getByTestId("mismatch")).toHaveCount(0);
   // Activity says it in words
   await page.click('.side [data-view="log"]');
-  await expect(page.getByTestId("log")).toContainText("took out 2 Morphine 10 mg/ml (demo) as a doctor (witness Dina Test)");
+  await expect(page.getByTestId("log")).toContainText("took out 2 Morphine 10 mg/ml (demo) as a doctor");
 });
 
 test("F12.2 only a doctor takes out or approves; Manage level gives no right here", async () => {
@@ -212,7 +212,7 @@ test("F12.8 lines are never edited or deleted; a doctor adds a correction naming
   await lastRow().getByRole("button", { name: "Correct" }).click();
   const c = dlg("correct");
   await c.getByLabel("Change to the balance").fill("-4");
-  await pick(c, "Witness", "Dina Test"); await witnessPw(c);
+  await expect(c.getByLabel("Witness", { exact: true })).toHaveCount(0);            // B504: a doctor alone
   await c.getByLabel("What was wrong").fill("x");
   await myPin(c);
   await c.getByRole("button", { name: "Add correction" }).click();
@@ -253,20 +253,20 @@ test("F12.10 taking out more than the balance is refused", async () => {
   await launch("Dr Ben Sample");
   const d = await takeOut({ qty: "6" });
   await d.getByRole("button", { name: "Take out" }).click();
-  await expect(d.getByTestId("refusal")).toHaveText("Only 5 on hand, so 6 can't be taken. Nothing was booked.");
+  await expect(d.getByTestId("refusal")).toHaveText("Only 5 in stock, so 6 can't be taken. Nothing was booked.");
   await expect(balance()).toHaveText("Balance 5 amp");
 });
 
 test("F12.11 moving between the Store and a bag: a Moved line with a witness, no doctor; the balance doesn't change; the item page shows where it is (Q25 = A)", async () => {
   await launch();
-  await page.getByRole("button", { name: "Move" }).click();
+  await page.getByRole("button", { name: "Move", exact: true }).click();
   const m = dlg("cd-move");
   await m.getByLabel("Move to").selectOption({ label: "Bag 1 (adult)" });
   await m.getByLabel("How many").fill("2");
-  await m.getByRole("button", { name: "Move" }).click();
+  await m.getByRole("button", { name: "Move", exact: true }).click();
   await expect(m.getByTestId("refusal")).toContainText("A witness has to sign");
   await pick(m, "Witness", "Dina Test"); await witnessPw(m);
-  await m.getByRole("button", { name: "Move" }).click();
+  await m.getByRole("button", { name: "Move", exact: true }).click();
   await expect(rows()).toHaveCount(2);                                                            // the balance is 5 before and after, so wait for the line
   await expect(balance()).toHaveText("Balance 5 amp");
   const cells = await lastRow().locator("td").allTextContents();
@@ -276,11 +276,11 @@ test("F12.11 moving between the Store and a bag: a Moved line with a witness, no
   // the item page shows both places
   await page.click('.side [data-view="where"]');
   await page.getByTestId("lines").locator(".rowlink", { hasText: "Morphine" }).first().click();
-  await expect(page.getByTestId("total")).toHaveText("5 on hand · 2 lines");
+  await expect(page.getByTestId("total")).toHaveText("5 in stock · in 2 places");
   await expect(page.getByTestId("lines").locator("li[data-line]", { hasText: "Bag 1 (adult)" }).locator(".d")).toContainText("2 amp");
 });
 
-test("data from before F12: a drug with stock but no register; a doctor opens it at what is on the shelves, with a witness", async () => {
+test("data from before F12: a drug with stock but no register; a doctor opens it at what is on the shelves, alone", async () => {
   await launch("Dr Ben Sample");
   await page.evaluate(async () => {
     const d = window.__mdTest.door;
@@ -290,7 +290,7 @@ test("data from before F12: a drug with stock but no register; a doctor opens it
   await page.locator('[data-drug="old-cd"]').click();
   await expect(page.getByTestId("not-opened")).toContainText("This drug has no register yet; the Store and bags hold 3.");
   await page.getByRole("button", { name: "Open the register at 3" }).click();
-  await pick(dlg("open-register"), "Witness", "Dina Test"); await witnessPw(dlg("open-register"));
+  await expect(dlg("open-register").getByLabel("Witness", { exact: true })).toHaveCount(0);   // B504
   await myPin(dlg("open-register"));
   await dlg("open-register").getByRole("button", { name: "Open at 3" }).click();
   await expect(balance()).toHaveText("Balance 3 vial");

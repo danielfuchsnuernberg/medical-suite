@@ -2,7 +2,7 @@
 // at the computer (an emergency at night), confirmed later on her own sign-in. Invented names only.
 import { describe, it, expect } from "vitest";
 import { witnessWords } from "@md/core";
-import { twoMacs, trialMac, PIN_L, PIN_M } from "./hostile2Helpers";
+import { twoMacs, trialMac, PIN_L, PIN_M, nurse2 } from "./hostile2Helpers";
 import type { Door } from "../src";
 
 const T = 60_000;
@@ -17,12 +17,13 @@ describe("Q74 = A: the witness confirms with her own password", () => {
   it("the right password in the same save: 'witnessed and confirmed'; a wrong one saves nothing and counts as a wrong password", async () => {
     const A = await trialMac();
     const pw = await annaWithPassword(A);
+    const bo = await nurse2(A);
     const before = A.d.messages().filter(c => c.recordType === "cdline").length;
-    await expect(A.reg.takeOut(A.P(A.drL), { itemId: A.morphine, lineId: A.mLine, qty: 1, witness: A.anna, reason: "case 1", how: "self", myPin: PIN_L, witnessPw: "not-hers" })).rejects.toThrow("That isn't Anna Nurse's password.");
+    await expect(A.reg.takeOut(A.P(bo), { itemId: A.morphine, lineId: A.mLine, qty: 1, witness: A.anna, reason: "case 1", how: "pin", doctor: A.drL, pin: PIN_L, witnessPw: "not-hers" })).rejects.toThrow("That isn't Anna Nurse's password.");
     expect(A.d.messages().filter(c => c.recordType === "cdline").length).toBe(before);
     expect(A.acc.signInTries(A.anna)).toBe(1);
     expect(A.acc.wrongPasswordAlerts(A.anna).length).toBe(1);
-    const id = await A.reg.takeOut(A.P(A.drL), { itemId: A.morphine, lineId: A.mLine, qty: 1, witness: A.anna, reason: "case 1", how: "self", myPin: PIN_L, witnessPw: pw });
+    const id = await A.reg.takeOut(A.P(bo), { itemId: A.morphine, lineId: A.mLine, qty: 1, witness: A.anna, reason: "case 1", how: "pin", doctor: A.drL, pin: PIN_L, witnessPw: pw });
     const row = A.reg.ledger(A.morphine).find(r => r.line.id === id)!;
     expect(row.witnessed).toBe("confirmed");
     expect(witnessWords(row)).toBe("witnessed and confirmed");
@@ -38,7 +39,8 @@ describe("Q74 = A: the witness confirms with her own password", () => {
   it("no witness at the computer: saved as 'witness to confirm'; only the witness confirms it later, with her own password; every Mac then shows it confirmed", async () => {
     const { A, B, regB } = await twoMacs();
     const pw = await annaWithPassword(A);
-    const id = await A.reg.takeOut(A.P(A.drL), { itemId: A.morphine, lineId: A.mLine, qty: 1, witness: A.anna, reason: "night case", how: "self", myPin: PIN_L });
+    const bo = await nurse2(A);
+    const id = await A.reg.takeOut(A.P(bo), { itemId: A.morphine, lineId: A.mLine, qty: 1, witness: A.anna, reason: "night case", how: "pin", doctor: A.drL, pin: PIN_L });
     const row = () => A.reg.ledger(A.morphine).find(r => r.line.id === id)!;
     expect(row().witnessed).toBe("to confirm");
     expect(witnessWords(row())).toBe("witness to confirm");

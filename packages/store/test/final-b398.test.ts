@@ -1,6 +1,6 @@
 // B398 (final normal-use round 6, 1 Dec 2026): Home's "To check" described an archived doctor's take-out only as "controlled-drug
 // register, stock": no drug, no amount, no place. Now a register line says what it did: "took 1 Morphine (example) out of Bag 1
-// (adult), lot M-1 (witness Anna Nurse)". And an archived Manager's "Lift pause" (pressed on the Mac that hadn't seen the archive)
+// (adult), lot M-1". And an archived Manager's "Lift pause" (pressed on the Mac that hadn't seen the archive)
 // was kept but listed nowhere (B376 hides notes that record no work); lifting a sign-in pause gives someone access back, so it is
 // listed now: "lifted Bob Nurse's sign-in pause". Invented names only.
 import { it, expect, vi } from "vitest";
@@ -31,7 +31,7 @@ it("B398 To check names the drug, the amount and the place of an archived doctor
   for (const m of W.macs) {
     const list = toCheckList(m.d, m.d.toCheckAfterLoss()).filter(x => x.by === drL);
     const words = list.map(x => toCheckWords(m.d, x));
-    expect(words).toEqual(["took 1 Morphine (example) out of Bag 1 (adult), lot M-1 (witness Anna Nurse)"]);
+    expect(words).toEqual(["took 1 Morphine (example) out of Bag 1 (adult), lot M-1"]);
   }
 }, 120_000);
 

@@ -150,7 +150,7 @@ export function keptWords(x, name, who) {
   return `${name}: ${who} ${workWhat(x)} stays, on top of the restore${q !== null ? `: it ends at ${q}` : ""}`;
 }
 /** B387 (final normal-use round 5): the changes made after the backup that a restore undoes, one line per record, naming each change,
- *  who made it and on which computer, and the record now → after: “Paracetamol 500mg in Store: Nora Testnurse's dispense of 4 on Mara
+ *  who made it and on which computer, and the record now → after: “Paracetamol 500mg in Store: Nora Testnurse's take-out of 4 on Mara
  *  Example's other computer is undone: it goes up from 414 to 418”. `list`: { x (the store's entry), name (record words), who (a
  *  person's name), where (a computer: “this computer”, “Mara Example's other computer”) }. */
 export function undoneWords(list) {
@@ -186,7 +186,7 @@ export function refusedAfterWords(door, list) {
     let what;
     if (x.recordType === "cdline" && x.op === "create") { const w = registerLineWords(door, d, nameOf); what = w ? `register line “${w}”` : "register line"; }
     else if (x.recordType === "line" && x.op === "count") what = `count of ${u.name} (${Number(d.qty)})`;
-    else if (x.recordType === "line" && x.op === "delta") what = d.kind === "restock" ? `restock of ${n} to ${u.name}` : d.kind === "dispense" ? `dispense of ${n} from ${u.name}`
+    else if (x.recordType === "line" && x.op === "delta") what = d.kind === "restock" ? `restock of ${n} to ${u.name}` : d.kind === "dispense" ? `take-out of ${n} from ${u.name}`
       : d.moveTo ? `move of ${n} out of ${u.name}` : d.moveFrom ? `move of ${n} into ${u.name}` : `stock change of ${n} on ${u.name}`;
     else what = `${changeWords(x.recordType, x.op).replace(/^an? /, "")} (${u.name})`;
     const line = `${who} ${what}${u.when ? `, ${u.when}` : ""}${u.where ? `, on ${u.where}` : ""}`;
@@ -194,12 +194,12 @@ export function refusedAfterWords(door, list) {
   });
 }
 const qtyOf = (r) => (r && typeof r.qty === "number" ? r.qty : null);
-/** “restock of 5”, “dispense of 4”, “move of 3 out”, “count of 500”, “change to an item” … */
+/** “restock of 5”, “take-out of 4”, “move of 3 out”, “count of 500”, “change to an item” … */
 function workWhat(x) {
   const d = x && x.data && typeof x.data === "object" ? x.data : {};
   const n = Math.abs(Number(d.by));
   return x.recordType === "line" && x.op === "delta"
-    ? (d.kind === "restock" ? `restock of ${n}` : d.kind === "dispense" ? `dispense of ${n}` : d.moveTo ? `move of ${n} out` : d.moveFrom ? `move of ${n} in` : `stock change of ${n}`)
+    ? (d.kind === "restock" ? `restock of ${n}` : d.kind === "dispense" ? `take-out of ${n}` : d.moveTo ? `move of ${n} out` : d.moveFrom ? `move of ${n} in` : `stock change of ${n}`)
     : x.recordType === "line" && x.op === "count" ? `count of ${Number(d.qty)}` : changeWords(x.recordType, x.op).replace(/^an? /, "");
 }
 /** “: it goes up from 26 to 30” / “: it goes down from 31 to 30” (a stock line's number now → after); nothing for other records. */

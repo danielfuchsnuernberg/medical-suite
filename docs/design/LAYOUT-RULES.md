@@ -42,6 +42,8 @@ measures them, so a later change can't quietly break a rule.
 ## 4 · Alignment
 - **R4.1** Left edges line up down the page: title, notices, cards and tables start on the same line.
 - **R4.2** In tables: text left, numbers right, status pills in a column of fixed width, so pills line up row under row.
+- **R4.4** (D4.4, 11 Dec 2026) Table rows read along one line: cells top-aligned, short values whole, long notes as pill + detail line, columns fold under one another when room is short. Built and measured on the controlled-drug register (folds below 1240 px of table).
+- **R4.5** (B514, 11 Dec 2026) A setting that changes how a record is treated is a button saying what happens, with the record's other actions, then a confirm box; no tick box that only opens a question.
 - **R4.3** A label sits above its field (forms) or left of its value (profile facts), the same way on every screen.
 
 ## 5 · Words on screen
@@ -65,6 +67,8 @@ measures them, so a later change can't quietly break a rule.
 - **R7.1** Column headings on one line, short.
 - **R7.2** A table that no longer fits gives way in a planned order (Q88), never by squeezing every column.
 - **R7.3** The whole row opens the item; its name is the visible link.
+
+- **Content overflow (B507, 11 Dec 2026):** no label, pill or number leaves its box or covers its neighbour. Measure: every pill and label lies inside its own cell, at all three widths, with long data.
 
 ## 8 · Window sizes
 - **R8.1** Every screen works at three widths: wide (1470 px: a 13–14-inch Mac full screen), normal (1240 px: the program's start size)

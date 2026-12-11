@@ -121,7 +121,7 @@ it("Q80: forged changes from the folder are still refused: a nurse's or Manageme
   expect(r2.refused.length).toBeGreaterThanOrEqual(2);
   // a doctor's witness-less register line without her mark in the same save: refused (only the mark opens a register alone)
   const morphine = A.d.records("item").find(i => i.name === "Morphine (example)")!.id;
-  const corr = forged({ recordType: "cdline", recordId: "cd-q80-b", op: "create", data: { itemId: morphine, kind: "correction", qty: 2, doctor: drM, how: "self", ref: null }, by: drM }, at++);
+  const corr = forged({ recordType: "cdline", recordId: "cd-q80-b", op: "create", data: { itemId: morphine, kind: "correction", qty: 2, doctor: drM, how: "self", ref: null }, by: anna }, at++);
   expect(fold([...base, corr] as Change[], undefined, { rules: true }).refused.find(x => x.change.messageId === corr.messageId)!.why).toBe("a register line without a proper witness");
   // a nurse's request, then an "approval" by a doctor without her mark: refused; a request "by" a doctor: refused
   const req = forged({ recordType: "event", recordId: "ev-q80-r", op: "create", data: { what: MARK_ASKED, itemId: item, on: true }, by: anna }, at++);

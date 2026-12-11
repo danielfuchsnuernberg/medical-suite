@@ -61,9 +61,9 @@ test("B394 the emptied expired lot is not under Soonest to expire; archiving it 
   await expect(page.getByTestId("soonest").locator(`[data-line="${id.old}"]`)).toHaveCount(0);
   await view(page, "items");
   await page.locator(`[data-item="${id.item}"]`).click();
-  await page.locator(`[data-line="${id.old}"]`).getByRole("button", { name: "Archive" }).click();
-  await page.getByTestId("confirm").getByRole("button", { name: "Archive line" }).click();   // D6.3: asks first
-  await expect(page.getByText("Line archived. Bag 2 (child) still has to carry 3: the required amount moved to its other line (lot AD-8).")).toBeVisible();
+  await page.locator(`[data-line="${id.old}"]`).getByRole("button", { name: "Remove" }).click();
+  await page.getByTestId("confirm").getByRole("button", { name: "Remove" }).click();   // D6.3: asks first
+  await expect(page.getByText("Removed. Bag 2 (child) still has to carry 3: the required amount moved to the other entry there (lot AD-8).")).toBeVisible();
   await expect(page.locator(`[data-line="${id.neu}"]`)).toContainText("required 3");
   await expect(page.locator(`[data-line="${id.neu}"] [data-stock]`)).toHaveText("Below required");
 });
@@ -103,9 +103,7 @@ test("B396 the controlled-drug count box and its answer name the lot and what th
   await expect(box).toContainText("Count: Morphine 10 mg/ml (demo) lot M-3 in Store (main)");
   await expect(box.getByTestId("cd-count-says")).toContainText("The register says 5 of lot M-3 here. Store (main) holds 7 in all: the other line is counted on its own row.");
   await box.getByLabel("Counted").fill("4");
-  await box.getByLabel("Witness", { exact: true }).selectOption({ label: "Dina Test" });
   await box.getByLabel("What the count found").fill("1 ampoule broken");
-  await box.getByLabel("Witness's password").fill("demo");
   await box.getByLabel("Your PIN").fill("1234");
   await box.getByRole("button", { name: "Save the count" }).click();
   await expect(box).toHaveCount(0);
@@ -134,7 +132,7 @@ test("B401 making an item with a line below zero controlled says first to count 
   expect(where.qty).toBeLessThan(0);
   await view(page, "items");
   await page.locator(`[data-item="${where.item}"]`).click();
-  await page.getByTestId("cd-box").getByLabel("Controlled drug").click();
+  await page.getByTestId("cd-button").click();
   const box = page.getByTestId("cd-confirm");
   await expect(box.getByTestId("cd-below-zero")).toContainText(`has a line below zero in ${where.place}: count it first, then mark it controlled.`);
   await box.getByRole("button", { name: `Count ${where.place}` }).click();

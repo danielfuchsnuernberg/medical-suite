@@ -7,7 +7,7 @@ export default function ExpiryBadge({ expiry, today, dateStyle = "long", bad = n
   const s = expiryStatus(expiry, today);
   const map = {
     none: ["b-muted", "No expiry"], expired: ["b-danger", "Expired"], today: ["b-danger", "Expires today"],
-    tomorrow: ["b-warning", "Expires tomorrow"], soon: ["b-warning", `Expires in ${s.days} days`],
+    tomorrow: ["b-warning", "1 day left"], soon: ["b-warning", `${s.days} days left`],
     ok: ["b-success", expiry ? formatCalendarDate(expiry, dateStyle) : ""],
   };
   const [cls, text] = map[s.kind];

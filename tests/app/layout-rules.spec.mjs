@@ -33,6 +33,18 @@ const measure = () => {
     if (tops.size > 1 && !seen.has(t)) { seen.add(t); out.push(`breaks: “${t}”`); }
   }
   for (const th of document.querySelectorAll("th")) if (th.offsetWidth && th.scrollWidth > th.clientWidth + 2) out.push(`heading runs over: “${th.innerText.trim()}”`);
+  // content overflow (B507, 11 Dec 2026): a pill, button or number stays inside its own table cell and never covers its neighbour
+  for (const el of document.querySelectorAll("table td .badge, table td .btn, table td .iconbtn, table td.c-num > *")) {
+    const cell = el.closest("td"), r = el.getBoundingClientRect(), c = cell.getBoundingClientRect();
+    const over = Math.max(r.right - c.right, c.left - r.left, el.scrollWidth - el.clientWidth);
+    if (r.width && c.width && over > 1) out.push(`content overflow: “${el.textContent.trim()}” leaves its box or cell by ${Math.round(over)} px`);
+  }
+  // D4.4 (11 Dec 2026): in a register row the first line of every cell starts at the same height
+  for (const tr of document.querySelectorAll('table.ledger tbody tr, table[data-testid="items"] tbody tr, table[data-testid="lines"] tbody tr')) {
+    if (getComputedStyle(tr).display === "grid") continue;   // phone cards
+    const tops = [...tr.cells].map(td => { const w = document.createTreeWalker(td, NodeFilter.SHOW_TEXT); for (let n = w.nextNode(); n; n = w.nextNode()) { if (!n.nodeValue.trim() || n.parentElement.closest("button:not(.rowlink)")) continue; const r = document.createRange(); r.selectNodeContents(n); const b = r.getClientRects()[0]; if (b) return b.top; } return null; }).filter(x => x !== null);
+    if (tops.length && Math.max(...tops) - Math.min(...tops) > 4) { out.push(`table row reads unevenly: first lines differ by ${Math.round(Math.max(...tops) - Math.min(...tops))} px`); break; }
+  }
   const h1 = document.querySelector(".topbar h1"); if (h1 && h1.scrollWidth > h1.clientWidth + 1) out.push(`title cut: “${h1.innerText}”`);
   if (document.scrollingElement.scrollWidth > innerWidth + 1) out.push(`page runs sideways: ${document.scrollingElement.scrollWidth} px in ${innerWidth}`);
   // part 2 (Q89 = GO, 7 Dec 2026): R2 only the six text sizes, R3 every gap on the 4-px grid, R6.1 two button heights, R6.2 targets ≥ 24 px
@@ -175,7 +187,7 @@ test("Q88 = A: as the window narrows, Category gives way first, then Place (show
       expect([who, w, hidden]).toEqual([who, w, ORDER.slice(0, hidden.length)]);            // always in this order
       expect([who, w, hidden.length >= hiddenBefore]).toEqual([who, w, true]);              // nothing comes back as it narrows
       hiddenBefore = hidden.length;
-      for (const keep of ["Item", "On hand", "Stock", "Expiry"]) expect([who, w, m.shown.includes(keep)]).toEqual([who, w, true]);
+      for (const keep of ["Item", "In stock", "Stock", "Expiry"]) expect([who, w, m.shown.includes(keep)]).toEqual([who, w, true]);
       expect([who, w, m.outOfView]).toEqual([who, w, []]);                                 // nothing hidden behind a sideways scroll
       expect([who, w, m.under]).toEqual([who, w, hidden.includes("Place")]);               // the place under the name exactly when its column went
       if (w === 1470) expect([who, hidden]).toEqual([who, []]);                             // wide: every column
@@ -222,4 +234,29 @@ test("B441 (Q97 = A, Q98 = A): on Item list and Count a bag the top box searches
   await page.click('.side [data-view="home"]'); await page.click('.side [data-view="count"]');
   await expect(top).toHaveValue("");
   await expect.poll(() => page.getByTestId("count-lines").locator("tbody tr").count()).toBe(lines);
+});
+
+// B507 (Danny, 11 Dec 2026): content overflow. The longest expiry words in the Item list stay in their column at all three widths;
+// the same check, with the column as narrow as it was in 0.3.13 and the old words, finds it (so the test can fail).
+test("B507 content overflow: an expiry pill stays in its column; the check catches the 0.3.13 one", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "md-overflow-"));
+  app = await electron.launch({ args: [DESKTOP, "-ApplePersistenceIgnoreState", "YES"], env: { ...process.env, ...CLEAN, TZ: "Pacific/Port_Moresby", MD_TEST: "1", MD_USER_DATA: dir } });
+  const page = await app.firstWindow(); await signIn(page, "Anna Example"); await page.waitForSelector(".shell");
+  await page.evaluate(async () => {
+    const t = window.__mdTest; const line = t.door.records("line").find(l => l.state === "Active" && t.door.get("item", l.itemId).controlled !== true);
+    const d = new Date(Date.now() + 52 * 864e5).toISOString().slice(0, 10);
+    for (const l of t.door.records("line").filter(x => x.itemId === line.itemId && x.state === "Active")) await t.door.apply({ recordType: "line", recordId: l.id, op: "set", data: { expiry: d }, by: "demo-p3" });
+  });
+  await page.click('.side [data-view="items"]');
+  const overflows = async () => (await page.evaluate(measure)).filter(x => x.startsWith("content overflow"));
+  for (const [w, h] of SIZES) {
+    await app.evaluate(({ BrowserWindow }, [w, h]) => BrowserWindow.getAllWindows()[0].setContentSize(w, h), [w, h]); await sleep(250);
+    await expect(page.locator('[data-testid="items"] [data-expiry="soon"]').first()).toContainText("days left");
+    expect(await overflows(), `${w} px`).toEqual([]);
+  }
+  await page.evaluate(() => {
+    document.querySelector('[data-testid="items"] th.c-date').style.width = "118px";
+    document.querySelector('[data-testid="items"] [data-expiry="soon"]').textContent = "Expires in 52 days";
+  });
+  expect((await overflows()).join(" ")).toContain("Expires in 52 days");
 });

@@ -368,11 +368,14 @@ function createWindow() {
       nodeIntegration: false,
       sandbox: true,
       spellcheck: false,
+      backgroundThrottling: !(TEST && process.env.MD_TEST_HIDDEN === "1"),
       devTools: !HARDENED,                             // B91, B182: no Developer Tools in the installed program, nor on real data
       additionalArguments: [...(TRIAL ? ["--md-trial"] : []), ...(TRANSLATED ? ["--md-translated"] : []), ...(!app.isPackaged && !TEST ? ["--md-source"] : []), ...(TEST ? ["--md-test", ...(process.env.MD_TEST_OFFLINE === "1" ? ["--md-test-offline"] : []), ...(process.env.MD_TEST_EMPTY === "1" ? ["--md-test-empty"] : []), ...(TEST_IDLE ? [`--md-test-idle=${TEST_IDLE}`] : [])] : [])],
     },
   });
-  win.once("ready-to-show", () => win.show());
+  // Program tests only: MD_TEST_HIDDEN=1 runs them with no window on screen, so they never get in the way of whoever uses the Mac
+  if (!(TEST && process.env.MD_TEST_HIDDEN === "1")) win.once("ready-to-show", () => win.show());
+  else if (app.dock) app.dock.hide();
   win.webContents.on("will-navigate", (e, url) => { if (!startAgain(url)) e.preventDefault(); });
   win.on("closed", () => { if (storageBroken) app.quit(); });   // B275: never a new window in this session
   // B278: the screen's process stopped (crashed, killed, out of memory): a plain message instead of a dead blank window, and the

@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Doctor, delete and the expiry pill</title>
+<meta name="claude:search" content="A question page about a medical stock program: what a doctor may do without a witness, how deleting an item should work, and how an expiry label should look. A small mock of the screen changes with each answer, one question at a time, and the answers are saved.">
+<style>
+:root{color-scheme:light;--bg:#F4F4F6;--surface:#fff;--border:#E4E4EA;--ink:#1B1B23;--muted:#5E5E6A;--accent:#0E7490;--soft:#E3F2F5;--warn:#8A5208;--warnbg:#F8EFDF;--red:#B42318;--redbg:#FAEAEA;--green:#146C43;--greenbg:#E7F5EE}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,-apple-system,BlinkMacSystemFont,sans-serif}
+.wrap{max-width:1080px;margin:0 auto;padding:24px 16px 64px}
+h1{font-size:32px;line-height:1.15;margin:0 0 8px}h2{font-size:21px;line-height:1.25;margin:0 0 8px}p{margin:0 0 12px;max-width:68ch}
+.lead{color:var(--muted)}
+.steps{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+button{font:inherit;cursor:pointer}
+.steps button{font-size:14px;padding:8px 14px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--ink);min-height:44px}
+.steps button[aria-current=step]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.steps button.done::after{content:" ✓"}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px}
+.why{font-size:15px;border-left:4px solid var(--border);padding-left:12px;margin-bottom:12px}
+.opt{display:block;width:100%;text-align:left;border:2px solid var(--border);background:var(--surface);color:var(--ink);border-radius:12px;padding:12px 14px;margin-top:10px}
+.opt[aria-pressed=true]{border-color:var(--accent);background:var(--soft)}
+.opt b{display:block}.opt span{display:block;color:var(--muted);font-size:14px}
+.rec{display:inline-block;background:var(--accent);color:#fff;border-radius:999px;font-size:12px;padding:1px 8px;margin-left:6px;font-weight:600}
+textarea{width:100%;font:inherit;padding:10px;border-radius:8px;border:1px solid var(--border);min-height:64px;margin-top:10px}
+.btn{font-weight:600;border:0;border-radius:8px;background:var(--accent);color:#fff;padding:10px 18px;min-height:44px;margin-top:10px}
+.status{font-size:14px;color:var(--muted);margin-left:10px}
+/* mock */
+.mock{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:14px;font-size:13px}
+.tag{display:inline-block;font-size:12px;font-weight:600;background:var(--warnbg);color:var(--warn);border-radius:6px;padding:2px 8px;margin-bottom:8px}
+.box{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:10px}
+.box h3{margin:0 0 8px;font-size:15px}
+.f{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fl{font-weight:600;margin-top:8px}
+.in{border:1px solid var(--border);border-radius:6px;padding:5px 8px;background:var(--surface);min-height:32px}
+.foot{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
+.b{border:1px solid var(--border);border-radius:6px;padding:6px 12px;background:var(--surface);white-space:nowrap}
+.b.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.b.red{color:var(--red);border-color:var(--red)}
+.hl{outline:3px dashed var(--warn);outline-offset:3px;border-radius:6px}
+.note{border-radius:8px;padding:8px 10px;background:var(--greenbg);color:var(--green);margin-top:10px}
+.err{border-radius:8px;padding:8px 10px;background:var(--redbg);color:var(--red);margin-top:8px}
+.muted{color:var(--muted)}
+.link{color:var(--accent);text-decoration:underline;display:inline-block;margin-top:10px}
+.pill{display:inline-block;white-space:nowrap;border-radius:999px;font-size:12px;font-weight:600;padding:2px 8px}
+.pr{background:var(--redbg);color:var(--red)}.pw{background:var(--warnbg);color:var(--warn)}.pg{background:var(--greenbg);color:var(--green)}
+table{width:100%;border-collapse:collapse;table-layout:fixed;background:var(--surface)}
+td,th{padding:9px 4px;border-bottom:1px solid var(--border);text-align:left;white-space:nowrap;font-size:12px}
+.flow{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.flow div{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px;text-align:center}
+.flow b{display:block;font-size:15px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Your Inventory reports: plan and six questions</h1>
+<p class="lead">Nothing is built yet and nothing was run on your screen. The names in the pictures are invented.</p>
+<nav class="steps" id="steps" aria-label="Pages"></nav>
+<main id="view"></main>
+</div>
+<script>
+{
+const IDS=["Q121","Q122","Q123","Q124","Q125","Q126"];
+const Q={
+Q121:{tab:"Take out",title:"What “Take out” means, and which word to use",
+why:"Take out = the stock leaves the shelf for good: given to a patient, used on a case, broken or thrown away. The count goes down and the register keeps who and why. Ordinary stock calls the same thing “Dispense”, controlled drugs call it “Take out”. Two words for one action is confusing.",
+opts:[["A","“Take out” everywhere","Same word on every item.",1],["B","“Dispense” everywhere","The pharmacy word, also for thrown-away stock."],["C","Leave both","No change."]]},
+Q122:{tab:"Doctor alone",title:"Which controlled-drug actions may a doctor do alone (with her PIN)?",
+why:"Today every register line needs a second person who types a password. Your rule: a doctor is the highest authority. Marking a drug controlled or not controlled already works alone. Nurses do not change: they still need a witness and a doctor. One thing to know: without a witness, only one person has seen a controlled drug leave. I have not checked what PNG law asks for.",
+opts:[["A","Everything: Take out, Receive, Move, Correct, Count","A doctor never needs a witness.",1],["B","Only Take out","Receive, Move, Correct and Count still ask a doctor for a witness."]]},
+Q123:{tab:"Witness field",title:"Should a doctor still be able to add a witness?",
+why:"Sometimes a second person is there anyway, for example when old stock is destroyed, and it may be worth having it on record.",
+opts:[["A","No witness field at all","The shortest box: where, how many, reason, PIN."],["B","A small link “Add a witness”","Never required. Hidden until you press it.",1]]},
+Q124:{tab:"Delete item",title:"What does “Delete item” do?",
+why:"Today you must first “archive” each place the item is in, then the item. “1 line in use” means the item is still listed in 1 place (here: one bag). “0 on hand” means there are none there now. The REACH rule you agreed (27 Nov) says history is kept, not erased.",
+opts:[["A","One button, one confirm; it can be brought back","Gone from every list and bag at once, whatever the stock. The history stays.",1],["B","Erased for good","Cannot be brought back, history loses the item. Needs the REACH rule changed in the REACH chat first."]]},
+Q125:{tab:"Controlled with stock",title:"Deleting a controlled drug that still has stock",
+why:"The register has to explain where every ampoule went. If the item just vanishes with 5 left, nobody can say what happened to them.",
+opts:[["A","Take them out first","The box says “5 still in stock” and offers Take out. Then Delete works.",1],["B","Delete takes them out for you","The doctor types a reason and PIN; the register gets a take-out line “Item deleted”. Doctors only."]]},
+Q126:{tab:"Expiry pill",title:"The expiry label in the Item list",
+why:"The column is narrower than the label, so “Expires in 52 days” runs into the next column. Your screen check did not measure this; I will add it so it cannot come back.",
+opts:[["A","“52 days left” and a wider column","Short, fits at every window size.",1],["B","Keep the words, wider column","“Expires in 52 days”. The item name gets less room."],["C","Show the date","“2 Feb 2027” in yellow. Same shape as in-date items."]]}
+};
+let ans={},db=null,cur=0,msg="";
+try{ans=JSON.parse(localStorage.getItem("b504")||"{}")}catch(e){}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pick=id=>ans[id]&&ans[id].answer||Q[id].opts.find(o=>o[3])[0];
+
+function takeBox(word,doctorAlone,wit){
+ return `<div class="box"><h3><span class="${wit==="word"?"hl":""}">${word}</span>: Morphine 10 mg</h3>
+ <div class="f"><div><div class="fl">From where</div><div class="in">Store · 5</div></div><div><div class="fl">How many</div><div class="in">1</div></div></div>
+ ${doctorAlone?"":`<div class="${wit==="show"?"hl":""}"><div class="fl">Witness (was there)</div><div class="in">Nurse Anna ▾</div><div class="fl">Nurse Anna, type your password</div><div class="in"></div></div>`}
+ <div class="fl">Reason / case</div><div class="in">Case 12</div>
+ <div class="fl">Your PIN</div><div class="in">••••••</div>
+ ${doctorAlone&&wit==="link"?`<span class="link hl">+ Add a witness</span>`:""}
+ <div class="foot"><span class="b">Cancel</span><span class="b pri ${wit==="word"?"hl":""}">${word}</span></div></div>`;}
+
+function mock(id,a){
+ if(id==="Q121"){const w=a==="B"?"Dispense":"Take out",o=a==="C"?"Dispense":w;
+  return `<div class="flow" style="margin-bottom:10px"><div><b>+ Receive</b>stock comes in</div><div><b>Move</b>Store ⇄ bag</div><div class="hl"><b>− ${a==="B"?"Dispense":"Take out"}</b>stock leaves for good</div></div>
+  <div class="box"><h3>Ordinary item: Bandage roll</h3><span class="b">+ Restock</span> <span class="b hl">− ${o}</span> <span class="b">Move</span></div>
+  <div class="box"><h3>Controlled drug: Morphine 10 mg</h3><span class="b">+ Receive</span> <span class="b">Move</span> <span class="b pri hl">− ${w}</span></div>`;}
+ if(id==="Q122"){const rows=["Take out","Receive","Move","Correct","Count"];
+  return `<div class="box"><h3>A doctor, with PIN</h3><table><tr><th>Action</th><th>Witness?</th></tr>${rows.map(r=>`<tr><td>${r}</td><td>${a==="A"||r==="Take out"?'<span class="pill pg">Not needed</span>':'<span class="pill pw">Needed</span>'}</td></tr>`).join("")}<tr><td>Controlled yes / no</td><td><span class="pill pg">Not needed (as now)</span></td></tr></table></div>${takeBox("Take out",true,"")}`;}
+ if(id==="Q123")return takeBox("Take out",true,a==="B"?"link":"");
+ if(id==="Q124")return `<div class="box"><div class="muted">Item page</div><h3>Bandage roll <span class="muted">· 2 in stock · in 1 place</span></h3><span class="b">Edit item</span> <span class="b">+ Add a place</span> <span class="b red hl">Delete item</span></div>
+  <div class="box"><h3>Delete Bandage roll?</h3><p>It has <b>2 in stock</b> in Mama Bag. ${a==="A"?"It disappears from all lists and bags. You can bring it back.":"It is erased. This <b>cannot be undone</b>."}</p><div class="foot"><span class="b">Cancel</span><span class="b red">Delete item</span></div></div>
+  <p class="muted">Also: several items can be ticked in the Item list and deleted together, with one confirm that lists them.</p>`;
+ if(id==="Q125")return a==="A"?`<div class="box"><h3>Delete Morphine 10 mg?</h3><div class="err hl">5 still in stock. A controlled drug is taken out first, so the register says where it went.</div><div class="foot"><span class="b">Cancel</span><span class="b pri">Take out…</span></div></div>`
+  :`<div class="box"><h3>Delete Morphine 10 mg?</h3><p>5 in stock will be taken out in the register.</p><div class="fl">Reason</div><div class="in">Expired, destroyed</div><div class="fl">Your PIN</div><div class="in">••••••</div><div class="foot"><span class="b">Cancel</span><span class="b red hl">Delete item</span></div></div>`;
+ const p=a==="A"?"52 days left":a==="B"?"Expires in 52 days":"2 Feb 2027";
+ const tb=(label,w,t)=>`<div class="box"><h3>${label}</h3><table><colgroup><col><col style="width:36px"><col style="width:${w}px"><col style="width:88px"></colgroup><tr><td>Adrenaline 1 mg</td><td>3</td><td><span class="pill pw">${t}</span></td><td><span class="pill pg">In stock</span></td></tr><tr><td>Alcohol swab</td><td>9</td><td><span class="pill pr">Expired</span></td><td><span class="pill pr">Expired</span></td></tr></table></div>`;
+ return tb("Today",92,"Expires in 52 days")+`<div class="hl">${tb("After",a==="B"?140:112,p)}</div>`;
+}
+
+const PLAN=`<div class="card"><h2>The plan</h2>
+<p><b>B504</b> A doctor needs no witness (Q121–Q123). Both Macs must get the new version together, or the older one refuses a doctor's line.</p>
+<p><b>B505, B506</b> One “Delete item” button for doctors and nurses. No more “lines”: the screen says “in 1 place” and “in stock” (Q124, Q125).</p>
+<p><b>B507</b> The expiry label gets room, and the screen check learns to catch it (Q126).</p>
+<p><b>B508</b> “Take out” is greyed out with the reason when there is nothing to take.</p>
+<p><b>B502, B503</b> The two failed night tests, fixed along the way.</p>
+<p class="muted">Testing: while you use the Mac I run only tests that open no windows. The window tests run in the midnight pass or when you say “test now”.</p></div>`;
+
+function render(){
+ const tabs=["Plan",...IDS.map(i=>Q[i].tab),"Your answers"];
+ steps.innerHTML=tabs.map((t,i)=>`<button data-i="${i}" ${i===cur?'aria-current="step"':""} class="${i>0&&ans[IDS[i-1]]&&!ans[IDS[i-1]].draft?"done":""}">${esc(t)}</button>`).join("");
+ if(cur===0)view.innerHTML=PLAN+`<button class="btn" id="next">Start the questions</button>`;
+ else if(cur<=IDS.length){const id=IDS[cur-1],q=Q[id],a=pick(id);
+  view.innerHTML=`<div class="grid"><div class="mock"><span class="tag">Dashed outline = what this question is about</span>${mock(id,a)}</div>
+  <div class="card"><h2>${id} · ${esc(q.title)}</h2><div class="why">${esc(q.why)}</div>
+  ${q.opts.map(o=>`<button class="opt" data-k="${o[0]}" aria-pressed="${a===o[0]}"><b>${o[0]} · ${esc(o[1])}${o[3]?'<span class="rec">I recommend</span>':""}</b><span>${esc(o[2])}</span></button>`).join("")}
+  <textarea id="note" placeholder="A note, or “not sure” and why" aria-label="Note">${esc(ans[id]&&ans[id].note||"")}</textarea>
+  <button class="btn" id="save">Save ${a} and go on</button><span class="status" role="status">${esc(msg)}</span></div></div>`;}
+ else view.innerHTML=`<div class="card"><h2>Your answers</h2>${IDS.map(i=>`<p><b>${i}</b> ${esc(Q[i].tab)}: ${ans[i]&&!ans[i].draft?esc(ans[i].answer+(ans[i].note?" ("+ans[i].note+")":"")):'<span class="muted">not answered</span>'}</p>`).join("")}<p class="muted">Tell Claude in chat when you're done, and “GO” if it should be built.</p></div>`;
+ steps.querySelectorAll("button").forEach(b=>b.onclick=()=>{cur=+b.dataset.i;msg="";render()});
+ const n=document.getElementById("next");if(n)n.onclick=()=>{cur=1;render()};
+ view.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{const id=IDS[cur-1];draft[id]=b.dataset.k;const note=document.getElementById("note").value;const k=b.dataset.k;
+  ans[id]={answer:k,note,draft:true};render();});
+ const s=document.getElementById("save");if(s)s.onclick=save;
+}
+const draft={};
+async function save(){
+ const id=IDS[cur-1],rec={answer:pick(id),note:document.getElementById("note").value};
+ ans[id]=rec;try{localStorage.setItem("b504",JSON.stringify(ans))}catch(e){}
+ let ok=false;if(db){try{await db.collection("answers").doc(id).set(rec);ok=true}catch(e){}}
+ msg=ok?"Saved.":"Saved in this browser only: tell Claude your answers in chat.";cur++;render();
+}
+const steps=document.getElementById("steps"),view=document.getElementById("view");
+render();
+try{window.claude&&window.claude.use&&window.claude.use("db").then(async d=>{db=d;if(!d)return;
+ try{const s=await d.collection("answers").get();s.docs.forEach(x=>{if(IDS.includes(x.id))ans[x.id]={...x.data()}});render()}catch(e){}})}catch(e){}
+}
+</script>
+</body>
+</html>

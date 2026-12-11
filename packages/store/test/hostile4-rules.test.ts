@@ -1,6 +1,6 @@
 // Hostile round 4, fixer "rules": B190–B209, B235 (rules engine, arrivals, door). Repros from scratchpad/hunt4. Invented names only.
 import { describe, it, expect } from "vitest";
-import { twoMacs, trialMac, folder, msg, now, setClock, clock, tables, Door, MemoryBackend, Accounts, RegisterStore, InventoryStore, BackupStore, MemoryFiles, PIN_L } from "./hostile2Helpers";
+import { twoMacs, trialMac, folder, msg, now, setClock, clock, tables, Door, MemoryBackend, Accounts, RegisterStore, InventoryStore, BackupStore, MemoryFiles, PIN_L, nurse2 } from "./hostile2Helpers";
 import { fold } from "../src";
 import { MAX_REFUSALS, trimRefusals } from "../src/door";
 import { noteCountKey, MAX_REFUSED_STORED } from "../src/incoming";
@@ -384,12 +384,13 @@ describe("B206 settings and countries take only their own fields", () => {
 describe("B208 a register line whose witness lost the right at the same time is kept and listed", () => {
   for (const how of ["View", "Other", "archived"]) it(`the witness ${how} on Mac B while Mac A books a take-out with her`, async () => {
     const { A, B, f, PB, accB } = await twoMacs();
+    const bo = await nurse2(A); await A.d.sync(); await B.sync();
     await A.d.setTransport(null); await B.setTransport(null);
     if (how === "View") await accB.setLevel(PB(A.danny), A.anna, "View");
     else if (how === "Other") await accB.setProfession(PB(A.danny), A.anna, "Other");
     else await accB.archive(PB(A.danny), A.anna);
     const q = Number(A.d.get("line", A.mLine)!.qty);
-    const id = await A.reg.takeOut(A.P(A.drL), { itemId: A.morphine, lineId: A.mLine, qty: 1, witness: A.anna, reason: "case 77", how: "self", myPin: PIN_L });
+    const id = await A.reg.takeOut(A.P(bo), { itemId: A.morphine, lineId: A.mLine, qty: 1, witness: A.anna, reason: "case 77", how: "pin", doctor: A.drL, pin: PIN_L });
     await A.d.setTransport(f.transport("mac-aaaaaaaaaa")); await B.setTransport(f.transport("mac-bbbbbbbbbb"));
     await A.d.sync(); await B.sync(); await A.d.sync();
     expect(A.d.get("cdline", String(id))).toBeDefined();

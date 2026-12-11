@@ -108,7 +108,7 @@ test("F1.5 'today' moves on while the program stays open: badges change after mi
   await ctxClock();
   await expect(page.getByTestId("today")).toHaveText("Friday 27 November 2026");
   await page.fill('[aria-label="Search staff and inventory"]', "glucose");
-  await expect(page.locator(".results [data-expiry]")).toHaveText("Expires tomorrow");
+  await expect(page.locator(".results [data-expiry]")).toHaveText("1 day left");
   await page.clock.runFor(3 * 60 * 1000);                     // three minutes later, past midnight, no reopening
   await expect(page.locator(".results [data-expiry]")).toHaveText("Expires today");
   await page.keyboard.press("Escape");

@@ -56,16 +56,15 @@ test("Q80 a nurse asks a doctor; Dr Mia (not the Head Doctor) sees it on Home an
   // Anna (nurse): no tick, a request
   await switchTo(page, "Anna Example");
   await openItem(page, "Saline");
-  const box = page.getByTestId("cd-box");
-  await expect(box.getByLabel("Controlled drug")).toBeDisabled();
-  await box.getByTestId("cd-ask").click();
+  await expect(page.getByTestId("cd-button")).toHaveCount(0);            // a nurse has no switch, only the request
+  await page.getByTestId("cd-ask").click();
   const ask = page.getByTestId("cd-ask-box");
   await expect(ask).toContainText("nothing changes until one approves it");
   await ask.getByLabel("Why").fill("An IV fluid we want counted (Q80 test)");
   await ask.getByRole("button", { name: "Send to the doctors" }).click();
   await expect(ask).toHaveCount(0);
   await expect(page.getByText("Sent to the doctors. Nothing changes until a doctor approves it.")).toBeVisible();
-  await expect(box.getByTestId("cd-asked")).toHaveText("Sent to the doctors by Anna Example. Nothing changes until a doctor approves it.");
+  await expect(page.getByTestId("cd-asked")).toHaveText("Sent to the doctors by Anna Example. Nothing changes until a doctor approves it.");
   expect((await saline(page)).on).toBe(false);
   // Dr Mia: Home tells her; Controlled drugs shows it; she approves with her PIN
   await firstSignInMia(page, mia);
@@ -94,9 +93,9 @@ test("Q80 a declined request changes nothing; Dr Mia marks and unmarks alone on 
   const mia = await addDoctorMia(page);
   // Management (not a doctor): no tick, no request button
   await openItem(page, "Saline");
-  await expect(page.getByTestId("cd-box").getByLabel("Controlled drug")).toBeDisabled();
-  await expect(page.getByTestId("cd-box").getByTestId("cd-ask")).toHaveCount(0);
-  await expect(page.getByTestId("cd-box")).toContainText("only a doctor changes this");
+  await expect(page.getByTestId("cd-button")).toHaveCount(0);
+  await expect(page.getByTestId("cd-ask")).toHaveCount(0);
+  await expect(page.getByTestId("cd-button")).toHaveCount(0);
   // Anna asks; Dr Ben declines
   const why = await page.evaluate(async () => { const t = window.__mdTest; try { await t.register.setControlled(t.accounts.person("demo-p1"), "demo-i2", true, { myPin: "" }); return "ticked"; } catch (e) { return e.message; } });
   expect(why).toBe("Only a doctor marks a drug controlled or not controlled. Ask a doctor: “Ask a doctor” on the item's page.");
@@ -113,8 +112,7 @@ test("Q80 a declined request changes nothing; Dr Mia marks and unmarks alone on 
   // Dr Mia (not the Head Doctor) marks it alone: no witness in the box
   await firstSignInMia(page, mia);
   await openItem(page, "Saline");
-  await expect(page.getByTestId("cd-box")).toContainText("You're a doctor: a confirm box asks first.");
-  await page.getByTestId("cd-box").getByLabel("Controlled drug").click();
+  await page.getByTestId("cd-button").click();
   const c = page.getByTestId("cd-confirm");
   await expect(c.getByLabel("Witness")).toHaveCount(0);
   await expect(c.getByLabel("Witness's password")).toHaveCount(0);
@@ -122,18 +120,18 @@ test("Q80 a declined request changes nothing; Dr Mia marks and unmarks alone on 
   await c.getByLabel("Your PIN").fill(MIA_PIN);
   await c.getByRole("button", { name: "Yes, make it controlled" }).click();
   await expect(c).toHaveCount(0);
-  await expect(page.getByTestId("cd-box").getByLabel("Controlled drug")).toBeChecked();
+  await expect(page.getByTestId("cd-button")).toHaveText("Make ordinary item");
   expect(await saline(page)).toEqual({ on: true, by: mia.id, note: "", lines: [["opening", 28, mia.id, null]] });
   // and unmarks it alone: a reason, her PIN
-  await page.getByTestId("cd-box").getByLabel("Controlled drug").click();
+  await page.getByTestId("cd-button").click();
   await c.getByLabel("Your PIN").fill(MIA_PIN);
   await c.getByLabel("Why").fill("Q80 unmark test");
   await c.getByRole("button", { name: "Yes, no longer controlled" }).click();
   await expect(c).toHaveCount(0);
-  await expect(page.getByTestId("cd-box").getByLabel("Controlled drug")).not.toBeChecked();
+  await expect(page.getByTestId("cd-button")).toHaveText("Make controlled drug");
   expect((await saline(page)).note).toBe("Q80 unmark test");
   // Anna, now: "Ask a doctor to make it controlled" again (it is ordinary stock)
   await switchTo(page, "Anna Example");
   await openItem(page, "Saline");
-  await expect(page.getByTestId("cd-box").getByTestId("cd-ask")).toHaveText("Ask a doctor to make it controlled");
+  await expect(page.getByTestId("cd-ask")).toHaveText("Ask to make controlled");
 });

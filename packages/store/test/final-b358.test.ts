@@ -62,10 +62,10 @@ describe("B358 bag rows of a drug the Store list marked as controlled", () => {
     expect(balance(A, m[0].id)).toBe(8); expect(shelves(A, m[0].id)).toBe(8);
     await confirmAll(A);
     endState(A);
-    // one register line per confirmed row, each counted and witnessed
+    // one register line per confirmed row, each counted; a doctor confirms alone (B504)
     const lines = A.d.records("cdline").filter(l => l.itemId === m[0].id);
     expect(lines.map(l => `${l.kind} ${l.qty} ${l.place}`)).toEqual(["opening 8 Store", "correction 5 Store", "correction 2 Bag 1 (adult)", "correction 2 Bag 2 (adult)"]);
-    expect(lines.every(l => l.witness === A.anna)).toBe(true);
+    expect(lines.every(l => l.witness === null || l.witness === undefined)).toBe(true);
   }, T);
 
   it("bags loaded AFTER the Head Doctor confirmed: the bag rows wait as the controlled drug (as before); same end", async () => {

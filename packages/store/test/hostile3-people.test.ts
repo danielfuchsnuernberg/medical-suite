@@ -1,7 +1,7 @@
 // Hostile round 3, fixer "people": B161, B162, B164, B167, B169, B172, B174, B175, B176, B178 (people), B181.
 // Repros from the attackers' files (hunt3/access, twomac, input), made into tests that fail without the fixes. Invented names only.
 import { describe, it, expect } from "vitest";
-import { trialMac, twoMacs, msg, now, setClock, clock, Door, MemoryBackend, Accounts, RegisterStore, BackupStore, MemoryFiles, PIN_L } from "./hostile2Helpers";
+import { trialMac, twoMacs, msg, now, setClock, clock, Door, MemoryBackend, Accounts, RegisterStore, BackupStore, MemoryFiles, PIN_L, nurse2 } from "./hostile2Helpers";
 import { looksLikeDemo, checkBackup } from "../src/backup";
 import { nightlyToPrune, KEEP } from "../src/backupStore";
 import { DAMAGED_PASSWORD } from "../src/accounts";
@@ -287,7 +287,7 @@ describe("B178 a person the register names is never deleted", () => {
     const A = await trialMac();
     const bea = (await A.acc.addPerson(A.P(A.danny), { name: "Bea Witness", job: "Nurse", level: "Work" })).id;
     await A.acc.setProfession(A.P(A.danny), bea, "Nurse");
-    await A.reg.takeOut(A.P(A.drL), { itemId: A.morphine, lineId: A.mLine, qty: 1, witness: bea, reason: "case", how: "self", myPin: PIN_L });
+    await A.reg.takeOut(A.P(await nurse2(A)), { itemId: A.morphine, lineId: A.mLine, qty: 1, witness: bea, reason: "case", how: "pin", doctor: A.drL, pin: PIN_L });
     expect(A.acc.deleteProblem(A.P(A.danny), bea)).toMatch(/named in the controlled-drug register/);
     expect((await tryIt(() => A.acc.deleteMistake(A.P(A.danny), bea))).ok).toBe(false);
   }, T);
@@ -363,12 +363,13 @@ describe("B179 (Q64 = A) changing the Head Doctor is a handover", () => {
 describe("B180 (Q65 = A) a witness is a doctor or nurse at Work or Manage level", () => {
   it("Management (a pilot) or a View-level nurse can't witness; the list holds only doctors and nurses at Work or Manage", async () => {
     const A = await trialMac();
-    const out = { itemId: A.morphine, lineId: A.mLine, qty: 1, reason: "p", how: "self" as const, myPin: PIN_L };
-    const r1 = await tryIt(() => A.reg.takeOut(A.P(A.drL), { ...out, witness: A.danny }));
+    const bo = await nurse2(A);
+    const out = { itemId: A.morphine, lineId: A.mLine, qty: 1, reason: "p", how: "pin" as const, doctor: A.drL, pin: PIN_L };
+    const r1 = await tryIt(() => A.reg.takeOut(A.P(bo), { ...out, witness: A.danny }));
     expect((r1 as any).why).toMatch(/isn't entered as a doctor or nurse/);
     const vi = (await A.acc.addPerson(A.P(A.danny), { name: "Vi Viewer", job: "Nurse", level: "View" })).id;
     await A.acc.setProfession(A.P(A.danny), vi, "Nurse");
-    expect((await tryIt(() => A.reg.takeOut(A.P(A.drL), { ...out, witness: vi })) as any).why).toMatch(/View level/);
-    expect(A.reg.witnesses(A.P(A.drL)).map(p => p.id).sort()).toEqual([A.anna, A.drM].sort());
+    expect((await tryIt(() => A.reg.takeOut(A.P(bo), { ...out, witness: vi })) as any).why).toMatch(/View level/);
+    expect(A.reg.witnesses(A.P(A.drL)).map(p => p.id).sort()).toEqual([A.anna, bo, A.drM].sort());
   }, T);
 });

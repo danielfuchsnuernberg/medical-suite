@@ -75,3 +75,10 @@ export async function twoMacs(opts: { wait?: boolean } = {}) {
   const PB = (id: string) => B.get("person", id)!;
   return { A, B, f, PB, accB: new Accounts(B), invB: new InventoryStore(B), regB: new RegisterStore(B), setB: new SettingsStore(B) };
 }
+
+/** B504 (Q122 = A): a doctor takes out alone, so witness tests book as a second nurse with the doctor in the room (their PIN). */
+export async function nurse2(A: Awaited<ReturnType<typeof trialMac>>, name = "Bo Nurse") {
+  const id = (await A.acc.addPerson(A.P(A.danny), { name, job: "Nurse", level: "Work" })).id;
+  await A.acc.setProfession(A.P(A.danny), id, "Nurse");
+  return id;
+}

@@ -50,6 +50,6 @@ it("B385 the words say which way the number goes; never 'set back' for a number 
   const down = setBackWords({ recordType: "line", op: "delta", data: { kind: "restock", by: 5 }, now: { qty: 31 }, after: { qty: 30 } }, "Gauze in Store", "Pia Testnurse's");
   expect(down).toBe("Gauze in Store: Pia Testnurse's restock of 5 is undone: it goes down from 31 to 30");
   const up = setBackWords({ recordType: "line", op: "delta", data: { kind: "dispense", by: -4 }, now: { qty: 26 }, after: { qty: 30 } }, "Gauze in Store", "your");
-  expect(up).toBe("Gauze in Store: your dispense of 4 is undone: it goes up from 26 to 30");
+  expect(up).toBe("Gauze in Store: your take-out of 4 is undone: it goes up from 26 to 30");
   expect(up).not.toMatch(/set back/);
 });

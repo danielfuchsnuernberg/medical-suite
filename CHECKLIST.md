@@ -1,5 +1,21 @@
 # CHECKLIST — REACH Medical Suite
-**Now:** MD5 Medical Library · Stage 8 — testing 🟡 round 5 found nothing, 30 of 30 bugs fixed, midnight full pass pending · waiting for Danny: commit?; print one page and judge it; make GitHub private (Q58) · 0.3.11 is what's installed; the Library is not installed yet
+**Now:** Workflow B · step 10 — 0.3.15 installed (tidy rows, controlled-drug button) · waiting for Danny: try it; the other Mac; commit?; his Library issues; print one page; make GitHub private (Q58)
+### STEP 5 — Workflow B, Inventory reports (11 Dec 2026)
+**Goal:** fix B504–B508 with B502/B503.
+**Checklist:**
+- [x] Steps 1–4: read, understood from the code, logged in BUGS.md, ordered
+- [x] Step 5: Q121–Q126 answered 11 Dec
+- [x] Step 6: Danny's GO (11 Dec)
+- [x] Step 7: built
+- [x] Step 8: tests green; click logic and reliability checks done 11 Dec
+- [x] Steps 9–10: audit and files; 0.3.14 installed
+- [ ] Midnight full pass green
+**Tests for this stage:**
+- [x] Program tests and screen check: run with the window hidden, 11 Dec
+- [x] Content overflow check (B507, Danny 11 Dec): no label, pill or number leaves its box or covers its neighbour, on every screen at all three widths, with long data; it must fail on 0.3.13 first
+**Status:** 🟡
+**Open questions:** none
+
 
 ### STAGE 8 — MD5 Medical Library: Testing, adversarial (Workflow A, 9 Dec 2026)
 **Goal:** try to break the Library until a full round of new attacks finds nothing.

@@ -167,3 +167,8 @@
 ## 2026-12-07 — B431 (auto-install)
 - Diff: apps/desktop/scripts/install-local.cjs only (plus BUGS, CHANGELOG, AUDIT). Program code untouched; 0.3.6 not rebuilt.
 - Installed /Applications copy checked: 0.3.6, x86_64 + arm64, codesign --verify --deep OK. Scratch test folder deleted after the test; the real install log has no test lines (the test used its own HOME).
+
+## 2026-12-11 — Inventory reports B502–B508
+- Fresh read-only check by a separate Opus 5.5 agent (code and throwaway tests, not the running app); findings fixed except B509, B510. Its fixes were not re-checked by a second fresh agent.
+- Changed: apps/desktop (screens, DeleteItems.jsx, styles, main.cjs test switch), packages/core lines.ts, packages/store (rules, stores, door), tests, docs. docs/*.png rewritten by test runs: not to be committed.
+- Same day: click logic and reliability checks in the running program (hidden) by a fresh agent; B513 fixed after it and covered by the full test run, not re-checked by a fresh agent. Installed copy: 0.3.14, signature verified.

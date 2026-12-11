@@ -96,7 +96,7 @@ test("B112 Item list: “x of y” right with archived; a bag below zero shows; 
   await page.click('.side [data-view="items"]');
   const item = await page.evaluate(() => window.__mdTest.door.get("line", "demo-s2").itemId);
   await expect(page.locator(`tr[data-item="${item}"] [data-stock]`)).toHaveAttribute("data-stock", "below");
-  await page.getByLabel("Show archived").check();
+  await page.getByLabel("Show deleted").check();
   const count = await page.getByTestId("count").innerText();
   const [shown, of] = count.match(/(\d+) of (\d+)/).slice(1).map(Number);
   expect(shown).toBeLessThanOrEqual(of);

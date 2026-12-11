@@ -13,7 +13,7 @@ export default function AdjustDialog({ line, item, placeName, kind, store, me, c
   // Q78 = A (B399): a delivery may bring a new lot or expiry; empty = the line's own (the amount joins this line, as before)
   const [lot, setLot] = useState("");
   const [exp, setExp] = useState("");
-  const verb = out ? "Dispense" : "Restock";
+  const verb = out ? "Take out" : "Restock";
   const unit = item.unit ? ` ${String(item.unit)}` : "";
 
   if (item.controlled) {
@@ -21,7 +21,7 @@ export default function AdjustDialog({ line, item, placeName, kind, store, me, c
       <Dialog title={`${verb}: ${String(item.name)}`} onClose={close} testid="adjust" footer={<>
         <button type="button" className="btn" onClick={close}>Close</button>
         <button type="button" className="btn primary" onClick={openRegister}>Open the register</button></>}>
-        <p data-testid="cd-note">This is a <b>controlled drug</b>. {out ? "Taking it out" : "Receiving it"} goes through the controlled-drug register, with {out ? "a doctor's approval, " : ""}a witness and the running balance. There is no plain {out ? "dispense" : "restock"}.</p>
+        <p data-testid="cd-note">This is a <b>controlled drug</b>. {out ? "Taking it out" : "Receiving it"} goes through the controlled-drug register, with the running balance (a nurse: with {out ? "a doctor's approval and " : ""}a witness). There is no plain {out ? "take out" : "restock"}.</p>
       </Dialog>
     );
   }
@@ -32,7 +32,7 @@ export default function AdjustDialog({ line, item, placeName, kind, store, me, c
       if (!out && typeof store.restock === "function") {
         const r = await store.restock(me, line.id, v, { lot, expiry: exp });
         done(restockDone(r, { amount: v.trim(), item: String(item.name), place: placeName(line.locationId), wasLot: line.lot ?? "", date: (d) => (isCalendarDate(d) ? formatCalendarDate(d, "long") : String(d)) }));
-      } else { const now = await store.adjust(me, line.id, kind, v); done(`${out ? "Dispensed" : "Restocked"} ${v.trim()} · ${String(item.name)} now ${now}`); }
+      } else { const now = await store.adjust(me, line.id, kind, v); done(`${out ? "Taken out:" : "Restocked"} ${v.trim()} · ${String(item.name)} now ${now}`); }
     }
     catch (e) { setWhy(String(e.message || e)); }
   };

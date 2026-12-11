@@ -242,7 +242,7 @@ test("B252 B257 B259 the register: archived controlled drugs under “Former con
   await page.evaluate(() => { const r = window.__mdTest.register; if (!r.formerDrugs().some(i => i.id === "demo-i5")) throw new Error("not archived: " + JSON.stringify(window.__mdTest.door.get("item", "demo-i5"))); });
   await expect(page.getByTestId("former-drugs")).toBeVisible();
   await page.locator('[data-drug="demo-i5"]').click();
-  await expect(page.getByTestId("former")).toContainText("Archived");
+  await expect(page.getByTestId("former")).toContainText("Deleted");
   await expect(page.getByTestId("archived-stock")).toContainText("still hold");
   await expect(page.getByTestId("ledger").locator("tbody tr").first()).toBeVisible();   // its register is shown
 });
@@ -281,7 +281,7 @@ test("B261 an item named like a controlled drug, waiting for the Head Doctor: it
   await go("items");
   await page.getByText("Morphine sulfate 5 mg (demo)").first().click();
   await expect(page.getByTestId("same-drug-wait")).toContainText("Its stock can't change here until a doctor decides");   // Q80: any doctor (was: the Head Doctor)
-  for (const b of [/^Restock/, /^Dispense/, "Move", "Edit"]) await expect(page.getByTestId("item-page").getByRole("button", { name: b })).toHaveCount(0);
+  for (const b of [/^Restock/, /^Take out/, "Move", "Edit"]) await expect(page.getByTestId("item-page").getByRole("button", { name: b })).toHaveCount(0);
 });
 
 test("B264 a click beside a box or Escape with typed work asks “Throw away what you typed?”; an untouched box closes at once", async () => {

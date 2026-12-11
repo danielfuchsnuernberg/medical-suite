@@ -1,5 +1,20 @@
 # HANDOVER — REACH Medical Suite
 
+## 11 Dec 2026, 10.0 Inventory
+- **Newest (0.3.15, installed on Danny's Mac and both Latest Version folders):** B514 button instead of tick box; B515 tidy rows. Next: Danny tries it; midnight pass; install on the other Mac.
+- **Stage:** [Workflow B · step 10 — 🟡] **0.3.14 installed** on Danny's Mac and in both Latest Version folders, **not committed**. The other Mac needs it too (format 3).
+- **Next:** Danny tries it; midnight pass; commit on his word; his Library issues.
+- **Open:** B509–B512. Hidden test run: MD_TEST_HIDDEN=1 npx playwright test (after npm run build -w apps/desktop).
+
+## Chat handover (11 Dec 2026, end of 9.0 Inventory → 10.0 Inventory)
+- **Stage:** [Stage 8 — Testing — 🟡] MD5 Medical Library, plus Workflow B for Danny's new Library issues. Installed on Danny's Mac: **0.3.13** (also in iCloud › 🍍 You & Me › REACH Medical Suite-Trial › Latest Version). Pushed up to 098f00e.
+- **Done in 9.0:** Library Stage 8 (5 attack rounds, B449–B478, round 5 clean) · design scan and fixes (B479–B501) · Home Library tile · 1,119 unit tests.
+- **Not green:** midnight pass of 10 Dec: 329 passed, 2 failed, 2 skipped (also alone): **B502** (B420/B421, Item list columns stay put) and **B503** (design scan B, long real-like data). Not looked into yet. See BUGS.md and docs/test-runs.md.
+- **Uncommitted:** BUGS.md, CHECKLIST.md, docs/test-runs.md and this handover; some docs/*.png rewritten by test runs (never commit those).
+- **Waiting for Danny:** his new Library issues (he brings them in 10.0) · print one page and judge sharpness · make GitHub private (Q58).
+- **Open points:** Stage 9 audit after Stage 8 (includes the PDF-copy risk noted in SECURITY-LOG.md). The rule book changed on 9–11 Dec (fresh checker signs off, click logic check, reliability check, CONTRACTS.md and SECURITY.md files): read it first.
+- **Next step:** read B502/B503, take Danny's Library issues, run Workflow B for all of them together.
+
 ## What exists
 **Release 1 of REACH Medical Suite (REACH code MD; Inventory is MD1) is built, tested and audited (28 Nov 2026).** It is an installed desktop program (Electron, React, TypeScript) for REACH's medical side: medication and medical supplies in the Store and the MedEvac bags, the controlled-drug register, staff and training. All 15 release-1 features (F1–F15) are in `CHECKLIST.md` › Master Feature Checklist, each line ticked with the test that proves it.
 

@@ -1,7 +1,7 @@
 // Inventory (F8) behind the store door: add, edit, move, archive, restore, delete for good.
 // Every rule is checked here, against the actor as stored now, one change at a time (as Accounts, B27).
 // Rights (F2.7): View looks only; Work and Manage change and archive stock; delete for good only Manage, a mistake, within 24 hours.
-import { can, checkDelete, stockRefusal, nextNumber, wholeNumber, itemNameProblem, matchingLine, expiryProblem, newRecordId, nameKey, controlledKey, nearKey, cleanItemName, mixedScript, foldLookalikes, registerNamesStock, sameDrugKey, sameOrNearDrugOf, todayIn, formatCalendarDate, formatTimeIn, loadUndoneBy, type StoredRecord, type Plan } from "@md/core";
+import { can, checkDelete, stockRefusal, nextNumber, wholeNumber, itemNameProblem, matchingLine, expiryProblem, newRecordId, nameKey, controlledKey, nearKey, cleanItemName, mixedScript, foldLookalikes, registerNamesStock, sameDrugKey, sameOrNearDrugOf, todayIn, formatCalendarDate, formatTimeIn, loadUndoneBy, type StoredRecord, type Plan, mayApprove } from "@md/core";
 import { Door } from "./door";
 import { saveOf } from "./incoming";
 import { Refused, keeping, createArrival } from "./accounts";
@@ -14,7 +14,7 @@ export interface ItemEdit { name?: unknown; categoryId?: unknown; unit?: unknown
  *  changes. Used for ordinary items here and for controlled drugs by a doctor (registerStore.editControlled). */
 export function itemEditData(door: Door, itemId: string, v: ItemEdit): Record<string, unknown> | null {
   const it = door.get("item", itemId); if (!it) throw new Refused("That item isn't there any more.");
-  if (it.state !== "Active") throw new Refused("Restore the item first.");
+  if (it.state !== "Active") throw new Refused("Bring the item back first.");
   const out: Record<string, unknown> = {};
   if (v.name !== undefined) {
     const name = cleanItemName(String(v.name ?? "")).trim().replace(/\s+/g, " ");
@@ -62,7 +62,7 @@ export class InventoryStore {
 
   /** Checks the values of a line; returns them clean, or throws with the reason. */
   private values(v: LineValues) {
-    const q = wholeNumber(v.qty, { min: 0, what: "amount on hand" }); if (!q.ok) throw new Refused(q.why);
+    const q = wholeNumber(v.qty, { min: 0, what: "amount in stock" }); if (!q.ok) throw new Refused(q.why);
     const rs = String(v.required ?? "").trim();
     const r = rs === "" ? null : wholeNumber(rs, { min: 0, what: "required amount" });
     if (r && !r.ok) throw new Refused(r.why);
@@ -81,7 +81,7 @@ export class InventoryStore {
       { const k = sameDrugKey(p.name); const cd = this.door.records("item").find(i => i.controlled === true && sameDrugKey(String(i.name)) === k);   // B215
         if (k && cd) throw new Refused(`“${p.name}” is the controlled drug “${String(cd.name)}”. Its stock comes in through the register (Controlled drugs in the menu), not as a new item.`); }
       this.place(p.locationId);
-      const q = wholeNumber(p.qty, { min: 0, what: "amount on hand" }); if (!q.ok) throw new Refused(q.why);
+      const q = wholeNumber(p.qty, { min: 0, what: "amount in stock" }); if (!q.ok) throw new Refused(q.why);
       const itemId = newRecordId();
       const cat = p.categoryId && this.door.get("category", p.categoryId)?.state === "Active" ? p.categoryId : null;
       await this.kept.applyAll([
@@ -128,7 +128,7 @@ export class InventoryStore {
   addLine(actor: StoredRecord, itemId: string, locationId: string, v: LineValues) {
     return this.one(async () => {
       const me = this.allowed(actor, "changeStock");
-      const it = this.item(itemId); if (it.state !== "Active") throw new Refused("Restore the item first.");
+      const it = this.item(itemId); if (it.state !== "Active") throw new Refused("Bring the item back first.");
       if (it.controlled === true) throw new Refused(InventoryStore.CD_REGISTER);   // B35: a new place for a controlled drug is a Receive in the register
       this.notSameDrug(itemId);                                                     // B215
       this.place(locationId);
@@ -153,7 +153,7 @@ export class InventoryStore {
   private notSameDrug(itemId: string) { const why = this.sameDrugProblem(itemId); if (why) throw new Refused(why); }
   static sameDrugText = (name: string, drug: string, how: "same" | "near" = "same") => `“${name}” has ${how === "same" ? "the same name as" : "a name close to"} the controlled drug “${drug}”. Its stock can't change here until a doctor decides whether it is that drug: ask a doctor to answer it on Controlled drugs (in the menu). If it is a different drug, its stock changes here as usual again; if it is the same drug, it becomes a controlled drug and its stock moves only through the register.`;
   static MIXED = "This name mixes alphabets: some letters only look like ordinary ones (for example a Cyrillic “М” or a dotless “ı”). Type it again using one keyboard.";
-  static CD_REGISTER = "This is a controlled drug. Its stock changes only through the controlled-drug register (Controlled drugs in the menu), with a witness and the running balance.";
+  static CD_REGISTER = "This is a controlled drug. Its stock changes only through the controlled-drug register (Controlled drugs in the menu), with the running balance.";
 
   /** F9: restock (+) or dispense (−). A whole number, 1 or more; never more out than is there; logged old → new. */
   adjust(actor: StoredRecord, lineId: string, kind: "restock" | "dispense", amount: unknown) {
@@ -422,7 +422,7 @@ export class InventoryStore {
     return this.one(async () => {
       const me = this.allowed(actor, "changeStock");
       const l = this.line(lineId);
-      if (l.state !== "Active") throw new Refused("Restore the line first.");
+      if (l.state !== "Active") throw new Refused("Bring it back to this place first.");
       if (this.controlled(l)) throw new Refused(InventoryStore.CD_REGISTER);
       this.notSameDrug(String(l.itemId));                                           // B215
       if (toLocationId === l.locationId) throw new Refused("Pick a different place to move to.");
@@ -475,10 +475,39 @@ export class InventoryStore {
       const me = this.allowed(actor, "archiveStock");
       const r = type === "line" ? this.line(id) : this.item(id);
       if (r.state === "Active") return;
-      if (type === "line" && this.door.get("item", String(r.itemId))?.state !== "Active") throw new Refused("Restore the item first.");
+      if (type === "line" && this.door.get("item", String(r.itemId))?.state !== "Active") throw new Refused("Bring the item back first.");
       if (type === "line" && this.controlled(r) && Number(r.qty) !== 0) throw new Refused(InventoryStore.CD_REGISTER);   // B35: restoring would put it back on the shelves
       if (type === "line" && Number(r.qty) !== 0) this.notSameDrug(String(r.itemId));   // B215
       await this.kept.apply({ recordType: type, recordId: id, op: "restore", data: {}, by: me.id });
+    });
+  }
+
+  // ---- B506 (Q124 = A, 11 Dec 2026): "Delete item" in one step, whatever the stock; kept in history; "Bring back" ----
+  /** The item and every place it is in leave all lists in one save. A controlled drug goes through the register (deleteDrug). */
+  deleteItem(actor: StoredRecord, itemId: string) {
+    return this.one(async () => {
+      const me = this.allowed(actor, "archiveStock");
+      const r = this.item(itemId);
+      if (r.state !== "Active") return;
+      if (r.controlled === true) throw new Refused("A doctor deletes a controlled drug: its stock goes through the register.");
+      const lines = this.door.records("line").filter(l => l.itemId === itemId && l.state === "Active");
+      if (lines.some(l => Number(l.qty) !== 0)) this.notSameDrug(itemId);   // B215
+      await this.kept.applyAll([...lines.map(l => ({ recordType: "line" as const, recordId: l.id, op: "archive" as const, data: {}, by: me.id })),
+        { recordType: "item" as const, recordId: itemId, op: "archive" as const, data: {}, by: me.id }]);
+    });
+  }
+  /** A deleted item comes back with the places (and amounts) it had when it was deleted. */
+  bringBack(actor: StoredRecord, itemId: string) {
+    return this.one(async () => {
+      const me = this.allowed(actor, "archiveStock");
+      const r = this.item(itemId);
+      if (r.state === "Active") return;
+      if (r.controlled === true && !mayApprove(me)) throw new Refused("Only a doctor brings back a controlled drug.");
+      const lines = this.door.deletedWithItem(itemId).map(id => this.door.get("line", id))
+        .filter((l): l is StoredRecord => !!l && l.state !== "Active" && this.door.get("location", String(l.locationId))?.state === "Active");
+      if (lines.some(l => Number(l.qty) !== 0)) this.notSameDrug(itemId);
+      await this.kept.applyAll([{ recordType: "item" as const, recordId: itemId, op: "restore" as const, data: {}, by: me.id },
+        ...lines.map(l => ({ recordType: "line" as const, recordId: l.id, op: "restore" as const, data: {}, by: me.id }))]);
     });
   }
 

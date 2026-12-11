@@ -32,8 +32,8 @@ export default function StockList({ inv, today, dateStyle, filter, setFilter, op
   const statusOf = (l) => ps.get(l.id) ?? stockStatus(l, { store: isStore(l.locationId) });
   const toCheck = lines.filter(l => l.toCheck).length;                        // B76: lines the trial loaded with a guess
   const shown = listLines(lines, archivedLines, f, today, itemOf).filter(l => !f.toCheck || l.toCheck);
-  // Danny, 9 Dec 2026: a column that is "—" in every shown row gives its room to the names
-  const noCat = shown.length > 0 && shown.every(l => !itemOf(l.itemId)?.categoryId), noReq = shown.length > 0 && shown.every(l => l.required === null || l.required === undefined);
+  // Danny, 9 Dec 2026: a column that is "—" in every row gives its room to the names; judged over all lines, so filtering moves nothing (B421, B502)
+  const noCat = lines.length > 0 && lines.every(l => !itemOf(l.itemId)?.categoryId), noReq = lines.length > 0 && lines.every(l => l.required === null || l.required === undefined);
   const r = loc ? readiness(lines.filter(l => l.locationId === loc.id), today) : null;
   const filtered = !!(f.locationId || f.categoryId || f.stock || f.expiry || f.toCheck);   // B69: the place is a filter too
   const usedCats = new Set([...lines, ...archivedLines].map(l => items.get(l.itemId)?.categoryId).filter(Boolean));
@@ -94,7 +94,7 @@ export default function StockList({ inv, today, dateStyle, filter, setFilter, op
           <option value="expiry">Expiry (soonest first)</option>
           <option value="qtyLow">Amount (lowest first)</option>
         </select>
-        <label className="check inline small"><input type="checkbox" checked={!!f.archived} onChange={e => set("archived", e.target.checked)} /><span>Show archived</span></label>
+        <label className="check inline small"><input type="checkbox" checked={!!f.archived} onChange={e => set("archived", e.target.checked)} /><span>Show removed</span></label>
         {toCheck || f.toCheck ? <label className="check inline small"><input type="checkbox" checked={!!f.toCheck} onChange={e => set("toCheck", e.target.checked)} /><span>Only lines to check ({toCheck})</span></label> : null}
         {filtered ? <button type="button" className="btn small" onClick={() => setFilter({ sort: f.sort, archived: f.archived })}>Clear filters</button> : null}
       </div>
@@ -110,7 +110,7 @@ export default function StockList({ inv, today, dateStyle, filter, setFilter, op
         {shown.length === 0 ? <p className="empty">No lines match these filters.</p> : (
           <div className="tscroll">   {/* B423: in a very narrow window the list scrolls sideways instead of chopping words */}
           <table className="table stock fixed" data-testid="lines">
-            <thead><tr><th>Item</th><th className={"hide-sm c-cat gw-1" + (noCat ? " col-empty" : "")}>Category</th>{loc ? null : <th className="c-place gw-2">Place</th>}<th className="c-num">On hand</th><th className={"c-req gw-3" + (noReq ? " col-empty" : "")} title={loc ? undefined : "Required in a bag, reorder level in the Store"}>{loc ? (loc.kind === "store" ? "Reorder at" : "Required") : "Required"}</th><th className="c-stock">Stock</th><th className="c-date">Expiry</th>{work ? <th className="c-acts"><span className="sr">Restock or dispense</span></th> : null}</tr></thead>
+            <thead><tr><th>Item</th><th className={"hide-sm c-cat gw-1" + (noCat ? " col-empty" : "")}>Category</th>{loc ? null : <th className="c-place gw-2">Place</th>}<th className="c-num">In stock</th><th className={"c-req gw-3" + (noReq ? " col-empty" : "")} title={loc ? undefined : "Required in a bag, reorder level in the Store"}>{loc ? (loc.kind === "store" ? "Reorder at" : "Required") : "Required"}</th><th className="c-stock">Stock</th><th className="c-date">Expiry</th>{work ? <th className="c-acts"><span className="sr">Restock or take out</span></th> : null}</tr></thead>
             <tbody>
               {shown.map(l => {
                 const store = isStore(l.locationId);
@@ -120,7 +120,7 @@ export default function StockList({ inv, today, dateStyle, filter, setFilter, op
                 return (
                   <tr key={l.id} data-line={l.id} className={`click${arch ? " archived" : ""}`} onClick={() => openItem(l.itemId)}>
                     <td><button type="button" className="rowlink" onClick={(e) => { e.stopPropagation(); openItem(l.itemId); }}>{String(it?.name ?? "?")}</button>
-                      {arch ? <span className="badge b-muted nodot arch">Archived</span> : null}
+                      {arch ? <span className="badge b-muted nodot arch">Removed</span> : null}
                       {loc ? null : <div className="muted lot place-under" data-testid="place-under">{placeName(l.locationId)}</div>}{l.lot ? <div className="muted lot">Lot {String(l.lot)}</div> : null}
                       {l.toCheck ? <span className="badge b-warning nodot arch" title={String(l.toCheck)} data-testid="to-check">To check</span> : null}
                       {lossIds && lossIds.has(`line:${l.id}`) ? <span className="badge b-warning nodot arch" data-testid="loss-check">made after a right was lost: check</span> : null}</td>
@@ -132,7 +132,7 @@ export default function StockList({ inv, today, dateStyle, filter, setFilter, op
                     <td><ExpiryBadge expiry={l.expiry} bad={l.expiryBad} today={today} dateStyle={dateStyle} /></td>
                     {work ? <td className="acts-cell" onClick={e => e.stopPropagation()}>{arch ? null : <>
                       <button type="button" className="iconbtn" aria-label={`Restock ${String(it?.name ?? "")} in ${placeName(l.locationId)}`} title="Restock (+)" onClick={() => setAdj({ lineId: l.id, kind: "restock" })}><Icon name="plus" width={15} stroke={2.2} /></button>
-                      <button type="button" className="iconbtn" aria-label={`Dispense ${String(it?.name ?? "")} in ${placeName(l.locationId)}`} title="Dispense (−)" onClick={() => setAdj({ lineId: l.id, kind: "dispense" })}><Icon name="minus" width={15} stroke={2.2} /></button></>}</td> : null}
+                      <button type="button" className="iconbtn" aria-label={`Take out ${String(it?.name ?? "")} in ${placeName(l.locationId)}`} disabled={Number(l.qty) <= 0} title={Number(l.qty) <= 0 ? "Nothing in stock to take out" : "Take out (−)"} onClick={() => setAdj({ lineId: l.id, kind: "dispense" })}><Icon name="minus" width={15} stroke={2.2} /></button></>}</td> : null}
                   </tr>
                 );
               })}
@@ -163,7 +163,7 @@ export function AddItem({ inv, at, close, go }) {
         <label className="field"><span>Category</span><select aria-label="Category of the new item" value={v.categoryId} onChange={set("categoryId")}><option value="">No category</option>{inv.categories.map(c => <option key={c.id} value={c.id}>{String(c.name)}</option>)}</select></label>
         <label className="field"><span>Counted in</span><input aria-label="Counted in" value={v.unit} onChange={set("unit")} placeholder="pack, tab, box…" /></label>
         <label className="field"><span>First place</span><select aria-label="First place" value={v.locationId} onChange={set("locationId")}>{inv.locations.map(l => <option key={l.id} value={l.id}>{String(l.name)}</option>)}</select></label>
-        <label className="field"><span>On hand</span><input aria-label="On hand" inputMode="numeric" value={v.qty} onChange={set("qty")} /></label>
+        <label className="field"><span>In stock</span><input aria-label="In stock" inputMode="numeric" value={v.qty} onChange={set("qty")} /></label>
       </div>
       {why ? <div className="form-err" role="alert" data-testid="refusal">{why}</div> : null}
     </Dialog>

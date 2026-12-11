@@ -532,3 +532,17 @@ The Library is F20 in the main feature list. Its parts are F20.1–F20.10; each 
 | Q120 | How are patient photos kept out of the Library? | **A: one tick for photos/videos + name check** · B: name check only · C: a tick per photo | **A** (9 Dec, on the page) |
 
 Screen approved, build plan approved, **GO** (9 Dec, on https://claude.ai/artifact/UmbvzPQKP57c2DUiErtjKT). Q120 adds one line to the Master Checklist (F20.2), now 51 lines.
+
+### 11 Dec 2026, Inventory reports (during Stage 8, MD5) → Workflow B
+- Danny: "A Doctor does not need a Witness to Make a Drug controlled, or take out a Controlled drug, or make a controlled drug uncontrolled." / "A Doctor should not need a Witness to take out a drug at all." / "A Doctor should be the highest Authority."
+- Danny: "Doctors and nurses want to delete items, no matter how much stock they have. Maybe confirm before delete to prevent accidental delete, but keep it easy."
+- Danny: the "Expires in 52 days" pill "looks awful. Very unprofessional." Question: "What does 'Take out' mean?"
+- Danny: "Come up with plan, and please do not test and block my screen until later." → B504–B508, questions Q121–Q126.
+
+**Answers (11 Dec 2026, page https://claude.ai/artifact/JnVrCqyiENWEymAseHWUn3, `answers` collection):**
+- Q121 = A: "Take out" everywhere (also for ordinary stock, instead of "Dispense").
+- Q122 = A: a doctor does every controlled-drug action alone with the PIN (Take out, Receive, Move, Correct, Count). Replaces Q15 for doctors; nurses unchanged.
+- Q123 = A: no witness field at all for a doctor.
+- Q124 = A: one "Delete item" with one confirm; it can be brought back. Danny's note: "How can it be brought back?"
+- Q125 = B: deleting a controlled drug with stock takes it out in the register itself (doctor only, reason and PIN).
+- Q126 = A: "52 days left", wider column. Danny's note: "This kind of issue has a name. Can you find the name for it and add a test to the test list" → content overflow (the label spills out of its box and overlaps its neighbour).

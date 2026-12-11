@@ -30,15 +30,14 @@ test("B427 the controlled-drug box says what is missing: not a doctor / not on t
   await signIn(page, "Cara Demo"); await page.waitForSelector(".shell");
   // Management, not a doctor: unchanged
   await openSaline(page);
-  await expect(page.getByTestId("cd-box")).toContainText("only a doctor changes this");
+  await expect(page.getByTestId("cd-button")).toHaveCount(0);
   await expect(page.getByTestId("cd-why")).toHaveCount(0);
   // Anna becomes a doctor by profession (Management sets it; she types her own code), but nobody puts her on the list
   await page.evaluate(async () => { const t = window.__mdTest; const c = t.accounts.person("demo-p3"); await t.accounts.setProfession(c, "demo-p1", "Doctor"); await t.accounts.setMedicalCode(t.accounts.person("demo-p1"), "DEMO-MD-0427"); });
   await signOut(page); await signIn(page, "Anna Example"); await page.waitForSelector(".shell");
   await openSaline(page);
   await expect(page.getByTestId("cd-why")).toHaveText(LIST);
-  await expect(page.getByTestId("cd-box")).not.toContainText("only a doctor changes this");
-  await expect(page.getByTestId("cd-box").getByLabel("Controlled drug")).toBeDisabled();
+  await expect(page.getByTestId("cd-button")).toHaveCount(0);
   // the rule is unchanged: behind the screen she is still refused
   const why = await page.evaluate(async () => { const t = window.__mdTest; try { await t.register.setControlled(t.accounts.person("demo-p1"), "demo-i2", true, { myPin: "" }); return "ticked"; } catch (e) { return e.message; } });
   expect(why).not.toBe("ticked");
@@ -52,7 +51,7 @@ test("B427 the controlled-drug box says what is missing: not a doctor / not on t
   await signOut(page); await signIn(page, "Dr Ben Sample"); await page.waitForSelector(".shell");
   await openSaline(page);
   await expect(page.getByTestId("cd-why")).toHaveCount(0);
-  await expect(page.getByTestId("cd-box").getByLabel("Controlled drug")).toBeEnabled();
+  await expect(page.getByTestId("cd-button")).toBeVisible();
 });
 
 test("B428 ✕ closes the wrong-password notice on this computer for this person; it stays closed after a restart; a new wrong password shows it again; jobs get no ✕", async () => {

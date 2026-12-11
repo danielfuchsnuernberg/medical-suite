@@ -89,10 +89,10 @@ it("Q83: any doctor (not the Head Doctor) renames a controlled drug with her PIN
   agree(W);
 }, 120_000);
 
-it("Q83: a nurse can't change a controlled drug, in the store or by a change sent straight to the rules; a doctor's archive stays Head-only", async () => {
+it("Q83: a nurse can't change a controlled drug, in the store or by a change sent straight to the rules; any doctor may delete it (B506)", async () => {
   const { W, A, B, drug, anna, drM } = await world(83200);
   await expect(A.reg.editControlled(P(W, 0, anna), drug, { name: "Calmorin nurse" }, PIN("anna"))).rejects.toThrow(/Only a doctor/);
-  // changes as if another computer sent them: the rules refuse a nurse's rename and a non-Head doctor's archive; a doctor's rename passes
+  // changes as if another computer sent them: the rules refuse a nurse's rename; a doctor's rename and delete (archive) pass
   const base = A.d.messages() as Change[];
   let at = Math.max(...base.map(c => c.at)) + 1000, n = 0;
   const forged = (p: any) => ({ ...makeChange({ ...p, at: at++ }), device: "mac-ffffffffff", messageId: `mac-ffffffffff-q83-${++n}` } as unknown as Change);
@@ -103,7 +103,7 @@ it("Q83: a nurse can't change a controlled drug, in the store or by a change sen
   const r = fold([...base, nurse, arch, doc, docOther] as Change[], undefined, { rules: true });
   const why = (c: Change) => r.refused.find(x => x.change.messageId === c.messageId)?.why ?? null;
   expect(why(nurse)).toBe("only a doctor changes a controlled drug");
-  expect(why(arch)).toBe("only the Head Doctor changes a controlled drug");
+  expect(why(arch)).toBe("a controlled drug's stock is taken out in the register before it is deleted");   // B506: the program books it out first, in the same save
   expect(why(doc)).toBe(null);
   expect(why(docOther)).toBe("only the Head Doctor changes a controlled drug");
   void B;

@@ -67,7 +67,7 @@ test("B444 B445: Add a doctor and Set my PIN on your own line, no ✕ on the Hea
 
   // B445: she marks Saline controlled; the box asks her to choose a PIN twice, and saves it with the step
   await page.click('.side [data-view="where"]'); await page.getByTestId("lines").locator(".rowlink", { hasText: "Saline" }).first().click();
-  await page.getByTestId("cd-box").getByLabel("Controlled drug").click();
+  await page.getByTestId("cd-button").click();
   const box = page.getByTestId("cd-confirm");
   await expect(box.getByTestId("my-pin")).toContainText("You have no PIN on this computer yet.");
   const yes = box.getByRole("button", { name: "Yes, make it controlled" });

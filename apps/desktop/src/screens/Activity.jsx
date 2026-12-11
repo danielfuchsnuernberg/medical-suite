@@ -99,7 +99,7 @@ export function LogList({ entries, w, when, open, testid = "log" }) {
                   <span className="what">{w.sentence(e, () => open(e))}</span>
                   {e.op === "delete" && e.was ? <span className="was" data-testid="was">What was there: {Object.entries(e.was).map(([k, v]) => `${w.field(k)} ${w.value(k, v)}`).join(" · ")}</span> : null}
                   {e.op !== "create" && e.changes.length ? (
-                    <span className="changes">{e.changes.map(c => (
+                    <span className="changes">{e.changes.filter(c => !(c.field === "state" && (e.recordType === "item" || e.recordType === "line"))).map(c => (   // “deleted”, “removed” already say it
                       <span key={c.field} className="oldnew" data-field={c.field}>{w.field(c.field)}: {w.value(c.field, c.from)} → {w.value(c.field, c.to)}</span>
                     ))}</span>
                   ) : null}
@@ -242,12 +242,12 @@ export function words(door, log, dateStyle = "long", here = null) {
           return <>restocked {Math.abs(by)} to {link} as a new lot: {lx(e.data.lotFrom, e.data.expiryFrom)} → {lx(e.data.lot, e.data.expiry)}</>;
         }
         if (e.data.kind === "restock") return <>restocked {Math.abs(by)} to {link}</>;
-        if (e.data.kind === "dispense") return <>dispensed {Math.abs(by)} from {link}</>;
+        if (e.data.kind === "dispense") return <>took out {Math.abs(by)} from {link}</>;
         return <>{by < 0 ? "took" : "added"} {Math.abs(by)} {by < 0 ? "from" : "to"} {link}</>;
       }
       case "count": return e.changes.some(c => c.field === "qty") ? <>counted {link}</> : <>counted {link}: the same as before</>;
-      case "archive": return <>archived {kind}{link}</>;
-      case "restore": return <>restored {kind}{link}</>;
+      case "archive": return e.recordType === "item" ? <>deleted {kind}{link}</> : e.recordType === "line" ? <>removed {kind}{link}</> : <>archived {kind}{link}</>;
+      case "restore": return <>brought back {kind}{link}</>;
       // B209: a delete the rules turned into an archive (the person is named in the data, e.g. on a register line): she is kept
       case "delete": return door.get(e.recordType, e.recordId) ? <>archived {kind}{link} <span className="muted" data-testid="was-delete">(was a delete: kept, because the data names this person)</span></> : <>deleted {kind}{link} for good{e.data.reason === "mistake" ? " (a mistake, within 24 hours)" : ""}</>;
       default: return <>{e.op} {kind}{link}</>;

@@ -68,10 +68,10 @@ test("F7.1 filters: place, category, stock level (incl. no required amount), exp
   // show archived: an archived line appears, marked, only when asked
   await save({ recordType: "line", recordId: "demo-s6", op: "archive", data: {} });
   await expect(rows()).toHaveCount(9);
-  await page.getByLabel("Show archived").check();
+  await page.getByLabel("Show removed").check();
   await expect(rows()).toHaveCount(10);
   await expect(page.locator('tr[data-line="demo-s6"]')).toHaveClass(/archived/);
-  await expect(page.locator('tr[data-line="demo-s6"]')).toContainText("Archived");
+  await expect(page.locator('tr[data-line="demo-s6"]')).toContainText("Removed");
 });
 
 test("F7.2 Export CSV holds exactly what the table shows, with local dates (B13)", async () => {

@@ -24,7 +24,7 @@ describe("register (F12)", () => {
     await reg.takeOut(ben(door), out({ qty: 2 }) );
     const rows = reg.ledger(M);
     expect(rows.map(r => [r.line.kind, r.delta, r.balance])).toEqual([["opening", 5, 5], ["out", -2, 3]]);
-    expect(rows[1]).toMatchObject({ status: "booked", doctor: "demo-p2", how: "self", line: { createdBy: "demo-p2", witness: "demo-p4", reason: "Pain relief · case 117", qty: 2 } });
+    expect(rows[1]).toMatchObject({ status: "booked", doctor: "demo-p2", how: "self", line: { createdBy: "demo-p2", witness: null, reason: "Pain relief · case 117", qty: 2 } });
     expect(typeof rows[1].at).toBe("number");
     expect(qty(door, STORE)).toBe(3);                                                      // the stock line moved with it
   });
@@ -80,9 +80,9 @@ describe("register (F12)", () => {
     expect(reg.waitingAll()).toEqual([]);
     expect(reg.ledger(M).find(r => r.line.id === e2)!.status).toBe("queried");
   });
-  it("F12.5 every line has a witness: never yourself, never the approving doctor", async () => {
+  it("F12.5 (Q122) a nurse's line has a witness: never yourself, never the approving doctor; a doctor needs none", async () => {
     const { door, reg } = await open();
-    await expect(reg.takeOut(ben(door), out({ how: "self", witness: "demo-p2" }))).rejects.toThrow("You can't be your own witness.");
+    await expect(reg.takeOut(anna(door), out({ how: "pin", doctor: "demo-p2", pin: DEMO_PIN, witness: "demo-p1" }))).rejects.toThrow("You can't be your own witness.");
     await expect(reg.takeOut(anna(door), out({ how: "pin", doctor: "demo-p2", pin: DEMO_PIN, witness: "demo-p2" }))).rejects.toThrow("The approving doctor can't also be the witness.");
     await expect(reg.takeOut(anna(door), out({ how: "request", doctor: "demo-p2", witness: "demo-p2" }))).rejects.toThrow("The approving doctor can't also be the witness.");
     await expect(reg.receive(anna(door), { itemId: M, locationId: "demo-l0", qty: 1, witness: "demo-p1", reason: "Delivery", myPin: DEMO_PIN })).rejects.toThrow("own witness");
@@ -149,8 +149,8 @@ describe("register (F12)", () => {
   });
   it("F12.10 taking out more than the balance is refused", async () => {
     const { door, reg } = await open();
-    await expect(reg.takeOut(ben(door), out({ qty: 6 }))).rejects.toThrow("Only 5 on hand, so 6 can't be taken.");
-    await expect(reg.takeOut(anna(door), out({ how: "emergency", qty: 6 }))).rejects.toThrow("Only 5 on hand");
+    await expect(reg.takeOut(ben(door), out({ qty: 6 }))).rejects.toThrow("Only 5 in stock, so 6 can't be taken.");
+    await expect(reg.takeOut(anna(door), out({ how: "emergency", qty: 6 }))).rejects.toThrow("Only 5 in stock");
     expect(reg.balance(M)).toBe(5);
     await expect(reg.takeOut(ben(door), out({ how: undefined }))).rejects.toThrow("Say how it is approved");   // never guessed as an emergency
     expect(reg.waitingAll()).toEqual([]);
@@ -164,7 +164,7 @@ describe("register (F12)", () => {
     const bag = reg.placesOf(M).find(l => l.locationId === "demo-l1")!;
     expect(bag).toMatchObject({ qty: 2, lot: "M-3", expiry: "2027-07-24" });
     expect(reg.ledger(M).at(-1)).toMatchObject({ line: { id: m, kind: "moved", qty: 2, witness: "demo-p4", reason: "Store (main) → Bag 1 (adult)" }, delta: 0, balance: 5, doctor: null });
-    await expect(reg.move(anna(door), { itemId: M, lineId: STORE, toLocationId: "demo-l1", qty: 4, witness: "demo-p4", myPin: DEMO_PIN })).rejects.toThrow("Only 3 on hand");
+    await expect(reg.move(anna(door), { itemId: M, lineId: STORE, toLocationId: "demo-l1", qty: 4, witness: "demo-p4", myPin: DEMO_PIN })).rejects.toThrow("Only 3 in stock");
   });
   it("View level can look but not book; a PIN is 6–8 digits (B184, Q63 = A) and stays on this computer", async () => {
     const { door, reg } = await open();
@@ -194,7 +194,6 @@ describe("register for data from before F12", () => {
     await door.apply({ recordType: "line", recordId: "old-line", op: "create", data: { itemId: "old-cd", locationId: "demo-l0", qty: 3, required: null, lot: "", expiry: null }, by: "demo-p3" });
     expect(reg.ledger("old-cd")).toEqual([]);
     await expect(reg.openRegister(anna(door), "old-cd", "demo-p4", DEMO_PIN)).rejects.toThrow("Only a doctor");
-    await expect(reg.openRegister(ben(door), "old-cd", "demo-p2", DEMO_PIN)).rejects.toThrow("own witness");
     await reg.openRegister(ben(door), "old-cd", "demo-p4", DEMO_PIN);
     expect(reg.balance("old-cd")).toBe(3);
     expect(reg.onShelves("old-cd")).toBe(3);

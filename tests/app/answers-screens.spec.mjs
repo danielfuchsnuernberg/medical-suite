@@ -54,20 +54,21 @@ async function addDoctorMia(page) {
 // ---------- Q74 ----------
 test("Q74 the witness types her own password in the take-out box; “No witness here (emergency)” saves “witness to confirm”, which she confirms from her own sign-in", async () => {
   const { page } = await launch(demo(tmp("md-ans-q74-")));
-  await signIn(page, "Dr Ben Sample"); await page.waitForSelector(".shell");
+  await signIn(page, "Anna Example"); await page.waitForSelector(".shell");   // a nurse: only a nurse still needs a witness (B504)
   await page.click('.side [data-view="cd"]');
   await page.getByRole("button", { name: "Take out" }).click();
   const d = page.getByTestId("take-out");
   await d.getByLabel("How many").fill("1");
   await d.getByLabel("Witness", { exact: true }).selectOption({ label: "Dina Test" });
   await d.getByLabel("Reason / case").fill("Pain relief · case 301");
-  await d.getByLabel("Your PIN").fill("1234");
+  await d.getByLabel("Doctor", { exact: true }).selectOption({ label: "Dr Ben Sample" });
+  await d.getByLabel("Doctor's PIN").fill("1234");
   await expect(d.getByTestId("witness-pw")).toContainText("Dina Test, type your password to confirm");
   await expect(d.getByRole("button", { name: "Take out" })).toBeDisabled();          // never sent without her password
   await d.getByLabel("Witness's password").fill("not-hers");
   await d.getByRole("button", { name: "Take out" }).click();
   await expect(d.getByTestId("refusal")).toContainText("That isn't Dina Test's password.");
-  await d.getByLabel("Your PIN").fill("1234");
+  await d.getByLabel("Doctor's PIN").fill("1234");
   await d.getByLabel("Witness's password").fill("demo");
   await d.getByRole("button", { name: "Take out" }).click();
   await expect(d).toHaveCount(0);
@@ -78,7 +79,8 @@ test("Q74 the witness types her own password in the take-out box; “No witness 
   await d.getByLabel("How many").fill("1");
   await d.getByLabel("Witness", { exact: true }).selectOption({ label: "Dina Test" });
   await d.getByLabel("Reason / case").fill("Pain relief · case 302 (night)");
-  await d.getByLabel("Your PIN").fill("1234");
+  await d.getByLabel("Doctor", { exact: true }).selectOption({ label: "Dr Ben Sample" });
+  await d.getByLabel("Doctor's PIN").fill("1234");
   await d.getByLabel("No witness here (emergency)").check();
   await expect(d.getByTestId("witness-pw")).toHaveCount(0);
   await d.getByRole("button", { name: "Take out" }).click();
@@ -88,7 +90,7 @@ test("Q74 the witness types her own password in the take-out box; “No witness 
   await switchTo(page, "Dina Test");
   const box = page.getByTestId("home-witness");
   await expect(box).toContainText("You are named as witness: confirm this register line");
-  await expect(box).toContainText("Out 1 × Morphine 10 mg/ml (demo) · by Dr Ben Sample");
+  await expect(box).toContainText("Out 1 × Morphine 10 mg/ml (demo) · by Anna Example");
   await box.getByLabel("My password to confirm as witness").fill("demo");
   await box.getByRole("button", { name: "Confirm as witness" }).click();
   await expect(box).toHaveCount(0);
@@ -143,9 +145,8 @@ test("Q72 Count: a controlled line is counted by a doctor; the same number write
   await row.getByTestId("cd-count-btn").click();
   await box.getByLabel("Counted").fill(String(where.qty - 1));
   await expect(box.getByTestId("cd-count-diff")).toHaveText("-1 against the register");
-  await box.getByLabel("Witness", { exact: true }).selectOption({ label: "Dina Test" });
+  await expect(box.getByLabel("Witness", { exact: true })).toHaveCount(0);        // B504: a doctor alone
   await box.getByLabel("What the count found").fill("1 ampoule broken");
-  await box.getByLabel("Witness's password").fill("demo");
   await box.getByLabel("Your PIN").fill("1234");
   await box.getByRole("button", { name: "Save the count" }).click();
   await expect(box).toHaveCount(0);

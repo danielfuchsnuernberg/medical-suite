@@ -25,7 +25,7 @@ const TYPES = new Set(["person", "item", "line", "location", "category", "depart
 const KEYS = new Set(["messageId", "at", "by", "app", "recordType", "recordId", "op", "data", "device", "save", "parts", "seen", "format"]);
 /** B241: the format of the change lines this version writes (each new line carries it). A line of a newer format waits until this
  *  computer runs that version (it is never refused); lines without one are older (format 0). */
-export const FORMAT = 2;                      // 2: the Medical Library's records (MD5); older versions wait for the update
+export const FORMAT = 3;                      // 2: the Medical Library (MD5); 3: a doctor books alone (B504); older versions wait for the update
 export const NEWER_WHY = "made by a newer version of the program: it waits until this computer is updated";
 /** B243: the name the lock-out repair (B48) writes under on every computer, so two computers repairing make the very same changes. */
 export const REPAIR_DEVICE = "repair";
@@ -582,8 +582,10 @@ function cdlineProblem(t: Tables, c: Change, d: Record<string, unknown>, by: Sto
     if (kind === "correction") return typeof d.qty === "number" && Number.isInteger(d.qty) && d.qty !== 0 && Math.abs(d.qty) <= AMOUNT_LIMIT ? null : "a correction without a whole number";
     return wholeAtLeast(d.qty, 0) ? null : "a register line without a whole number";
   }
+  // B504 (Q122 = A, 11 Dec 2026): a doctor writes every register line alone: no witness named, none asked for
+  const alone = (d.witness === undefined || d.witness === null) && mayApprove(by) && (d.doctor === undefined || d.doctor === null || d.doctor === c.by) && !d.askedDoctor;
   if (w && !legacy && !((w.level === "Work" || w.level === "Manage") && (w.profession === "Doctor" || w.profession === "Nurse"))) return "a witness is a doctor or a nurse at Work or Manage level";   // B180 (Q65 = A)
-  if (!w || w.state !== "Active" || d.witness === c.by || (d.doctor && d.witness === d.doctor) || (d.askedDoctor && d.witness === d.askedDoctor)) return "a register line without a proper witness";
+  if (!alone && (!w || w.state !== "Active" || d.witness === c.by || (d.doctor && d.witness === d.doctor) || (d.askedDoctor && d.witness === d.askedDoctor))) return "a register line without a proper witness";
   if (kind === "correction") { if (!(typeof d.qty === "number" && Number.isInteger(d.qty) && d.qty !== 0 && Math.abs(d.qty) <= AMOUNT_LIMIT)) return "a correction without a whole number"; }
   else if (!wholeAtLeast(d.qty, kind === "opening" ? 0 : 1)) return "a register line without a whole number";
   if (kind === "opening" || kind === "correction") return d.doctor === c.by && mayApprove(by) ? null : "only a doctor writes an opening or correction line, in their own name";
@@ -798,6 +800,8 @@ export function ruleProblem(t: Tables, c: Change, real: boolean, x: RuleCtx): st
       // B199: a controlled drug (its name, unit, state, anything) is changed only by the Head Doctor; Q80: its mark alone (no longer
       // controlled, with the reason) by any doctor
       // B417 (Q83 = A, 3 Dec 2026): its name, unit and category by any doctor too (the screen asks her PIN)
+      if (c.op === "archive" && cur?.controlled === true && !isHead() && [...(t.get("line")?.values() ?? [])].some(l => l.itemId === cur.id && l.state === "Active" && Number(l.qty) !== 0)) return "a controlled drug's stock is taken out in the register before it is deleted";
+      if ((c.op === "archive" || c.op === "restore") && cur?.controlled === true && isDoc()) return stock ? null : stockWhy(by);   // B506
       if (c.op !== "create" && cur?.controlled === true && !isHead()) {
         const details = c.op === "set" && Object.keys(d).every(k => CD_MARK.has(k) || CD_DETAILS.has(k));
         if (!details) return "only the Head Doctor changes a controlled drug";

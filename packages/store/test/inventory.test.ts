@@ -20,7 +20,7 @@ describe("whole numbers and item names (F8.3, F8.4)", () => {
   it("a duplicate item name is refused, any capitals and spaces, archived too", () => {
     const items = [{ id: "a", name: "Gauze  10×10 cm", state: "Active" }, { id: "b", name: "Old tube", state: "Archived" }];
     expect(itemNameProblem(items, "gauze 10×10 CM")).toBe("“Gauze  10×10 cm” is already there. Open it and add a place instead.");
-    expect(itemNameProblem(items, "old TUBE")).toBe("“Old tube” is already there (archived). Restore it instead.");
+    expect(itemNameProblem(items, "old TUBE")).toBe("“Old tube” is already there (deleted). Bring it back instead.");
     expect(itemNameProblem(items, "  ")).toBe("Give the item a name.");
     expect(itemNameProblem(items, "Gauze 10×10 cm", "a")).toBeNull();
   });
@@ -55,7 +55,7 @@ describe("inventory store (F8)", () => {
   });
   it("F8.2 move all or part, never more; never to the same place; the log says from where to where", async () => {
     const { door, inv } = await open();
-    await expect(inv.move(anna(door), "demo-s1", "demo-l2", 13)).rejects.toThrow("Only 12 on hand, so 13 can't be taken.");
+    await expect(inv.move(anna(door), "demo-s1", "demo-l2", 13)).rejects.toThrow("Only 12 in stock, so 13 can't be taken.");
     await expect(inv.move(anna(door), "demo-s1", "demo-l1", 1)).rejects.toThrow("Pick a different place to move to.");
     await expect(inv.move(anna(door), "demo-s1", "demo-l2", "2.5")).rejects.toThrow("Whole numbers only.");
     const r = await inv.move(anna(door), "demo-s1", "demo-l2", 12);
@@ -114,7 +114,7 @@ describe("inventory store (F8)", () => {
     await expect(inv.archive(anna(door), "item", "demo-i4")).rejects.toThrow("IV cannula 18G still has 1 line in use.");
     await inv.archive(anna(door), "line", "demo-s4");
     await inv.archive(anna(door), "item", "demo-i4");
-    await expect(inv.restore(anna(door), "line", "demo-s4")).rejects.toThrow("Restore the item first.");
+    await expect(inv.restore(anna(door), "line", "demo-s4")).rejects.toThrow("Bring the item back first.");
     await inv.restore(anna(door), "item", "demo-i4");
     await inv.restore(anna(door), "line", "demo-s4");
     expect(line(door, "demo-s4").state).toBe("Active");
@@ -153,9 +153,9 @@ describe("restock and dispense (F9)", () => {
   });
   it("F9.2 taking out more than is there is refused; all of it is allowed", async () => {
     const { door, inv } = await open();
-    await expect(inv.adjust(anna(door), "demo-s2", "dispense", 5)).rejects.toThrow("Only 4 on hand, so 5 can't be taken.");
+    await expect(inv.adjust(anna(door), "demo-s2", "dispense", 5)).rejects.toThrow("Only 4 in stock, so 5 can't be taken.");
     expect(await inv.adjust(anna(door), "demo-s2", "dispense", 4)).toBe(0);
-    await expect(inv.adjust(anna(door), "demo-s4", "dispense", 1)).rejects.toThrow("Only 0 on hand, so 1 can't be taken.");
+    await expect(inv.adjust(anna(door), "demo-s4", "dispense", 1)).rejects.toThrow("Only 0 in stock, so 1 can't be taken.");
   });
   it("F9.3 every booked movement is logged old → new, as restock or dispense", async () => {
     const { door, inv } = await open();

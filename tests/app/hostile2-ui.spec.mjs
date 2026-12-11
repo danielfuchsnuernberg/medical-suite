@@ -124,7 +124,7 @@ test("B130 guide step 10 on a fresh real computer: Management names Dr L. the fi
   await B.p.click('.side [data-view="items"]');
   await B.p.getByLabel("Search items").fill("Morphine");
   await B.p.locator("table[data-testid=items] tbody tr[data-item] .rowlink").first().click();
-  const box = B.p.getByTestId("cd-box").getByLabel("Controlled drug");
+  const box = B.p.getByTestId("cd-button");
   await expect(box).toBeEnabled();
   await box.click();
   const cc = B.p.getByTestId("cd-confirm");
@@ -470,8 +470,7 @@ test("B125 a doctor types her own PIN to take out and to approve; ordinary stock
   await page.getByRole("button", { name: "Take out" }).click();
   const d = page.getByTestId("take-out");
   await d.getByLabel("How many").fill("1");
-  await d.getByLabel("Witness", { exact: true }).selectOption({ label: "Dina Test" });
-  await d.getByLabel("Witness's password").fill("demo");                                              // Q74 = A
+  await expect(d.getByLabel("Witness", { exact: true })).toHaveCount(0);                               // B504: a doctor alone
   await d.getByLabel("Reason / case").fill("Pain relief · case 9 (DEMO)");
   await expect(d.getByLabel("Your PIN")).toBeVisible();
   // B311 (hostile round 7): with the PIN empty the button waits (an empty PIN is never sent: it would count as a wrong one)

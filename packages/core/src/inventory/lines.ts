@@ -20,7 +20,7 @@ export function wholeNumber(raw: unknown, o: { min?: number; max?: number; what?
   const n = Number(s.replace("−", "-")) || 0;   // “−0” is 0
   if (Math.abs(n) > AMOUNT_LIMIT) return { ok: false, why: `That's more than one line can hold (${AMOUNT_LIMIT.toLocaleString("en")}). Check the number.` };
   if (n < min) return { ok: false, why: min === 1 ? `It has to be at least 1. ${n} isn't allowed.` : `It can't be below ${min}.` };
-  if (n > max) return { ok: false, why: `Only ${max} on hand, so ${n} can't be taken.`, tooMany: true };
+  if (n > max) return { ok: false, why: `Only ${max} in stock, so ${n} can't be taken.`, tooMany: true };
   return { ok: true, n };
 }
 
@@ -32,7 +32,7 @@ export function itemNameProblem(items: { id: string; name?: unknown; state?: unk
   const same = items.find(i => i.id !== selfId && String(i.name ?? "").trim().replace(/\s+/g, " ").toLowerCase() === n.toLowerCase());
   if (!same) return null;
   return same.state === "Archived"
-    ? `“${String(same.name)}” is already there (archived). Restore it instead.`
+    ? `“${String(same.name)}” is already there (deleted). Bring it back instead.`
     : `“${String(same.name)}” is already there. Open it and add a place instead.`;
 }
 

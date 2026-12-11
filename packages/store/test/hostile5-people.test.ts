@@ -1,6 +1,6 @@
 // Hostile round 5, fixer "people": B248, B252, B255, B256, B257, B259, B260, B245 (store parts). Invented names only, real PBKDF2.
 import { describe, it, expect } from "vitest";
-import { twoMacs, trialMac, setClock, clock, PIN_L, PIN_M, BackupStore, MemoryFiles, RegisterStore } from "./hostile2Helpers";
+import { twoMacs, trialMac, setClock, clock, PIN_L, PIN_M, BackupStore, MemoryFiles, RegisterStore, nurse2 } from "./hostile2Helpers";
 import { CHANGED_DURING_PIN } from "../src/registerStore";
 const T = 120_000;
 const own = (d: any, before: number) => d.messages().slice(before).filter((c: any) => c.device === d.device() && c.recordType !== "event");
@@ -20,9 +20,10 @@ describe("B248 a sync landing during the PIN check", () => {
   it("a change that leaves the save allowed but different (the witness renamed meanwhile): refused with the plain message", async () => {
     const { A, B, PB, regB } = await twoMacs();
     await regB.setPin(PB(A.drM), PIN_M, PIN_M);
+    const bo = await nurse2(A); await A.d.sync(); await B.sync();
     await A.d.apply({ recordType: "person", recordId: A.anna, op: "set", data: { name: "Anna Renamed" }, by: A.danny });
     const before = B.messages().length;
-    const p = regB.takeOut(PB(A.drM), { itemId: A.morphine, lineId: A.mLine, qty: 1, witness: A.anna, reason: "case 4", how: "self", myPin: PIN_M });
+    const p = regB.takeOut(PB(bo), { itemId: A.morphine, lineId: A.mLine, qty: 1, witness: A.anna, reason: "case 4", how: "pin", doctor: A.drM, pin: PIN_M });
     await B.sync();
     await expect(p).rejects.toThrow(CHANGED_DURING_PIN);
     expect(own(B, before)).toEqual([]);
@@ -76,7 +77,7 @@ describe("B255 B257 register rows keep names, place, lot and expiry as they were
     await A.set.rename(A.P(A.danny), "bag", A.bag, "Bag 1 renamed later");
     const rows = A.reg.ledger(A.morphine);
     const r1 = rows.find(r => r.line.id === out)!, r2 = rows.find(r => r.line.id === req)!;
-    expect(r1.names).toEqual({ by: "Dr L. Example", witness: "Anna Nurse", doctor: "Dr L. Example", askedDoctor: null });
+    expect(r1.names).toEqual({ by: "Dr L. Example", witness: null, doctor: "Dr L. Example", askedDoctor: null });
     expect([r1.place, r1.lot, r1.expiry]).toEqual(["Bag 1 (adult)", "M-1", "2027-07-01"]);
     expect(r2.names).toEqual({ by: "Anna Nurse", witness: "Dr L. Example", doctor: "Dr M. Second", askedDoctor: "Dr M. Second" });
     expect(r2.decision!.names).toEqual({ by: "Dr M. Second" });

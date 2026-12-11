@@ -1,7 +1,7 @@
 // Hostile round 3, the rules (B149–B158, B163, B166, B168, B170, B176–B180): what arrives from another computer is checked the same
 // way on every Mac, and nothing that arrives can stop a Mac. Invented names only.
 import { describe, it, expect } from "vitest";
-import { twoMacs, trialMac, folder, msg, now, Door, MemoryBackend, Accounts, SettingsStore, RegisterStore, BackupStore, MemoryFiles, PIN_L, PIN_M, tables } from "./hostile2Helpers";
+import { twoMacs, trialMac, folder, msg, now, Door, MemoryBackend, Accounts, SettingsStore, RegisterStore, BackupStore, MemoryFiles, PIN_L, PIN_M, tables, nurse2 } from "./hostile2Helpers";
 import { fold } from "../src";
 import { shapeProblem, sortArrivals, MAX_EVENTS_PER_COMPUTER } from "../src/incoming";
 import { mayApprove, type Change } from "@md/core";
@@ -383,7 +383,7 @@ describe("B178 the register's people and stock are never deleted (rules)", () =>
     const A = await trialMac();
     const bea = (await A.acc.addPerson(A.P(A.danny), { name: "Bea Witness", job: "Nurse", level: "Work" })).id;
     await A.acc.setProfession(A.P(A.danny), bea, "Nurse");
-    await A.reg.takeOut(A.P(A.drL), { itemId: A.morphine, lineId: A.mLine, qty: 1, witness: bea, reason: "Pain · case 3", how: "self", myPin: PIN_L });
+    await A.reg.takeOut(A.P(await nurse2(A)), { itemId: A.morphine, lineId: A.mLine, qty: 1, witness: bea, reason: "Pain · case 3", how: "pin", doctor: A.drL, pin: PIN_L });
     const ms = [msg({ recordType: "person", recordId: bea, op: "delete", data: { reason: "mistake" }, by: A.danny }),
       msg({ recordType: "item", recordId: A.morphine, op: "delete", data: { reason: "mistake" }, by: A.anna }),
       msg({ recordType: "line", recordId: A.mLine, op: "delete", data: { reason: "mistake" }, by: A.anna })];

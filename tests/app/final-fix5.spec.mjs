@@ -121,9 +121,9 @@ test("B387 B385 the restore box and the other Mac's question name the work the r
   await expect(und).toContainText("It also undoes work done after the backup");
   const para = und.locator("li").filter({ hasText: "Paracetamol (B387) in Store" });
   await expect(para).toContainText("Pia Example's count of 500 on this computer");
-  await expect(para).toContainText(/Nora Testnurse's dispense of 4 on (?!this computer)\S/);
+  await expect(para).toContainText(/Nora Testnurse's take-out of 4 on (?!this computer)\S/);
   await expect(para).toContainText(/are undone: it goes down from 500 to 418$/);
-  await expect(und).toContainText(/Gauze \(B385\) in Store: Nora Testnurse's dispense of 3 on (?!this computer).+ is undone: it goes up from 27 to 30/);
+  await expect(und).toContainText(/Gauze \(B385\) in Store: Nora Testnurse's take-out of 3 on (?!this computer).+ is undone: it goes up from 27 to 30/);
   await expect(und).not.toContainText("Cannula");
   await box.getByRole("checkbox").check();
   await box.getByRole("button", { name: "Restore", exact: true }).click();
@@ -150,7 +150,7 @@ test("B387 B385 the restore box and the other Mac's question name the work the r
   await expect(hb.getByTestId("home-restore-list")).toContainText("sets back Gauze (B385) in Store to 30");
   await expect(hb.getByTestId("home-restore-lose")).toHaveCount(0);   // B385: never "set back" for work that stays
   await expect(hb.getByTestId("home-restore-kept")).toHaveText("Gauze (B385) in Store: Pia Example's restock of 5 stays, on top of the restore: it ends at 35");
-  await expect(hb.getByTestId("home-restore-undone")).toContainText("Nora Testnurse's dispense of 4 on this computer");
+  await expect(hb.getByTestId("home-restore-undone")).toContainText("Nora Testnurse's take-out of 4 on this computer");
   await expect(hb.getByTestId("home-restore-undone")).toContainText(/Pia Example's count of 500 on (?!this computer)\S/);
   await hb.getByRole("button", { name: "Yes, take it over" }).click();
   await expect(hb).toHaveCount(0);

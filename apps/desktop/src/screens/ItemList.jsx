@@ -2,6 +2,7 @@ import { useState } from "react";
 import { itemRows, filterItems, itemsCsv, ITEM_STATUS_WORD, can, mayChangeStock, csvFileName, shownNumbers } from "@md/core";
 import Icon from "../components/Icon.jsx";
 import ExpiryBadge from "../components/ExpiryBadge.jsx";
+import { DeleteMany } from "../components/DeleteItems.jsx";
 import { AddItem } from "./StockList.jsx";
 
 // B74 (A5, Q41 = A) — the Item list (F22): one row per item, its stock added up over every place.
@@ -12,6 +13,7 @@ const STATUS_BADGE = { below: "b-danger", out: "b-danger", expired: "b-danger", 
 
 export default function ItemList({ inv, door, me, today, dateStyle, openItem, store, toast, tick, filter, setFilter }) {
   const [adding, setAdding] = useState(false);
+  const [deleting, setDeleting] = useState(null);   // B506: the ticked items waiting for the confirm
   const [picked, setPicked] = useState(() => new Set());   // B415 (Q82 = A): items ticked for "Put in category"
   const [toCat, setToCat] = useState("");
   const [bulkWhy, setBulkWhy] = useState("");
@@ -33,7 +35,7 @@ export default function ItemList({ inv, door, me, today, dateStyle, openItem, st
   const outOf = f.archived ? rows.length : active;                          // B112: “11 of 9” never again
 
   // B415: only items still shown count as ticked (a filter or an archive hides the others)
-  const noCat = shown.length > 0 && shown.every(r => !r.categoryId);   // Danny, 9 Dec 2026: an all-"—" column gives its room to the names
+  const noCat = rows.length > 0 && rows.every(r => !r.categoryId);   // Danny, 9 Dec 2026: an all-"—" column gives its room to the names
   const tickedIds = shown.filter(r => picked.has(r.id) && !r.archived).map(r => r.id);
   const pickable = shown.filter(r => !r.archived);
   const allTicked = pickable.length > 0 && pickable.every(r => picked.has(r.id));
@@ -66,13 +68,13 @@ export default function ItemList({ inv, door, me, today, dateStyle, openItem, st
           <option value="">All categories</option>
           {cats.map(c => <option key={c.id} value={c.id}>{String(c.name)}</option>)}
         </select>
-        <label className="check inline small"><input type="checkbox" checked={!!f.archived} onChange={e => set("archived", e.target.checked)} /><span>Show archived</span></label>
+        <label className="check inline small"><input type="checkbox" checked={!!f.archived} onChange={e => set("archived", e.target.checked)} /><span>Show deleted</span></label>
         {f.q || f.categoryId ? <button type="button" className="btn small" onClick={() => setFilter({ archived: f.archived })}>Clear filters</button> : null}
       </div>
       {/* Q93 = A (7 Dec 2026): no banner here; Home says it once (and the controlled-drug box says it where it applies) */}
       <section className="panel">
         <div className="panel-head">
-          <div><h2>All items</h2><p className="muted" data-testid="count">{shown.length} of {outOf} {outOf === 1 ? "item" : "items"}{f.archived ? " (archived ones too)" : ""} · totals over the Store and every bag</p></div>
+          <div><h2>All items</h2><p className="muted" data-testid="count">{shown.length} of {outOf} {outOf === 1 ? "item" : "items"}{f.archived ? " (deleted ones too)" : ""} · totals over the Store and every bag</p></div>
           <div className="acts">
             {shown.length ? <button type="button" className="btn small" onClick={exportCsv}><Icon name="download" width={14} stroke={2} />Export CSV</button> : null}
             {work ? <button type="button" className="btn small primary" onClick={() => setAdding(true)}><Icon name="plus" width={14} stroke={2.2} />Add item</button> : null}
@@ -88,6 +90,7 @@ export default function ItemList({ inv, door, me, today, dateStyle, openItem, st
             </select>
             <button type="button" className="btn small primary" disabled={!toCat} onClick={putInCategory}>Put {tickedIds.length} in category</button>
             <button type="button" className="btn small" onClick={() => { setPicked(new Set()); setBulkWhy(""); }}>Untick all</button>
+            <button type="button" className="btn small danger" onClick={() => setDeleting(tickedIds)}>Delete {tickedIds.length} {tickedIds.length === 1 ? "item" : "items"}</button>
             {bulkWhy ? <span className="form-err" role="alert">{bulkWhy}</span> : null}
           </div>) : null}
         {shown.length === 0 ? <p className="empty">{rows.length ? "No items match." : "No items yet."}</p> : (
@@ -100,12 +103,12 @@ export default function ItemList({ inv, door, me, today, dateStyle, openItem, st
                   <td className="muted">{work && !r.archived ? <input type="checkbox" className="tickbox" aria-label={`Tick ${r.name}`} checked={picked.has(r.id)} onClick={e => e.stopPropagation()} onChange={() => toggle(r.id)} /> : null}{nos.get(r.id) || r.itemNo || "—"}</td>
                   <td><button type="button" className="rowlink" onClick={(e) => { e.stopPropagation(); openItem(r.id); }}>{r.name}</button>
                     {r.controlled || r.archived ? <div className="namemarks">{r.controlled ? <span className="badge b-danger nodot" title="Controlled drug">CD</span> : null}
-                    {r.archived ? <span className="badge b-muted nodot">Archived</span> : null}</div> : null}</td>
+                    {r.archived ? <span className="badge b-muted nodot">Deleted</span> : null}</div> : null}</td>
                   <td className={"muted hide-sm gw-1" + (noCat ? " col-empty" : "")}>{r.categoryId ? catName(r.categoryId) : "—"}</td>
-                  <td className="c-num" data-testid="total"><b>{r.total}</b><span className="muted u">{r.unit}</span></td>
-                  <td className="muted hide-sm gw-2 c-right" data-testid="places">{r.places}</td>
+                  <td className="c-num" data-testid="total">{r.archived ? <span className="muted">—</span> : <><b>{r.total}</b><span className="muted u">{r.unit}</span></>}</td>
+                  <td className="muted hide-sm gw-2 c-right" data-testid="places">{r.archived ? "—" : r.places}</td>
                   <td>{r.nextExpiry ? <ExpiryBadge expiry={r.nextExpiry} today={today} dateStyle={dateStyle} /> : <span className="muted">—</span>}</td>
-                  <td><span className={`badge ${STATUS_BADGE[r.status]}`} data-stock={r.status}>{ITEM_STATUS_WORD[r.status]}</span></td>
+                  <td>{r.archived ? <span className="muted">—</span> : <span className={`badge ${STATUS_BADGE[r.status]}`} data-stock={r.status}>{ITEM_STATUS_WORD[r.status]}</span>}</td>
                 </tr>
               ))}
             </tbody>
@@ -113,6 +116,7 @@ export default function ItemList({ inv, door, me, today, dateStyle, openItem, st
           </div>
         )}
       </section>
+      {deleting ? <DeleteMany ids={deleting} me={me} door={door} store={store} close={() => setDeleting(null)} done={(t) => { setDeleting(null); setPicked(new Set()); toast(t, "success"); }} /> : null}
       {adding ? <AddItem inv={inv} close={() => setAdding(false)} go={async (p) => { const id = await store.addItem(me, p); setAdding(false); toast("Item added. Set its required amount with Edit.", "success"); openItem(id); }} /> : null}
     </div>
   );

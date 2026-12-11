@@ -161,9 +161,14 @@ export class RegisterStore {
     return l;
   }
   private witnessOk(witness: string | null | undefined, actor: string, doctor?: string | null) {
+    if (this.alone(actor)) return;   // B504 (Q122 = A)
     const c = checkWitness(witness, actor, doctor); if (!c.ok) throw new Refused(c.why);
     const why = witnessProblem(this.person(witness)); if (why) throw new Refused(why);   // B180 (Q65 = A)
   }
+  /** B504 (Q122 = A): a doctor on the doctors' list is the highest authority: every register action alone, no witness. */
+  private alone(personId: string): boolean { const p = this.person(personId); return !!p && mayApprove(p); }
+  /** The witness kept on a register line: none when a doctor writes it. */
+  private seen(witness: string, actor: string): string | null { return this.alone(actor) ? null : witness; }
   /** B180 (Q65 = A): who can witness for this person: active doctors and nurses at Work or Manage level, never themself. */
   witnesses(actor: StoredRecord): StoredRecord[] {
     return this.door.records("person").filter(p => p.id !== actor.id && witnessProblem(p) === null).sort((a, b) => String(a.name).localeCompare(String(b.name)));
@@ -208,10 +213,11 @@ export class RegisterStore {
   // ---- Q74 = A: the witness signs ----
   /** What a new register line says about its witness: confirmed in the same save (she typed her password, doctors their PIN), or
    *  "to confirm" (no witness at the computer, e.g. an emergency at night: she confirms later on her own sign-in). */
-  private witnessed(pw: unknown): Record<string, unknown> { return { witnessed: pw === undefined || pw === null || String(pw) === "" ? "to confirm" : "confirmed" }; }
+  private witnessed(pw: unknown, me?: StoredRecord): Record<string, unknown> { if (me && mayApprove(me)) return {}; return { witnessed: pw === undefined || pw === null || String(pw) === "" ? "to confirm" : "confirmed" }; }
   /** Q74 = A: the witness types her own password (a doctor on the doctors' list: her PIN) in the same save. Wrong ones count like any
    *  wrong password (or PIN): the pause after 5, the alert to her. Nothing typed: the line is saved as "witness to confirm". */
   private async witnessSigns(witness: unknown, pw: unknown, me: StoredRecord): Promise<void> {
+    if (mayApprove(me)) return;   // B504 (Q122 = A, 11 Dec 2026): a doctor acts alone, with their PIN
     if (pw === undefined || pw === null || String(pw) === "") return;
     const w = this.person(typeof witness === "string" ? witness : null);
     if (!w || w.state !== "Active") throw new Refused("Pick a witness from the people list.");
@@ -300,7 +306,7 @@ export class RegisterStore {
         this.witnessOk(p.witness, me.id);
         const reason = this.reason(p.reason, "Say what the count found.");
         const id = nid();
-        return [this.line({ itemId: String(l.itemId), kind: "correction", qty: diff, lineId: l.id, ref: null, counted: q.n, witness: p.witness, reason: `Counted ${q.n} (the register said ${was}): ${reason}`, doctor: me.id, how: "self", ...this.where(l), names: this.names({ by: me.id, witness: p.witness, doctor: me.id }), ...this.witnessed(p.witnessPw) }, me.id, id),
+        return [this.line({ itemId: String(l.itemId), kind: "correction", qty: diff, lineId: l.id, ref: null, counted: q.n, witness: this.seen(p.witness, me.id), reason: `Counted ${q.n} (the register said ${was}): ${reason}`, doctor: me.id, how: "self", ...this.where(l), names: this.names({ by: me.id, witness: this.seen(p.witness, me.id), doctor: me.id }), ...this.witnessed(p.witnessPw, me) }, me.id, id),
           { recordType: "line", recordId: l.id, op: "delta", data: { field: "qty", by: diff, cdline: id }, by: me.id }];
       }, async () => { await this.ownPin(me, p.myPin); await this.witnessSigns(p.witness, p.witnessPw, me); });
       return saved.length ? saved[0].recordId : null;
@@ -475,26 +481,28 @@ export class RegisterStore {
         const n = this.amount(p.qty, Math.min(Number(l.qty), this.balance(p.itemId)));
         const reason = this.reason(p.reason);
         const id = nid();
-        const base = { itemId: p.itemId, kind: "out", qty: n, lineId: p.lineId, witness: p.witness, reason, ...this.where(l), ...this.witnessed(p.witnessPw) };   // B257, Q74
+        const base = { itemId: p.itemId, kind: "out", qty: n, lineId: p.lineId, witness: this.seen(p.witness, me.id), reason, ...this.where(l), ...this.witnessed(p.witnessPw, me) };   // B257, Q74
+        // B504: a doctor never asks another doctor and never books an emergency: they take it out themselves
+        if ((p.how === "pin" || p.how === "request" || p.how === "emergency") && mayApprove(me)) throw new Refused("You're the doctor: take it out yourself.");
         if (p.how === "self") {
           this.doctor(me); this.witnessOk(p.witness, me.id);
-          return [this.line({ ...base, how: "self", doctor: me.id, names: this.names({ by: me.id, witness: p.witness, doctor: me.id }) }, me.id, id), this.take(p.lineId, n, id, me.id)];
+          return [this.line({ ...base, how: "self", doctor: me.id, names: this.names({ by: me.id, witness: this.seen(p.witness, me.id), doctor: me.id }) }, me.id, id), this.take(p.lineId, n, id, me.id)];
         }
         if (p.how === "pin") {
           if (!this.isDoctor(p.doctor)) throw new Refused("Pick a doctor from the doctors' list.");
           if (p.doctor === me.id) throw new Refused("You're the doctor: take it out yourself.");
           this.witnessOk(p.witness, me.id, p.doctor);
-          return [this.line({ ...base, how: "pin", doctor: p.doctor, names: this.names({ by: me.id, witness: p.witness, doctor: p.doctor }) }, me.id, id), this.take(p.lineId, n, id, me.id)];
+          return [this.line({ ...base, how: "pin", doctor: p.doctor, names: this.names({ by: me.id, witness: this.seen(p.witness, me.id), doctor: p.doctor }) }, me.id, id), this.take(p.lineId, n, id, me.id)];
         }
         if (p.how === "request") {
           if (!this.isDoctor(p.doctor)) throw new Refused("Pick a doctor from the doctors' list.");
           if (p.doctor === me.id) throw new Refused("You're the doctor: take it out yourself.");
           this.witnessOk(p.witness, me.id, p.doctor);
-          return [this.line({ ...base, how: "request", askedDoctor: p.doctor, names: this.names({ by: me.id, witness: p.witness, askedDoctor: p.doctor }) }, me.id, id)];   // nothing comes off yet
+          return [this.line({ ...base, how: "request", askedDoctor: p.doctor, names: this.names({ by: me.id, witness: this.seen(p.witness, me.id), askedDoctor: p.doctor }) }, me.id, id)];   // nothing comes off yet
         }
         if (p.how === "emergency") {
           this.witnessOk(p.witness, me.id);
-          return [this.line({ ...base, how: "emergency", names: this.names({ by: me.id, witness: p.witness }) }, me.id, id), this.take(p.lineId, n, id, me.id)];
+          return [this.line({ ...base, how: "emergency", names: this.names({ by: me.id, witness: this.seen(p.witness, me.id) }) }, me.id, id), this.take(p.lineId, n, id, me.id)];
         }
         throw new Refused("Say how it is approved: by you as a doctor, a doctor in the room, a request, or an emergency.");   // never guessed
       };
@@ -554,7 +562,7 @@ export class RegisterStore {
         const probe = { id: "", itemId: p.itemId, locationId: p.locationId, lot, expiry: expiry || null };
         const dest = matchingLine(this.door.records("line"), probe, p.locationId);
         const id = nid(), destId = dest ? dest.id : nid();
-        const msgs: Msg[] = [this.line({ itemId: p.itemId, kind: "in", qty: n, lineId: destId, witness: p.witness, reason, place: String(place.name ?? ""), lot, expiry: expiry || null, names: this.names({ by: me.id, witness: p.witness }), ...this.witnessed(p.witnessPw) }, me.id, id)];   // B255, B257, Q74
+        const msgs: Msg[] = [this.line({ itemId: p.itemId, kind: "in", qty: n, lineId: destId, witness: this.seen(p.witness, me.id), reason, place: String(place.name ?? ""), lot, expiry: expiry || null, names: this.names({ by: me.id, witness: this.seen(p.witness, me.id) }), ...this.witnessed(p.witnessPw, me) }, me.id, id)];   // B255, B257, Q74
         if (!dest) msgs.push({ recordType: "line", recordId: destId, op: "create", data: { itemId: p.itemId, locationId: p.locationId, qty: 0, required: null, lot, expiry: expiry || null }, by: me.id });
         msgs.push(this.add(destId, n, id, me.id));
         return msgs;
@@ -576,8 +584,8 @@ export class RegisterStore {
         this.witnessOk(p.witness, me.id);
         const dest = matchingLine(this.door.records("line"), from as any, p.toLocationId);
         const id = nid(), destId = dest ? dest.id : nid();
-        const msgs: Msg[] = [this.line({ itemId: p.itemId, kind: "moved", qty: n, fromLineId: p.lineId, toLineId: destId, witness: p.witness,
-          reason: `${String(this.door.get("location", String(from.locationId))?.name)} → ${String(place.name)}`, ...this.where(from), toPlace: String(place.name ?? ""), names: this.names({ by: me.id, witness: p.witness }), ...this.witnessed(p.witnessPw) }, me.id, id)];   // B255, B257, Q74
+        const msgs: Msg[] = [this.line({ itemId: p.itemId, kind: "moved", qty: n, fromLineId: p.lineId, toLineId: destId, witness: this.seen(p.witness, me.id),
+          reason: `${String(this.door.get("location", String(from.locationId))?.name)} → ${String(place.name)}`, ...this.where(from), toPlace: String(place.name ?? ""), names: this.names({ by: me.id, witness: this.seen(p.witness, me.id) }), ...this.witnessed(p.witnessPw, me) }, me.id, id)];   // B255, B257, Q74
         msgs.push(this.take(p.lineId, n, id, me.id));
         if (!dest) msgs.push({ recordType: "line", recordId: destId, op: "create", data: { itemId: p.itemId, locationId: p.toLocationId, qty: 0, required: null, lot: from.lot ?? "", expiry: from.expiry ?? null }, by: me.id });
         msgs.push(this.add(destId, n, id, me.id));
@@ -609,16 +617,45 @@ export class RegisterStore {
         const reason = this.reason(p.reason, "Say what was wrong.");
         const stockId = ref.lineId ? String(ref.lineId) : this.placesOf(ref.itemId)[0]?.id;
         const stock = stockId ? this.door.get("line", stockId) : undefined;
-        if (!stock || stock.state !== "Active") throw new Refused("The stock line this line booked is gone. Reactivate it first.");
+        if (!stock || stock.state !== "Active") throw new Refused("The stock line this line booked is gone. Bring it back first.");
         if (Number(stock.qty) + n < 0) throw new Refused(`That would take ${String(this.door.get("location", String(stock.locationId))?.name)} below 0.`);
         const id = nid();
-        return [this.line({ itemId: ref.itemId, kind: "correction", qty: n, lineId: stock.id, ref: ref.id, witness: p.witness, reason, doctor: me.id, how: "self", ...this.where(stock), names: this.names({ by: me.id, witness: p.witness, doctor: me.id }), ...this.witnessed(p.witnessPw) }, me.id, id),
+        return [this.line({ itemId: ref.itemId, kind: "correction", qty: n, lineId: stock.id, ref: ref.id, witness: this.seen(p.witness, me.id), reason, doctor: me.id, how: "self", ...this.where(stock), names: this.names({ by: me.id, witness: this.seen(p.witness, me.id), doctor: me.id }), ...this.witnessed(p.witnessPw, me) }, me.id, id),
           { recordType: "line", recordId: stock.id, op: "delta", data: { field: "qty", by: n, cdline: id }, by: me.id }];
       }, async () => { await this.ownPin(me, p.myPin); await this.witnessSigns(p.witness, p.witnessPw, me); });   // B125, Q74
       return saved[0].recordId;
     });
   }
 
+  /**
+   * B506 (Q125 = B, 11 Dec 2026): a doctor deletes a controlled drug in one step. What is on the shelves is taken out in the
+   * register first ("Item deleted: <reason>"), then the drug and its places leave the lists, all in one save.
+   */
+  deleteDrug(actor: StoredRecord, itemId: string, p: { reason?: string; myPin?: string }) {
+    return this.one(async () => {
+      let me!: StoredRecord;
+      await this.checked(nid => {
+        me = this.doctor(actor);
+        this.drug(itemId);
+        const item = this.door.get("item", itemId)!;
+        if (item.state !== "Active") return [];
+        if (waiting(this.ledger(itemId)).some(r => r.status === "pending" || r.status === "queried" || r.status === "emergency")) throw new Refused("A line of this drug is still waiting for a doctor (Controlled drugs). Answer it first.");
+        const lines = this.placesOf(itemId);
+        if (lines.some(l => Number(l.qty) < 0) || this.balance(itemId) !== this.onShelves(itemId)) throw new Refused("The register and the shelves don't agree for this drug. Count it first, then delete it.");
+        const why = this.reason(p.reason, "Say why it is deleted: the register keeps it.");   // asked also when nothing is left in stock
+        const msgs: Msg[] = [];
+        for (const l of lines) {
+          const n = Number(l.qty);
+          if (!n) continue;
+          const id = nid();
+          msgs.push(this.line({ itemId, kind: "out", qty: n, lineId: l.id, witness: null, reason: `Item deleted: ${why}`, how: "self", doctor: me.id, ...this.where(l), names: this.names({ by: me.id, doctor: me.id }) }, me.id, id), this.take(l.id, n, id, me.id));
+        }
+        for (const l of lines) msgs.push({ recordType: "line", recordId: l.id, op: "archive", data: {}, by: me.id });
+        msgs.push({ recordType: "item", recordId: itemId, op: "archive", data: {}, by: me.id });
+        return msgs;
+      }, () => this.ownPin(me, p.myPin));
+    });
+  }
   /**
    * A drug with stock on the shelves but no register lines yet (data from before F12): a doctor opens the register at what is
    * there now, with a witness. Only while the drug has no register line at all; after that, only corrections.
@@ -632,7 +669,7 @@ export class RegisterStore {
         if (this.plainLedger(itemId).length) throw new Refused("This drug's register is already open. Use a correction line.");
         this.witnessOk(witness, me.id);
         const n = this.onShelves(itemId);
-        return [this.line({ itemId, kind: "opening", qty: n, witness, reason: "Opening balance: what the Store and bags held", doctor: me.id, how: "self", ...this.heldWhere(itemId), names: this.names({ by: me.id, witness, doctor: me.id }), ...this.witnessed(witnessPw) }, me.id, nid())];
+        return [this.line({ itemId, kind: "opening", qty: n, witness: this.seen(witness, me.id), reason: "Opening balance: what the Store and bags held", doctor: me.id, how: "self", ...this.heldWhere(itemId), names: this.names({ by: me.id, doctor: me.id }), ...this.witnessed(witnessPw, me) }, me.id, nid())];
       }, async () => { await this.ownPin(me, myPin); await this.witnessSigns(witness, witnessPw, me); });   // B125, Q74
     });
   }
@@ -1003,8 +1040,8 @@ export class RegisterStore {
           const had = this.plainLedger(itemId), bal = balanceOf(had), after = this.onShelves(itemId) - onLine + qty;
           const where = `${String(w.file)} (${String(w.sheet)}, row ${String(w.row)})${item && String(item.name) !== String(w.item) ? `, listed as “${String(w.item)}”` : ""}`;
           let cdId: string | undefined = nid();
-          if (!had.length) msgs.push(this.line({ itemId, kind: "opening", qty: after, witness, reason: `Opening balance: counted on the shelf at the import of ${where}`, doctor: me.id, how: "self", place: String(place.name ?? ""), lot: String(w.lot ?? ""), expiry: (w.expiry as string) ?? null, names: this.names({ by: me.id, witness, doctor: me.id }), ...this.witnessed(witnessPw) }, me.id, cdId));
-          else if (after !== bal) msgs.push(this.line({ itemId, kind: "correction", qty: after - bal, witness, reason: `Counted on the shelf at the import of ${where}: the register set to what the Store and bags hold`, doctor: me.id, how: "self", ref: null, place: String(place.name ?? ""), lot: String(w.lot ?? ""), expiry: (w.expiry as string) ?? null, names: this.names({ by: me.id, witness, doctor: me.id }), ...this.witnessed(witnessPw) }, me.id, cdId));
+          if (!had.length) msgs.push(this.line({ itemId, kind: "opening", qty: after, witness: this.seen(witness ?? "", me.id), reason: `Opening balance: counted on the shelf at the import of ${where}`, doctor: me.id, how: "self", place: String(place.name ?? ""), lot: String(w.lot ?? ""), expiry: (w.expiry as string) ?? null, names: this.names({ by: me.id, doctor: me.id }), ...this.witnessed(witnessPw, me) }, me.id, cdId));
+          else if (after !== bal) msgs.push(this.line({ itemId, kind: "correction", qty: after - bal, witness: this.seen(witness ?? "", me.id), reason: `Counted on the shelf at the import of ${where}: the register set to what the Store and bags hold`, doctor: me.id, how: "self", ref: null, place: String(place.name ?? ""), lot: String(w.lot ?? ""), expiry: (w.expiry as string) ?? null, names: this.names({ by: me.id, doctor: me.id }), ...this.witnessed(witnessPw, me) }, me.id, cdId));
           else cdId = had[had.length - 1]?.line.id;   // the register already agrees: the shelf line names its newest line
           if (qty !== onLine) msgs.push({ recordType: "line", recordId: destId, op: "delta", data: { field: "qty", by: qty - onLine, cdline: cdId, from: String(w.file ?? "") }, by: me.id });
         }
