@@ -784,7 +784,7 @@ Fixed (Sonnet 5.5), kept by new measures in tests/app/layout-rules.spec.mjs: **B
 | MD9-B20 | The category title is gone after closing the search (checker: 3 of 3) | Two causes: the list was scrolled to its first row when the search was cleared; on a long list it also kept its scroll place. `RowsView.swift` | FIXED 12 Dec: scrolls only while searching, and a fresh list opens and closes each search; 2 screen tests. Checker re-checked: title stays in every case tried |
 | MD9-B21 | At the largest text size "Search all columns" is behind the keyboard | Picture, switch and message take the room. Same file | FIXED 12 Dec: no picture or switch there, message capped at accessibility size 3 (over 200 %) |
 | MD9-B22 | A long search is repeated cut off without "…" | Cut to 40 characters. Same file | FIXED 12 Dec; screen test added |
-| MD9-B23 | The bar says "Search names" while All columns is on | F4.1 asks for exactly these words | OPEN, question for Danny |
+| MD9-B23 | The bar says "Search names" while All columns is on | F4.1 asked for exactly these words | FIXED 12 Dec (Danny: yes, change it): "Search all columns" while All columns is on; screen test added |
 | MD9-B24 | Recent searches stay on the device after a category is deleted | Kept by category in the settings store | OPEN, decide at F7 (clear them when the category is removed for good) |
 | MD9-B25 | Grey second lines on the first screen and in delete questions are fainter than the 6 to 1 grey of the layout rules | System grey; only the F4 list uses the new `Theme.muted` | OPEN, minor |
 

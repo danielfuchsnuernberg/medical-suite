@@ -123,7 +123,8 @@ struct RowsView: View {
             .onChange(of: scope) { if searching, typed, let first = hits.first { proxy.scrollTo(first.id, anchor: .top) } }
         }
         .searchable(text: $text, isPresented: $searching,
-                    placement: .navigationBarDrawer(displayMode: .always), prompt: "Search names")
+                    placement: .navigationBarDrawer(displayMode: .always),
+                    prompt: scope == .names ? "Search names" : "Search all columns")
         .autocorrectionDisabled()                 // a drug name must not be "corrected"
         .textInputAutocapitalization(.never)
         .onSubmit(of: .search) { remember(found: !hits.isEmpty) }

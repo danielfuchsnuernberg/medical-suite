@@ -1,5 +1,5 @@
 # CHECKLIST — REACH Medical Suite
-**Now:** Workflow B · Cherry Red built, 0.3.17 installing · waiting for Danny: look at it and the shade; the other Mac; print one page; make GitHub private (Q58) · MD9 Stage 7 — F4 search built, checked, committed and pushed (12 Dec) · waiting for Danny: the search bar words on All columns (MD9-B23); new chat for F5
+**Now:** Workflow B · Cherry Red built, 0.3.17 installing · waiting for Danny: look at it and the shade; the other Mac; print one page; make GitHub private (Q58) · MD9 Stage 7 — F4 search built, checked, committed and pushed (12 Dec) · waiting for Danny: new chat for F5
 ### STEP 5 — Workflow B, Inventory reports (11 Dec 2026)
 **Goal:** fix B504–B508 with B502/B503.
 **Checklist:**
@@ -914,6 +914,7 @@ Opening a category shows a search bar above the list of names. The list has a on
 | ID | Criterion | Proof | Status |
 |---|---|---|---|
 | F4.1 | The search bar sits above the list with the placeholder "Search names". | S | ✅ 12 Dec 2026, fresh checker (iPhone Air simulator, real keys): light, dark, largest text |
+| F4.1 note | **Danny changed the hint (12 Dec 2026, MD9-B23):** with All columns on, the empty bar says "Search all columns"; on Names it says "Search names". The rest of F4.1 stands. | S | ✅ 12 Dec 2026, builder only: screen test (switch and button) and seen on the simulator, normal and largest text |
 | F4.2 | Typing narrows the list as it is typed. Capitals and accents are ignored. Names that start with the text come first, then names that contain it. `new` | U | ✅ 12 Dec 2026, fresh checker: fast bursts, accents, apostrophes; names starting with the text first |
 | F4.3 | Each time a category is opened the switch starts on Names. | U | ✅ 12 Dec 2026, fresh checker: after All columns, another category and a restart start on Names |
 | F4.4 | With All columns on, text in other columns also matches; such a result says which column ("matched in Observations"). | U | ✅ 12 Dec 2026, fresh checker: "matched in Observations", follows a renamed column |

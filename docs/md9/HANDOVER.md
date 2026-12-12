@@ -6,13 +6,13 @@
 F4 Category screen and search: `Features/RowsView.swift`, `DesignSystem/ScopeSwitch.swift` (new), `Model/RecentSearches.swift` (new), `FieldNoteCore/Search.swift`, two colour tokens in `Theme.swift`, test seeds `-uitest-search` and `-uitest-many N`. Fresh checker (Opus, iPhone Air simulator, real keys, 3 rounds): F4.1 to F4.7 and F4.9 passed; F4.8 and F4.10 need a real device. Found and fixed: title lost after a search (B20), button behind the keyboard at the largest text (B21), long search cut without "…" (B22). Tests: 23 logic, 28 app, 27 screen, 0 failures. Committed and pushed 12 Dec (Danny said yes).
 
 ## Waiting for Danny
-1. MD9-B23: with All columns on, the bar still says "Search names" (that is what F4.1 asks). Keep, or change the words on All columns (changes a locked criterion)? Proposed: "Search all columns".
+Nothing. The hint words (MD9-B23) are committed and pushed.
 
 ## Next step: F5 Card (its own chat)
 A tap on a row still opens the edit form (`RowsView.rowButton`); F5 puts the card in between, with Edit at the top right. F5.6 wants the same scroll place and search text on Back: do not change the list's `.id(searching)` without re-testing B20. A search is remembered when a result is opened (`remember`), keep that when the card opens. Never write text back into a UIKit field that is being typed in (MD9-B8); do not rely on `.onChange` to save what is typed (MD9-B16). The checker must type with real keys.
 
 ## Other open items
-- Minor bugs MD9-B4 to B7, B9, B10, B13, B14, B18, B19, B23 to B25, the one-off freeze B15 to watch, and two F1 screen remarks: BUGS.md.
+- Minor bugs MD9-B4 to B7, B9, B10, B13, B14, B18, B19, B24, B25, the one-off freeze B15 to watch, and two F1 screen remarks: BUGS.md.
 - The list is read when the screen opens and after an edit. At F10 (iCloud) it must also be re-read when changes arrive from the other device.
 - At F7: clear recent searches of a category that is removed for good (B24).
 - Before release (security gate 6): the test launch arguments (`-uitest…`, `-selftest`) need checking that a release build ignores them.

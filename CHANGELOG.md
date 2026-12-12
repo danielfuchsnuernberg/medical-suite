@@ -1,5 +1,10 @@
 # CHANGELOG — REACH Medical Suite
 
+## 12 Dec 2026 — MD9 F4 hint words (MD9-B23, committed and pushed)
+- With All columns on, the empty search bar now says "Search all columns" (Danny's yes). On Names it still says "Search names".
+- Search screen tests: 10 of 10, 0 failures. Seen at normal and largest text. No separate checker (tiny change). The full test pass was not repeated.
+- Model: Sonnet 5.5 built.
+
 ## 12 Dec 2026 — MD9 F4 Category screen and search (committed and pushed)
 - A category now shows the search bar ("Search names"), a Names | All columns switch that starts on Names, and the list A to Z with a one-line preview. A match in another column says "matched in <column>". No match offers "Search all columns". The last 5 searches of each category show when the empty bar is tapped, with Clear.
 - Search ignores capitals and accents, treats curly and straight quotes and long and short dashes the same, and treats a line break as a space.

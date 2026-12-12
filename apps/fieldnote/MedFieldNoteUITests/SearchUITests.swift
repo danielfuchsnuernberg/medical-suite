@@ -39,6 +39,21 @@ final class SearchUITests: XCTestCase {
         XCTAssertTrue(app.buttons["scope-names"].isSelected, "starts on Names again")
     }
 
+    // F4.1 and MD9-B23: the hint in the empty bar follows the switch, however the switch is changed
+    func testHintFollowsTheSwitch() {
+        open()
+        XCTAssertEqual(bar.placeholderValue, "Search names")
+        app.buttons["scope-all"].tap(); sleep(1)
+        XCTAssertEqual(bar.placeholderValue, "Search all columns")
+        app.buttons["scope-names"].tap(); sleep(1)
+        XCTAssertEqual(bar.placeholderValue, "Search names")
+        type("follow"); app.buttons["search-all"].tap(); sleep(1)
+        bar.buttons.firstMatch.tap(); sleep(1)   // empty the bar while still searching
+        XCTAssertEqual(bar.placeholderValue, "Search all columns")
+        app.buttons["scope-names"].tap(); sleep(1)
+        XCTAssertEqual(bar.placeholderValue, "Search names")
+    }
+
     // F4.2, F4.4
     func testNamesThenAllColumns() {
         open(); type("MAL")
