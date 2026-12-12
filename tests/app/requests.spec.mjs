@@ -31,10 +31,10 @@ test("B70 one icon family: a gear for Settings and a different icon for every me
   expect(gear).not.toContain("M12 2v3");                                           // not the eight rays of a sun
 });
 
-test("B72 the medical look: teal, plain-case labels, drop-downs like the text boxes", async () => {
+test("B72 the medical look: cherry red (was teal, changed 12 Dec 2026), plain-case labels, drop-downs like the text boxes", async () => {
   await launch();
   const btn = await page.locator(".side .nav button[aria-current=page]").evaluate(e => getComputedStyle(e).color);
-  expect(btn).toBe("rgb(14, 116, 144)");                                           // #0E7490
+  expect(btn).toBe("rgb(179, 17, 47)");                                            // #B3112F cherry red
   expect(await page.locator(".navlabel").first().evaluate(e => getComputedStyle(e).textTransform)).toBe("none");
   await page.click('.side [data-view="where"]');
   await expect(page.locator('.side [data-view="roster"] .tag')).toHaveText("Later");

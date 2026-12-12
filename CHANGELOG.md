@@ -580,3 +580,11 @@ Danny: "The UI is good. But you are doing the underneath leg work." The June scr
 
 ## 2026-06-26 — Prototype (before Claude Code)
 - "Medical Suite" built in claude.ai chats: shell, Personnel, then Inventory with the real stock list imported from `Stock Take 2026.xlsx` / `Medevac Bag Check List.xlsx`. Uploaded to GitHub by web upload (3 commits).
+
+## 0.3.17 (12 Dec 2026): Cherry Red
+- Danny's request (12 Dec): the official REACH Medical Suite colour is Cherry Red `#B3112F` (was teal `#0E7490`). He chose option B on docs/colour/index.html.
+- **CHANGED:** accent tokens in apps/desktop/src/styles/tokens.css (accent, hover, active, soft, border): main buttons, selected menu entry, links, focus ring, icon tiles, pills now cherry. White on cherry 7.4 : 1.
+- **CHANGED (option B):** dangerous buttons (`.btn.danger`, `.danger-fill`) are an outline with a warning symbol and their words, so they never look like a main button although both are red (D9.1, C5).
+- **PORTED/unchanged:** danger, warning, success, info colours; every layout, size and spacing.
+- Test updated: B72 (selected menu colour is now rgb(179, 17, 47)). 19 program tests (requests, layout-rules, design-scan) pass. Full pass: tonight's midnight run.
+- Open: REACH-WORDS.md lists Medical Suite as pink; the REACH chat aligns it.

@@ -111,7 +111,9 @@ button{font-family:inherit}
 .btn{font-size:var(--fs-sm);font-weight:600;padding:8px 12px;border-radius:var(--r-sm);border:1px solid var(--border-strong);background:var(--surface);color:var(--text);cursor:pointer;white-space:nowrap}
 .btn:hover{background:var(--surface-2)}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)} .btn.primary:hover{background:var(--accent-hover)}
-.btn.danger{color:var(--danger-text);border-color:var(--danger-soft)}
+.btn.danger{color:var(--danger-text);border-color:var(--danger-text);background:var(--surface)}   /* cherry red is the brand, so danger is told apart by form (12 Dec 2026, option B): outline + warning symbol + words */
+.btn.danger::before,.btn.danger-fill::before{content:"\26A0\FE0E";margin-right:4px}
+.btn.danger:hover{background:var(--danger-soft)}
 .btn.small{padding:4px 8px;font-size:var(--fs-xs)}
 .btn:disabled{opacity:.6;cursor:default}
 .signin{min-height:100%;display:grid;place-items:center;padding:24px 16px;background:var(--bg)}

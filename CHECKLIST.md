@@ -1,5 +1,5 @@
 # CHECKLIST — REACH Medical Suite
-**Now:** Workflow B · step 10 — 0.3.16 installed (B509 clash notice, B511 restore note) · waiting for Danny: try it; the other Mac; print one page; make GitHub private (Q58)
+**Now:** Workflow B · Cherry Red built, 0.3.17 installing · waiting for Danny: look at it and the shade; the other Mac; print one page; make GitHub private (Q58)
 ### STEP 5 — Workflow B, Inventory reports (11 Dec 2026)
 **Goal:** fix B504–B508 with B502/B503.
 **Checklist:**
@@ -790,3 +790,36 @@ Status per block: 🔴 not built · 🟡 building · 🟢 built and tested. Feat
 - [x] F22.4 Add item here (Work level and up; View level sees no button); Export CSV of exactly the rows shown. ✅ › B74, B74 View level + unit test (CSV, formulas never run)
 - [x] F22.5 The Overview's “Item types” card opens it, with the same count. ✅ › B74, stage8 › B68 (changed)
 **Status:** 🟢 built and tested (28 Nov 2026)
+
+### STAGE 1 — MD9 Medical Dictionary, Plan Mode (12 Dec 2026)
+**Goal:** capture Danny's brief verbatim; no solutions yet.
+**Checklist:**
+- [x] Brief written verbatim into PLAN.md → "MD9 — Original brief"
+- [x] Spreadsheet structure read (3 sheets, own columns each), structure only, no cell data in Git
+- [x] Danny confirms nothing is missing (12 Dec 2026)
+**Status:** 🟢 SIGNED OFF (12 Dec 2026)
+**Open questions:** none. Name decided: MedFieldNote.
+
+### STAGE 2 — MD9 MedFieldNote, Q&A (12 Dec 2026)
+**Goal:** zero open questions, each explained visually.
+**Checklist:**
+- [x] Questions page published 12 Dec 2026 (11 questions): https://claude.ai/artifact/Ts8PDi4WKSC8GnzACdeA7P (source docs/md9/questions.html; answers in its `answers` collection)
+- [x] Danny answered all 11 (12 Dec 2026)
+- [x] Answers logged in PLAN.md → MD9 Q&A
+- [x] Connections listed; applicable security gates stated (PLAN.md)
+**Status:** 🟢 SIGNED OFF (12 Dec 2026), no open questions; three small details go to the Stage 5 demos
+
+### STAGE 3 — MD9 MedFieldNote, Research (12 Dec 2026)
+**Goal:** know what exists and works before designing.
+**Checklist:**
+- [x] RESEARCH.md section for MD9 written 12 Dec 2026 (12 sources tagged, comparison, 11 take, 6 avoid, 6 open)
+- [x] Research page published: https://claude.ai/artifact/VF9ehYwf9AvheM9jjfhxfV (source docs/md9/research.html; choices in its `research` collection)
+- [x] Danny has seen it; choices D1–D6 = proposed, written in PLAN.md (12 Dec 2026); Danny says which ideas to take; written in PLAN.md → MD9 Research decisions
+**Status:** 🟢 SIGNED OFF (12 Dec 2026)
+
+### STAGE 4 — MD9 MedFieldNote, Explain it back (12 Dec 2026)
+**Goal:** show the whole project back visually; Danny says "yes, that's it".
+**Checklist:**
+- [ ] Explain-back page published
+- [ ] Danny confirms
+**Status:** 🟡 IN PROGRESS

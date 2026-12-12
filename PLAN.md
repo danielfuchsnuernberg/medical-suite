@@ -546,3 +546,116 @@ Screen approved, build plan approved, **GO** (9 Dec, on https://claude.ai/artifa
 - Q124 = A: one "Delete item" with one confirm; it can be brought back. Danny's note: "How can it be brought back?"
 - Q125 = B: deleting a controlled drug with stock takes it out in the register itself (doctor only, reason and PIN).
 - Q126 = A: "52 days left", wider column. Danny's note: "This kind of issue has a name. Can you find the name for it and add a test to the test list" → content overflow (the label spills out of its box and overlaps its neighbour).
+
+### Additional thought, 12 Dec 2026 (Workflow B, 11.0 Inventory)
+Danny: change the Medical Suite colour and its main buttons to Cherry Red, the official REACH Medical Suite colour (now teal #0E7490, set by the accent tokens in apps/desktop/src/styles/tokens.css). Not built; waiting for Danny's choice A/B/C on docs/colour/index.html (red also means danger, D9.1/C5). Side effect: REACH-WORDS.md lists Medical Suite as pink; REACH chat to align.
+
+---
+
+# MD9 Medical Dictionary (new part, Workflow A, started 12 Dec 2026, chat 1.0 Dictionary (MD9))
+
+## MD9 — Original brief (verbatim)
+**12 Dec 2026, Danny (Stage 1), verbatim:**
+> We are building the MD9 Medical Dictionary in here.
+>
+> It will be an iphone / ipad App. Offline use is important.
+> We will put it at minimum into the App stores testflight for testing.
+> The Doctor wants a simple iphone app which she opens and can search for different things.
+>
+> first I will explain what she wants.
+> There are 2 kinds of scenarios she will use this app.
+> Scenario 1: Patient comes in. Doctor knows what patient has, but doesn't know the Medicine.
+> Scenario 2: Patient comes in. Doctor knows what patient has, knows the medicine but doesn't know the dosage.
+> This App is like a cheat sheet for her.
+> In the App She / the doctor wants to add, edit and delete new Categories, which she sees when she opens the App.
+> She than clicks on a Category and a Search within each category comes up. Below the search bar can be the List of things she wrote down within that category.
+>
+> She started to write a Numbers spreadsheet which I will upload.
+> Categories for now are Pathology, ...
+> Within the Category she wants to only search names within the first column.
+>
+> All Categories, columns and rows should be editable, deletable, and more can be added.
+>
+> Names for the App:
+> *MedQuivra
+> *MedPocketFolio
+> MedFieldIndex
+> MedFieldFolio
+> MedReadyBook
+> *MedFieldNote
+> MedJotter
+> *MedTrailBook
+>
+> The * are the ones she like best but which do you think?
+>
+> The Information I am showing you and you will be working with is her own notes.
+> So, in the end if another doctor uses that App, it should not read her categories and so on. Does that make sense?
+>
+> we can talk UI later, but Cherry Red as base color.
+
+*(Attachment: `MD Dictionary.numbers`, in Danny's Downloads. Her real notes: they stay out of Git, like all real data. Only the structure is written here.)*
+
+## MD9 — What the spreadsheet contains (read 12 Dec 2026, structure only)
+Read from the file itself (unpacked a copy; text cells only, so counts are approximate until Stage 2 reads it properly).
+- **3 sheets = 3 categories:** `Clinical Condition` (Danny wrote "Pathology"), `Antimicrobials`, `Pain Medicine`.
+- **Each category has its own columns**, not one shared set:
+  - Clinical Condition: first column the condition; then Treatment, Dosage, Route, Observations, Duration. About 38 condition names, most rows still empty.
+  - Antimicrobials: first column the drug; Primary Use, Dosage, Route, Side Effect, Observation. About 20 drugs.
+  - Pain Medicine: first column the drug (Medication); Dosage, Route, Side Effect, Observation, Primary Use. 7 drugs.
+- Cells hold long free text (several lines, numbered lines, drug combinations). Scenario 1 = look up by condition, read the medicine; Scenario 2 = look up by drug, read the dosage.
+
+## MD9 — Brief confirmed
+12 Dec 2026, Danny: "Nothing missing, MedFieldNote". Stage 1 signed off. **Name decided: MedFieldNote** (App Store availability still to be checked at registration).
+
+## MD9 — Points Claude read out of the brief (to be asked in Stage 2, not decided)
+1. Her categories and rows live only on her own device. A second doctor installing the app starts empty (or with a blank example). Her data is never inside the app that goes to TestFlight or the App Store.
+2. Does the first column of every category serve as the search field? (Her words: "only search names within the first column".)
+3. Does she start from her spreadsheet by importing it once, or by typing in again?
+4. Is dosage text her own notes only: does the app need a line "personal notes, not medical advice"?
+5. Backup: if the phone is lost, are her notes lost? iCloud sync / export / none.
+6. TestFlight needs an Apple developer account and a registered app name: which account?
+7. Where it sits in REACH: separate app, or later joins the Medical Suite (MD9 in REACH-WORDS, contract with the Library MD5?).
+8. Colour: Cherry Red base; UI discussed later (note: red also means danger, see D9.1/C5 and docs/colour/).
+
+## MD9 — Name (Danny asked for an opinion, 12 Dec 2026)
+Recommendation: **MedFieldNote**. It says what the app is (her own notes), where it is used (in the field, which is REACH's world) and it is easy to say and to spell. Second choice: MedQuivra (distinctive, easier to get as a free App Store name). Not checked: whether any name is free in the App Store; that is checked when the app is registered.
+
+## MD9 — Q&A (Stage 2, answered by Danny 12 Dec 2026 on the questions page, https://claude.ai/artifact/Ts8PDi4WKSC8GnzACdeA7P)
+| # | Question | Answer |
+|---|---|---|
+| Q1 | Whose notes are inside the app? | **A** Empty app. Her notes exist only on her devices. |
+| Q2 | How do her spreadsheet notes get in? | **A** An Import button in the app; she loads her own file (each sheet = a category, first column = name). The same button restores a backup. |
+| Q3 | Lost or changed phone? | **A** iCloud sync, private to her Apple ID (iPhone and iPad match). The export file from Q2 is a second copy. |
+| Q4 | What does search look at inside a category? | **B** First column (names) by default, plus a switch for "all columns"; matches from other columns say which column. |
+| Q5 | Search on the first screen too? | **B** Yes, one search on the first screen across all categories; the category is shown beside each result. |
+| Q6 | What does a list line show? | **B** Name plus a short preview line; she picks the preview column per category. |
+| Q7 | Personal-notes notice? | **A** Said once: first-start notice and an About page. |
+| Q8 | Deleting? | **A** Asks first, then 30 days in "Recently deleted". |
+| Q9 | Apple account for TestFlight? | **A** Danny's developer team; the doctor is added as tester. |
+| Q10 | Linked to the Medical Suite? | **A** Stands alone: no data between the two. |
+| Q11 | What version 1 does not do | **A** Confirmed: no patient data, accounts or server, sharing between doctors, built-in medical content, Android or Mac, languages other than English. |
+
+**Details left for the Stage 5 demos (proposed defaults, Danny sees them there):** does the first-screen search (Q5) have the same "all columns" switch as Q4 (proposed: yes, same switch, same default names-only); what the preview line shows when no preview column is picked (proposed: none); how a preview is cut (proposed: one line with "…").
+
+## MD9 — Connections (every other program, service or file format; become CONTRACTS.md in Stage 6)
+1. **Numbers / Excel / CSV files:** import (Q2) and export (Q3). Untrusted input.
+2. **iCloud (Apple), private to her Apple ID:** sync between her iPhone and iPad (Q3). No server of ours.
+3. **Apple TestFlight and App Store Connect:** how the app reaches testers (Q9).
+4. None to REACH Medical Suite, EDP or any other REACH app (Q10).
+
+## MD9 — Which of the 20 security gates apply (Stage 2 statement; Stage 6 shows where each is handled)
+No accounts, no server, no network of our own, no AI (answers Q1, Q10, Q11).
+- **Apply:** 2 Secrets (nothing in the bundle or repo) · 4 Input (imported files are untrusted: type, size, no formulas run) · 5 Data protection (device file protection, iCloud private database, no plain HTTP) · 6 Safe settings (no sample data or debug in release) · 7 Borrowed parts (file-reading packages checked) · 8 Failing safely (bad file, iCloud offline) · 10 Burglar test (import files, delete and restore) · 15 Spare copy (iCloud plus export; a restore actually tested; 30-day Recently deleted) · 18 Builders' own keys (two-step login on Apple developer account and GitHub; the repo is public, so none of her notes may ever be in it) · 19 Privacy (the App Store privacy label says nothing is collected; she can delete all her data inside the app and export it; no patient data, Q11).
+- **Partly:** 1 Access control (no server; her data is private to her Apple ID) · 9 Logging (no server; the app never writes note text into any log) · 11 Traffic limits (no server; caps on import size, query length and result count only) · 20 Fire drill (no forced update; update schedule for the platform and packages).
+- **Do not apply (reason):** 3 Login, 12 Robot check, 13 Lost-key, 14 Wristbands (no accounts or sessions) · 16 Pocket-money (no paid cloud calls of ours) · 17 AI (no AI feature). N/A needs Danny's approval at Stage 9; this paragraph is the proposal.
+
+## MD9 — Research decisions (Stage 3, Danny 12 Dec 2026, on the research page https://claude.ai/artifact/VF9ehYwf9AvheM9jjfhxfV; "Done, all proposed"; read back from the page's `research` collection: D1–D6 all = A)
+| # | Decision |
+|---|---|
+| D1 | **Build MedFieldNote** (not Tap Forms first). |
+| D2 | The doctor is an **external TestFlight tester by email** (no access to Danny's App Store Connect; Apple reviews the first build). |
+| D3 | **TestFlight only for now**; a fresh build before day 90 (about every 60 days). App Store listing is a later decision. |
+| D4 | Search starts with **names only**; the switch widens it to all columns. |
+| D5 | Every card shows a **"last edited" date**. |
+| D6 | Import reads **CSV only, several files at once**. (Excel later if wanted.) |
+All 11 take-ideas and 6 avoid-items in RESEARCH.md are accepted with these decisions.

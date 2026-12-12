@@ -1,5 +1,17 @@
 # HANDOVER — REACH Medical Suite
 
+## 12 Dec 2026, 11.0 Inventory: Cherry Red
+- **Stage:** [Workflow B · Cherry Red — built, 0.3.17, evening pass pending]. Danny chose option B: cherry red `#B3112F` for the accent (tokens.css); danger buttons are an outline with ⚠ and words. Not committed.
+- **Tested:** 19 program tests (requests, layout-rules, design-scan) pass; screens looked at (Home, item page).
+- **Waiting for Danny:** look at 0.3.17; say if the shade is right (or give the official code); commit yes/no; other items as before. REACH chat: change Medical Suite from pink to cherry red in REACH-WORDS.md.
+
+## 12 Dec 2026, handover from 10.0 Inventory to 11.0 Inventory
+- **Stage:** [Workflow B · step 10 — 🟢 for B509–B515]. Latest commit 42a26ff on main, pushed. **0.3.16 installed** on Danny's Mac and in both Latest Version folders. Full pass green: 334 program tests, 2 skipped, 1128 unit tests.
+- **Done:** doctor books controlled drugs alone; Delete item / Show deleted / Bring back; clearer wording; tidy rows (D4.4); controlled-drug button (B514); B509 clash notice; B511 restore note. B510 not a bug, B512 accepted. No open bugs, no open Library issues.
+- **Waiting for Danny:** try 0.3.16; install on the other Mac (format 3); print one page; make GitHub private (Q58); check I-0347 and I-0348 (glucose monitor, test strip) marked controlled, probably by mistake.
+- **Next step:** read his reply and act; midnight pass result in docs/test-runs.md.
+- **Never commit** the changed docs/*.png test pictures.
+
 ## 11 Dec 2026, 10.0 Inventory
 - **12 Dec (0.3.16 installed; full pass green: 334 program tests, 2 skipped, 1128 unit tests):** B509 clash notice, B511 restore note; B510 not a bug, B512 accepted. 0.3.15 is committed and pushed (6a86ac9). Next: Danny tries it; commit when he asks on Danny's yes.
 - **Newest (0.3.15, installed on Danny's Mac and both Latest Version folders):** B514 button instead of tick box; B515 tidy rows. Next: Danny tries it; midnight pass; install on the other Mac.
