@@ -1,5 +1,14 @@
 # CHANGELOG — REACH Medical Suite
 
+## 12 Dec 2026 — MD9 F5 Card (committed and pushed)
+- A tap on a name now opens the card: the name as heading, every filled column in order with its name in Cherry Red, and "Last edited 3 Nov 2026" style date. Text can be selected and copied, also part of it.
+- Edit is at the top right; Delete row is inside Edit. After Delete row the list is shown again. A new row still opens the form directly.
+- Back returns to the same place in the list, with the same search text and Names / All columns switch.
+- New: `CardView.swift`, `ReadingText.swift`, `FieldNoteCore/DayText.swift`, `CardUITests.swift`; changed `RowsView.swift`; older screen tests now go through the card to the form.
+- Fresh checker (Opus, own iPhone Air simulator, real keys): no defect of severity 1 or 2; F5.1 to F5.4, F5.6, F5.7 passed, F5.5 needs her phone. Small findings: MD9-B26 and B27 fixed, B28 and B29 open.
+- Tests after the fixes: 25 logic tests; the full scheme run 61 passed, 0 failed (app and screen tests); smoke check passed.
+- Models: Sonnet 5.5 built; Opus checked (1 round, no rework of the feature).
+
 ## 12 Dec 2026 — MD9 F4 hint words (MD9-B23, committed and pushed)
 - With All columns on, the empty search bar now says "Search all columns" (Danny's yes). On Names it still says "Search names".
 - Search screen tests: 10 of 10, 0 failures. Seen at normal and largest text. No separate checker (tiny change). The full test pass was not repeated.

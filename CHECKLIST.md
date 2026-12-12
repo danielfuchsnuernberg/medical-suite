@@ -1,5 +1,5 @@
 # CHECKLIST — REACH Medical Suite
-**Now:** Workflow B · Cherry Red built, 0.3.17 installing · waiting for Danny: look at it and the shade; the other Mac; print one page; make GitHub private (Q58) · MD9 Stage 7 — F4 search built, checked, committed and pushed (12 Dec) · waiting for Danny: new chat for F5
+**Now:** Workflow B · Cherry Red built, 0.3.17 installing · waiting for Danny: look at it and the shade; the other Mac; print one page; make GitHub private (Q58) · MD9 Stage 7 — F5 card built, checked, committed and pushed (12 Dec) · waiting for Danny: new chat for F6
 ### STEP 5 — Workflow B, Inventory reports (11 Dec 2026)
 **Goal:** fix B504–B508 with B502/B503.
 **Checklist:**
@@ -927,18 +927,18 @@ Opening a category shows a search bar above the list of names. The list has a on
 
 Test steps: (1) Search 'mal' on Names, then All columns; check the extra result names its column. · (2) Tap the empty bar: recents appear; Clear. · (3) Search 'xyz': read the no-results text and use its button. · (4) Airplane mode; text size 200 %; a copy with 2,000 rows, time the keystrokes.
 
-#### F5 · Card (one entry in full)  — ⬜
+#### F5 · Card (one entry in full)  — 🟡 built and checked 12 Dec 2026; 6 of 7 lines ✅, F5.5 waits for a real device
 Tapping a name opens the card: every column with its full text, and when it was last edited. (from: her brief, D5)
 
 | ID | Criterion | Proof | Status |
 |---|---|---|---|
-| F5.1 | The card shows each column's name and its full text, in column order. Empty columns are hidden on the card (they still show when editing). `new` | S | ⬜ |
-| F5.2 | "Last edited" shows the date as 3 Nov 2026 (one date style across the app). | S | ⬜ |
-| F5.3 | Edit is at the top right; Delete is inside Edit, in red, and asks first. `new` | S | ⬜ |
-| F5.4 | Long text wraps fully and the card scrolls; line breaks are kept. | S | ⬜ |
-| F5.5 | Text can be selected and copied. | D | ⬜ |
-| F5.6 | Back returns to the list with the same scroll position and the same search text. | W | ⬜ |
-| F5.7 | On the card the column names (Primary use, Dosage, Route, Side effect ...) are in Cherry Red, a light highlight; the text under them stays in the normal text colour. In dark mode the lighter red is used. Both meet 4.5 to 1. Column names in the edit form stay grey. | S | ⬜ |
+| F5.1 | The card shows each column's name and its full text, in column order. Empty columns are hidden on the card (they still show when editing). `new` | S | ✅ 12 Dec 2026, fresh checker (iPhone Air simulator, real keys): column order, hidden empty columns (also spaces and line breaks only). The name column is the card's heading without its own label, as in the approved demo |
+| F5.2 | "Last edited" shows the date as 3 Nov 2026 (one date style across the app). | S | ✅ 12 Dec 2026, fresh checker (iPhone Air simulator, real keys): date on 15+ cards; format by unit test. A change of day after a save not seen (clock cannot be moved) |
+| F5.3 | Edit is at the top right; Delete is inside Edit, in red, and asks first. `new` | S | ✅ 12 Dec 2026, fresh checker (iPhone Air simulator, real keys), including delete with a search open and delete of the last row |
+| F5.4 | Long text wraps fully and the card scrolls; line breaks are kept. | S | ✅ 12 Dec 2026, fresh checker (iPhone Air simulator, real keys): about 9,400 characters, a 300-letter word, empty lines, largest text, landscape |
+| F5.5 | Text can be selected and copied. | D | 🟡 needs her phone. Simulator: selection across lines copied byte for byte (checker) |
+| F5.6 | Back returns to the list with the same scroll position and the same search text. | W | ✅ 12 Dec 2026, fresh checker (iPhone Air simulator, real keys): scroll place, search text and switch kept, back button and swipe |
+| F5.7 | On the card the column names (Primary use, Dosage, Route, Side effect ...) are in Cherry Red, a light highlight; the text under them stays in the normal text colour. In dark mode the lighter red is used. Both meet 4.5 to 1. Column names in the edit form stay grey. | S | ✅ 12 Dec 2026, fresh checker (iPhone Air simulator, real keys): light and dark about 6.9 to 1 from the colour values; edit form labels grey |
 
 Test steps: (1) Open a long entry; scroll; copy a paragraph and paste it elsewhere. · (2) Search, open a card, go back: search and position unchanged. · (3) Edit then Delete from the card.
 

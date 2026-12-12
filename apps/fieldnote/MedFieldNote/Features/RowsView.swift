@@ -2,7 +2,7 @@ import SwiftUI
 import SwiftData
 import FieldNoteCore
 
-/// The screen of one category: search (F4) above the list of rows; tap one to edit it (F3). The card comes in F5.
+/// The screen of one category: search (F4) above the list of rows; tap one to read it on its card (F5).
 struct RowsView: View {
     let category: Category
     @Environment(\.modelContext) private var context
@@ -11,12 +11,13 @@ struct RowsView: View {
     @State private var scope: Scope = .names   // every time a category is opened (F4.3)
     @State private var searching = false
     @State private var recents: [String] = []
-    @State private var editing: Target?
+    @State private var editing: Target?   // only a new row; a row is edited from its card
+    @State private var opened: Row?
     /// Read once when the screen appears and after an edit, not at every key press (F4.10).
     @State private var index: Index?
 
-    /// What the edit screen is open for: a row, or nil for a new one.
-    private struct Target: Identifiable { let id = UUID(); let row: Row? }
+    /// The form for a new row.
+    private struct Target: Identifiable { let id = UUID() }
     private struct Line: Identifiable { let id: UUID; let row: Row; let name: String; let preview: String }
     private struct Index {
         var lines: [UUID: Line] = [:]
@@ -36,13 +37,14 @@ struct RowsView: View {
         }
         .navigationTitle(category.name)
         .onAppear(perform: reload)
-        .fullScreenCover(item: $editing, onDismiss: reload) { target in
-            EditRowView(category: category, row: target.row, context: context)
+        .fullScreenCover(item: $editing, onDismiss: reload) { _ in
+            EditRowView(category: category, row: nil, context: context)
         }
+        .navigationDestination(item: $opened) { CardView(category: category, row: $0) }
         .toolbar {
             if index?.rows.isEmpty == false {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Add row", systemImage: "plus") { editing = Target(row: nil) }
+                    Button("Add row", systemImage: "plus") { editing = Target() }
                         .accessibilityIdentifier("add-row")
                 }
             }
@@ -140,7 +142,7 @@ struct RowsView: View {
     private func rowButton(_ line: Line, matched: String?) -> some View {
         Button {
             remember(found: true)
-            editing = Target(row: line.row)
+            opened = line.row
         } label: {
             VStack(alignment: .leading, spacing: 4) {
                 Text(line.name).foregroundStyle(.primary)
@@ -219,7 +221,7 @@ struct RowsView: View {
             Image(systemName: "square.and.pencil").font(.system(size: 48)).foregroundStyle(Theme.accent)
                 .accessibilityHidden(true)
             Text("No rows yet").font(.title3.weight(.semibold))
-            Button("Add row") { editing = Target(row: nil) }
+            Button("Add row") { editing = Target() }
                 .buttonStyle(PrimaryButtonStyle()).padding(.horizontal, 48)
                 .accessibilityIdentifier("add-row-empty")
         }

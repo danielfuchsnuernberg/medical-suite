@@ -12,6 +12,14 @@ final class RowsUITests: XCTestCase {
     }
     func field(_ column: String) -> XCUIElement { app.textViews["field-\(column)"] }
     func row(_ name: String) -> XCUIElement { app.descendants(matching: .any).matching(identifier: "row-\(name)").firstMatch }
+    /// A tap on a row opens the card (F5); the form is behind Edit.
+    func openForm(_ name: String) {
+        row(name).tap()
+        XCTAssertTrue(app.buttons["card-edit"].waitForExistence(timeout: 3))
+        app.buttons["card-edit"].tap()
+    }
+    /// Back from the card to the list.
+    func back() { app.navigationBars.buttons.element(boundBy: 0).tap(); sleep(1) }
     func newRow() {
         app.buttons["add-row"].tap()
         XCTAssertTrue(field("Name").waitForExistence(timeout: 3))
@@ -30,20 +38,20 @@ final class RowsUITests: XCTestCase {
         type("Alpha", into: "Name"); type(text, into: "Dosage")
         app.buttons["row-save"].tap()
         XCTAssertTrue(row("Alpha").waitForExistence(timeout: 3))
-        row("Alpha").tap()
+        openForm("Alpha")
         XCTAssertTrue(field("Dosage").waitForExistence(timeout: 3))
         XCTAssertEqual(field("Dosage").value as? String, text)
         XCTAssertEqual(field("Name").value as? String, "Alpha")
         app.buttons["row-cancel"].tap()   // nothing changed: no question
         XCTAssertTrue(field("Name").waitForNonExistence(timeout: 3))
-        newRow(); type("Alpha", into: "Name"); app.buttons["row-save"].tap()
+        back(); newRow(); type("Alpha", into: "Name"); app.buttons["row-save"].tap()
         XCTAssertTrue(field("Name").waitForNonExistence(timeout: 3))
         XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "row-Alpha").count, 2)
     }
 
     // F3.3: all three answers
     func testCancelWithChangesAsks() {
-        open(); row("Sample 1").tap()
+        open(); openForm("Sample 1")
         XCTAssertTrue(field("Route").waitForExistence(timeout: 3))
         type("x", into: "Route")
         let changed = field("Route").value as? String
@@ -57,19 +65,19 @@ final class RowsUITests: XCTestCase {
         XCTAssertEqual(field("Route").value as? String, changed)
         app.buttons["row-cancel"].tap(); app.buttons["leave-discard"].tap()
         XCTAssertTrue(field("Route").waitForNonExistence(timeout: 5))
-        row("Sample 1").tap()
+        app.buttons["card-edit"].tap()
         XCTAssertEqual(field("Route").value as? String, "Route text 1")
         type("x", into: "Route")
         let second = field("Route").value as? String
         app.buttons["row-cancel"].tap(); app.buttons["leave-save"].tap()
         XCTAssertTrue(field("Route").waitForNonExistence(timeout: 5))
-        row("Sample 1").tap()
+        app.buttons["card-edit"].tap()
         XCTAssertEqual(field("Route").value as? String, second)
     }
 
     // F3.4
     func testDeleteAsksFirst() {
-        open(); row("Sample 2").tap()
+        open(); openForm("Sample 2")
         app.buttons["row-delete"].tap()
         XCTAssertTrue(app.staticTexts["row-delete-title"].waitForExistence(timeout: 3))
         XCTAssertEqual(app.staticTexts["row-delete-title"].label, "Delete Sample 2?")
@@ -109,7 +117,7 @@ final class RowsUITests: XCTestCase {
             XCTAssertTrue(app.buttons["add-row"].waitForExistence(timeout: 3))
         }
         // an edited row
-        row("Sample 1").tap(); XCTAssertTrue(field("Route").waitForExistence(timeout: 3))
+        openForm("Sample 1"); XCTAssertTrue(field("Route").waitForExistence(timeout: 3))
         type("x", into: "Route")
         let typed = field("Route").value as? String
         relaunch()
@@ -119,9 +127,10 @@ final class RowsUITests: XCTestCase {
         XCTAssertTrue(field("Route").waitForNonExistence(timeout: 5))
         relaunch()
         XCTAssertFalse(app.staticTexts["row-restored"].waitForExistence(timeout: 3), "discard removes the draft")
-        openSample(); row("Sample 1").tap()
+        openSample(); openForm("Sample 1")
         XCTAssertEqual(field("Route").value as? String, "Route text 1", "nothing was saved")
         app.buttons["row-cancel"].tap()
+        XCTAssertTrue(field("Route").waitForNonExistence(timeout: 5)); back()
         // a new row
         newRow(); type("Draft name", into: "Name"); type("two\nlines", into: "Dosage")
         relaunch()

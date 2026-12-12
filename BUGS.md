@@ -788,6 +788,14 @@ Fixed (Sonnet 5.5), kept by new measures in tests/app/layout-rules.spec.mjs: **B
 | MD9-B24 | Recent searches stay on the device after a category is deleted | Kept by category in the settings store | OPEN, decide at F7 (clear them when the category is removed for good) |
 | MD9-B25 | Grey second lines on the first screen and in delete questions are fainter than the 6 to 1 grey of the layout rules | System grey; only the F4 list uses the new `Theme.muted` | OPEN, minor |
 
+## MD9 MedFieldNote — F5 Card (12 Dec 2026)
+| ID | Symptom | Cause, files | Status |
+|---|---|---|---|
+| MD9-B26 | A row without a name shows a blank strip at the top of its card (checker) | Empty heading. Only test or imported data can have no name. `CardView.swift` | FIXED 12 Dec: no heading then. Not re-checked; no test |
+| MD9-B27 | Gap under a column name 4 instead of 8, and the date in Body instead of Footnote, against the layout rules (checker) | `CardView.swift` | FIXED 12 Dec; seen on the simulator by the builder |
+| MD9-B28 | Turning the phone on a long card moves the reading place (checker) | The text re-wraps and the scroll position is not adjusted | OPEN, minor; look again with F13 (iPad rotation) |
+| MD9-B29 | Line breaks at the end of a text show as empty space on the card (checker) | The card keeps the text exactly as typed (F5.4) | OPEN, minor; leave unless she minds |
+
 ## MD9 MedFieldNote — F2 Columns (12 Dec 2026)
 | ID | Symptom | Cause / files | Status |
 |---|---|---|---|

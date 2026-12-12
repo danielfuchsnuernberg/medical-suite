@@ -141,7 +141,7 @@ final class SearchUITests: XCTestCase {
         }
         type("Entry 3")
         row("Entry 3").tap()
-        XCTAssertTrue(app.buttons["row-cancel"].waitForExistence(timeout: 5)); app.buttons["row-cancel"].tap(); sleep(2)
+        XCTAssertTrue(app.buttons["card-edit"].waitForExistence(timeout: 5)); back()
         XCTAssertEqual(bar.value as? String, "Entry 3", "the search is kept")
         close()
         XCTAssertTrue(title.exists && title.isHittable, "after opening a result")
@@ -154,6 +154,8 @@ final class SearchUITests: XCTestCase {
         XCTAssertEqual(app.staticTexts["no-match"].label, "Nothing matches \"abcdefghij abcdefghij abcdefghij abcdefg…\"")
     }
 
+    private func back() { app.navigationBars.buttons.element(boundBy: 0).tap(); sleep(2) }
+
     private func clearBar() {
         let x = bar.buttons.firstMatch
         if x.exists { x.tap(); sleep(1) }
@@ -163,11 +165,12 @@ final class SearchUITests: XCTestCase {
     func testListFollowsAnEdit() {
         open(); type("anem")
         row("Anemia").tap()
+        XCTAssertTrue(app.buttons["card-edit"].waitForExistence(timeout: 3)); app.buttons["card-edit"].tap()
         let field = app.textViews["field-Name"]
         XCTAssertTrue(field.waitForExistence(timeout: 3))
         field.tap(); field.typeText("X")
         app.buttons["row-save"].tap()
-        XCTAssertTrue(field.waitForNonExistence(timeout: 5)); sleep(1)
+        XCTAssertTrue(field.waitForNonExistence(timeout: 5)); back()
         XCTAssertEqual(names.count, 1)
         XCTAssertNotEqual(names.first, "Anemia")
     }

@@ -1,18 +1,18 @@
-# HANDOVER: MD9 MedFieldNote (Medical Dictionary), written 12 Dec 2026, end of chat 5.0 Dictionary (MD9)
+# HANDOVER: MD9 MedFieldNote (Medical Dictionary), written 12 Dec 2026, end of chat 6.0 Dictionary (MD9)
 
-**Stage:** [Stage 7: Execution: F1 to F4 built and checked]. Stages 1 to 6 signed off. Master Checklist is locked (CHECKLIST.md, section "MD9 MedFieldNote").
+**Stage:** [Stage 7: Execution: F1 to F5 built and checked]. Stages 1 to 6 signed off. Master Checklist is locked (CHECKLIST.md, section "MD9 MedFieldNote").
 
-## Done in chat 5.0
-F4 Category screen and search: `Features/RowsView.swift`, `DesignSystem/ScopeSwitch.swift` (new), `Model/RecentSearches.swift` (new), `FieldNoteCore/Search.swift`, two colour tokens in `Theme.swift`, test seeds `-uitest-search` and `-uitest-many N`. Fresh checker (Opus, iPhone Air simulator, real keys, 3 rounds): F4.1 to F4.7 and F4.9 passed; F4.8 and F4.10 need a real device. Found and fixed: title lost after a search (B20), button behind the keyboard at the largest text (B21), long search cut without "…" (B22). Tests: 23 logic, 28 app, 27 screen, 0 failures. Committed and pushed 12 Dec (Danny said yes).
+## Done in chat 6.0
+F5 Card: `Features/CardView.swift` (new), `DesignSystem/ReadingText.swift` (new), `FieldNoteCore/DayText.swift` (new), `Features/RowsView.swift` (a tap opens the card). Fresh checker (Opus, iPhone Air simulator, real keys): F5.1 to F5.4, F5.6, F5.7 passed; F5.5 needs her phone. Tests: 25 logic; full scheme run 61 passed, 0 failed; smoke check passed. Committed and pushed 12 Dec (Danny said yes).
 
 ## Waiting for Danny
-Nothing. The hint words (MD9-B23) are committed and pushed.
+Nothing.
 
-## Next step: F5 Card (its own chat)
-A tap on a row still opens the edit form (`RowsView.rowButton`); F5 puts the card in between, with Edit at the top right. F5.6 wants the same scroll place and search text on Back: do not change the list's `.id(searching)` without re-testing B20. A search is remembered when a result is opened (`remember`), keep that when the card opens. Never write text back into a UIKit field that is being typed in (MD9-B8); do not rely on `.onChange` to save what is typed (MD9-B16). The checker must type with real keys.
+## Next step: F6 Search on the first screen (its own chat)
+One search bar on the first screen over all categories, same Names | All columns switch, each result with its category; a tap opens `CardView(category:row:)`, Back returns to the results (F6.1 to F6.5). Reuse `search` in FieldNoteCore and `ScopeSwitch`. Re-read MD9-B20 before touching a searchable list. Never write text back into a UIKit field that is being typed in (MD9-B8); do not rely on `.onChange` to save what is typed (MD9-B16). The checker must type with real keys.
 
 ## Other open items
-- Minor bugs MD9-B4 to B7, B9, B10, B13, B14, B18, B19, B24, B25, the one-off freeze B15 to watch, and two F1 screen remarks: BUGS.md.
+- Minor bugs MD9-B4 to B7, B9, B10, B13, B14, B18, B19, B24, B25, B28, B29, the one-off freeze B15 to watch, and two F1 screen remarks: BUGS.md.
 - The list is read when the screen opens and after an edit. At F10 (iCloud) it must also be re-read when changes arrive from the other device.
 - At F7: clear recent searches of a category that is removed for good (B24).
 - Before release (security gate 6): the test launch arguments (`-uitest…`, `-selftest`) need checking that a release build ignores them.
@@ -27,7 +27,7 @@ Run everything: `apps/fieldnote/init.sh`; own build folder, never Xcode's Derive
 
 ## Start prompt (paste into the new chat)
 ```
-Project: medical-suite, MD9 MedFieldNote (chat 6.0 Dictionary (MD9)).
+Project: medical-suite, MD9 MedFieldNote (chat 7.0 Dictionary (MD9)).
 Read docs/md9/HANDOVER.md and the MD9 section of CHECKLIST.md and BUGS.md.
-Stage 7, F5 Card.
+Stage 7, F6 Search on the first screen.
 ```
