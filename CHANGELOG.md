@@ -1,5 +1,13 @@
 # CHANGELOG — REACH Medical Suite
 
+## 12 Dec 2026 — MD9 F6 Search on the first screen
+- The first screen has a search bar ("Search all categories") over every category at once. The Names | All columns switch appears with it and starts on Names each time. Each result shows its category beside the name; a tap opens the card and Back keeps the results. An empty bar shows the categories as before.
+- New: `SearchParts.swift` (result line, "nothing matches" view and row reading, now shared with the category search) and `HomeSearchUITests.swift`; changed `CategoriesView.swift`, `RowsView.swift`, `ScopeSwitch.swift`, `SelfTest.swift` (made-up test data).
+- Fixed on the way: "All columns" cut off at large text (MD9-B30, also in the category screen); rows of a deleted category staying in the results (B31); gap under the switch and a cut category name (B32).
+- Fresh checker (Opus, iPhone 17e simulator, real keys): F6.1 to F6.5 passed; one fault of severity 3 (B31) fixed afterwards, with a screen test, and not re-checked by the checker. Open and small: B33, B34, B35.
+- Tests: Smoke check and 25 logic tests passed; full scheme run on the iPhone 17 Pro simulator 69 passed, 0 failed (13 Dec). On the iPhone 17e one older screen test fails (MD9-B36, also on the F5 version).
+- Models: Sonnet 5.5 built; Opus checked (1 round).
+
 ## 12 Dec 2026 — MD9 F5 Card (committed and pushed)
 - A tap on a name now opens the card: the name as heading, every filled column in order with its name in Cherry Red, and "Last edited 3 Nov 2026" style date. Text can be selected and copied, also part of it.
 - Edit is at the top right; Delete row is inside Edit. After Delete row the list is shown again. A new row still opens the form directly.

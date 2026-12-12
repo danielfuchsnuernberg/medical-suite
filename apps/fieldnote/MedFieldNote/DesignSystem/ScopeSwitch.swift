@@ -23,7 +23,8 @@ struct ScopeSwitch: View {
     private func button(_ title: String, _ value: Scope, id: String) -> some View {
         let selected = scope == value
         return Button { scope = value } label: {
-            Text(title).font(.body).lineLimit(1)
+            // Never cut: a half that is too small for its words takes the room it needs from the other (MD9-B30).
+            Text(title).font(.body).lineLimit(1).fixedSize(horizontal: true, vertical: false)
                 .padding(.horizontal, 8)
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .foregroundStyle(selected ? Color.white : Color.primary)

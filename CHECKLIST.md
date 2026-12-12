@@ -1,5 +1,5 @@
 # CHECKLIST — REACH Medical Suite
-**Now:** Workflow B · Cherry Red built, 0.3.17 installing · waiting for Danny: look at it and the shade; the other Mac; print one page; make GitHub private (Q58) · MD9 Stage 7 — F5 card built, checked, committed and pushed (12 Dec) · waiting for Danny: new chat for F6
+**Now:** Workflow B · Cherry Red built, 0.3.17 installing · waiting for Danny: look at it and the shade; the other Mac; print one page; make GitHub private (Q58) · MD9 Stage 7 — F6 search on the first screen built and checked (12 Dec), not committed · waiting for Danny: commit F6
 ### STEP 5 — Workflow B, Inventory reports (11 Dec 2026)
 **Goal:** fix B504–B508 with B502/B503.
 **Checklist:**
@@ -942,16 +942,16 @@ Tapping a name opens the card: every column with its full text, and when it was 
 
 Test steps: (1) Open a long entry; scroll; copy a paragraph and paste it elsewhere. · (2) Search, open a card, go back: search and position unchanged. · (3) Edit then Delete from the card.
 
-#### F6 · Search on the first screen  — ⬜
+#### F6 · Search on the first screen  — ✅ built and checked 12 Dec 2026, all 5 lines
 One search bar on the first screen looks through every category at once (names by default), and shows which category each result belongs to. (from: Q5, D4)
 
 | ID | Criterion | Proof | Status |
 |---|---|---|---|
-| F6.1 | The first screen has a search bar; it searches names in all categories. | U | ⬜ |
-| F6.2 | It has the same Names | All columns switch as F4 and starts on Names. `new` | U | ⬜ |
-| F6.3 | Each result shows its category beside the name. Tapping opens the card; Back returns to the results. | W | ⬜ |
-| F6.4 | No match shows the same message as F4.6. | S | ⬜ |
-| F6.5 | When the bar is empty the category list shows as usual. | S | ⬜ |
+| F6.1 | The first screen has a search bar; it searches names in all categories. | U | ✅ 12 Dec 2026, fresh checker (iPhone 17e simulator, real keys): names found in every category, capitals and accents ignored, pasted text works |
+| F6.2 | It has the same Names | All columns switch as F4 and starts on Names. `new` | U | ✅ 12 Dec 2026, fresh checker: switch appears with the search bar, starts on Names again after closing (2 of 2), All columns shows "matched in". Screen test |
+| F6.3 | Each result shows its category beside the name. Tapping opens the card; Back returns to the results. | W | ✅ 12 Dec 2026, fresh checker: category beside the name (under it when too long), right card every time, Back keeps results and scroll place; edit and delete from a result. Screen tests |
+| F6.4 | No match shows the same message as F4.6. | S | ✅ 12 Dec 2026, fresh checker: same view as F4.6, also at the largest text size. Screen test |
+| F6.5 | When the bar is empty the category list shows as usual. | S | ✅ 12 Dec 2026, fresh checker: categories and title back after clearing and closing (8+ times, also long lists). Screen test |
 
 Test steps: (1) Search a name that exists in two categories: both listed with their category. · (2) Open one, go Back: results still there. · (3) Clear the bar: categories return.
 

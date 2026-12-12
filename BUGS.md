@@ -771,7 +771,7 @@ Fixed (Sonnet 5.5), kept by new measures in tests/app/layout-rules.spec.mjs: **B
 | MD9-B11 | A long word that wraps in a field shows a hyphen that is not in the text (could read as a minus in a dose) | iOS adds it. `LongTextField.swift` | FIXED 12 Dec: the field refuses hyphen breaks; seen gone on the iPhone 17e simulator by the builder, not re-checked. No automatic test. The same can still happen in list names and column names (not fields of F3) |
 | MD9-B12 | Text typed in a row is lost if the app is closed (by her or by iOS in the background) before Save | The text is only on screen until Save. Outside the wording of F3.3 | FIXED 12 Dec (Danny: keep a draft, F3.7) |
 | MD9-B13 | A downward swipe on the middle of the "Save your changes?" question does not close it (the grab handle does) | iOS sheet with scrolling content | OPEN, minor |
-| MD9-B14 | A tap while a question or the form is still sliding in or out is ignored (seen several times by the checker) | iOS animation (not proven) | OPEN, small |
+| MD9-B14 | A tap while a question or the form is still sliding in or out is ignored (seen several times by the checker). Also a tap within about 1 s of the last letter typed, when the search results changed (F6 checker 3 of 3, F4 1 of 1) | iOS animation (not proven) | OPEN, small |
 | MD9-B15 | Once, in the checker's first run, the app did not react for about 95 seconds after Add row in a new category | Unknown; may be the test tool. Not repeated: 8 tries by the checker, 10 of 10 by the builder (new test `testFirstRowOfNewCategory`) | WATCH |
 | MD9-B16 | The draft missed the last characters typed, or all of them (checker: 4 of 7 bursts short; builder: 48 of 48 characters missing) | Written from `.onChange`, which skips fast typing. The screen tests did not catch it (they type slowly) | FIXED 12 Dec: written from the field at every keystroke. Checker: 11 of 11 exact. No automatic test |
 | MD9-B17 | After a paste into the bottom field the cursor stayed behind the keyboard | The screen scrolled before the new height was laid out (not proven) | FIXED 12 Dec: a second scroll 0.2 s later. Checker: 3 of 3 visible |
@@ -811,3 +811,14 @@ Fixed (Sonnet 5.5), kept by new measures in tests/app/layout-rules.spec.mjs: **B
 | MD9-B10 | Pasting text that starts with a line break right after a space stores two spaces | Only the outer spaces are trimmed | OPEN, minor |
 
 Seen on F1 screens while checking F2 (minor, open): at the largest text size the title reads "MedFieldNo…"; the New category sheet has a blue cursor and black Cancel / Save instead of Cherry Red.
+
+## MD9 MedFieldNote — F6 Search on the first screen (12 Dec 2026)
+| ID | Symptom | Cause, files | Status |
+|---|---|---|---|
+| MD9-B30 | At large text "All columns" in the switch was cut to "All colu..." (builder, on screen). The switch is shared, so the category screen had it too | Two equal halves, however long the words. `ScopeSwitch.swift` | FIXED 12 Dec: a half takes the room its words need. Seen on the simulator by the builder; no automatic test |
+| MD9-B31 | A category deleted while the first-screen search was open kept its rows in the results; an edit saved there was lost from view (checker: 2 of 2) | The rows were read only when the search opened. `CategoriesView.swift` | FIXED 12 Dec: read again when the categories change; screen test; seen gone by hand |
+| MD9-B32 | A wide gap under the switch on the first screen (about 43 pt), and a very long category name under a result cut at the largest text (checker) | `CategoriesView.swift`, `SearchParts.swift` | FIXED 12 Dec: 8 pt, seen by the builder. The category name is no longer limited to 2 lines (not looked at again) |
+| MD9-B33 | A long word in the "Nothing matches" message gets a hyphen that is not in the text (checker) | iOS adds it; same family as B11. `SearchParts.swift` (both searches) | OPEN, minor |
+| MD9-B34 | At the largest text size the first-screen title reads "MedFieldN..." (checker; the title was not changed by F6) | iOS large title | OPEN, minor |
+| MD9-B35 | With the same name in two categories, the card and the "Delete?" question do not say which category (checker) | The card shows no category | OPEN, idea; ask her |
+| MD9-B36 | The screen test `testBackKeepsTheSearch` fails on the smaller iPhone 17e (5 of 5; the F5 version too, 3 of 3) | The test reads the rows on screen and misses three of them before opening one; every row in both readings was in the same place. `CardUITests.swift` | OPEN, test only |

@@ -47,6 +47,7 @@ import FieldNoteCore
         }
         if args.contains("-uitest-columns") { seedColumns(store) }
         if args.contains("-uitest-search") { seedSearch(store) }
+        if args.contains("-uitest-second") { seedSecond(store) }
         if let i = args.firstIndex(of: "-uitest-many"), i + 1 < args.count, let n = Int(args[i + 1]) { seedMany(store, n) }
         if args.contains("-uitest-long") {
             _ = try? store.add(name: String(repeating: "Very long category name ", count: 4).trimmingCharacters(in: .whitespaces))
@@ -77,6 +78,14 @@ import FieldNoteCore
             ["Cerebral malaria", "Treatment note three", ""],
             ["Pénicilline allergy", "Avoid it", ""],
             ["Crohn's disease", "Treatment note four", ""],
+        ], preview: true)
+    }
+
+    /// A second category that shares a name with `seedSearch`, for the search on the first screen (F6). Made up.
+    private static func seedSecond(_ store: CategoryStore) {
+        add(store, "Sample remedies", columns: ["Use"], rows: [
+            ["Malaria", "Remedy note one"],
+            ["Quinine", "Remedy for malaria"],
         ], preview: true)
     }
 

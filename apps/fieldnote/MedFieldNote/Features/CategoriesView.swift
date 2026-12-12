@@ -2,7 +2,7 @@ import SwiftUI
 import SwiftData
 import FieldNoteCore
 
-/// F1: the first screen. Her categories; add, rename, reorder, delete.
+/// F1: the first screen. Her categories; add, rename, reorder, delete. F6: one search over all of them.
 struct CategoriesView: View {
     @Environment(\.modelContext) private var context
     @Query(filter: #Predicate<Category> { $0.deletedAt == nil }, sort: \Category.sortOrder) private var categories: [Category]
@@ -10,6 +10,15 @@ struct CategoriesView: View {
     @State private var deleting: Category?
     @State private var editMode: EditMode = .inactive
     @State private var restoring: RestoredForm?
+    @Environment(\.dynamicTypeSize) private var textSize
+    @State private var text = ""
+    @State private var scope: Scope = .names   // every new search starts on Names (F6.2)
+    @State private var searching = false
+    @State private var opened: Opened?
+    /// Every row of every category, read when a search starts and again on coming back, not at every key press.
+    @State private var index: SearchIndex?
+
+    private struct Opened: Hashable { let category: Category; let row: Row }
 
     /// A row form that was open with unsaved text when the app was closed (F3.7).
     private struct RestoredForm: Identifiable {
@@ -27,6 +36,11 @@ struct CategoriesView: View {
                 if categories.isEmpty { emptyState } else { list }
             }
             .navigationTitle("MedFieldNote")
+            .navigationDestination(item: $opened) {
+                CardView(category: $0.category, row: $0.row)
+                    .autocorrectionDisabled(false).textInputAutocapitalization(nil)   // only the search bar has these off
+            }
+            .onAppear { if index != nil { reload() } }   // back from a card: an edit shows in the results
             .toolbar {
                 if !categories.isEmpty {
                     ToolbarItem(placement: .topBarLeading) {
@@ -58,6 +72,10 @@ struct CategoriesView: View {
         }
     }
 
+    private func reload() {
+        index = SearchIndex.build(categories, context: context)
+    }
+
     /// A row that is gone meanwhile comes back as a new one, so the text is not lost.
     private func restoreDraft() {
         guard let draft = DraftStore().load(),
@@ -80,32 +98,100 @@ struct CategoriesView: View {
         .scrollBounceBehavior(.basedOnSize)
     }
 
+    /// Her categories, or the results while something is typed in the search bar (F6.5).
     private var list: some View {
-        List {
-            ForEach(categories) { c in
-                NavigationLink { RowsView(category: c) } label: {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(c.name).font(.body)
-                        let n = store.rowCount(c)
-                        Text(n == 1 ? "1 row" : "\(n) rows").font(.subheadline).foregroundStyle(.secondary)
+        let typed = !searchKey(text).isEmpty
+        let hits = typed ? search(index?.rows ?? [], text: text, scope: scope) : []
+        let nothing = typed && index != nil && hits.isEmpty
+        // At the large text sizes there is no room for both above the keyboard, and the button does what the switch does.
+        let showSwitch = (searching || typed) && !(nothing && scope == .names && textSize.isAccessibilitySize)
+        // One list for every state: swapping one scrolling view for another lost the title after a search (MD9-B20).
+        return ScrollViewReader { proxy in
+            List {
+                if !typed {
+                    categoryRows
+                } else if nothing {
+                    NoMatch(text: text, scope: $scope)
+                        .listRowSeparator(.hidden).listRowBackground(Color.clear)
+                } else {
+                    ForEach(hits, id: \.id) { hit in
+                        if let line = index?.lines[hit.id] {
+                            resultButton(line, matched: index?.matchedColumn(hit))
+                        }
                     }
-                    .padding(.vertical, 4)
-                }
-                .accessibilityIdentifier("cat-\(c.name)")
-                .accessibilityAction(named: "Rename") { editing = .rename(c) }
-                .accessibilityAction(named: "Delete category") { deleting = c }
-                .swipeActions(edge: .trailing) {
-                    Button { deleting = c } label: { Label("Delete category", systemImage: "trash") }.tint(Theme.fill)
-                    Button { editing = .rename(c) } label: { Label("Rename", systemImage: "pencil") }.tint(.gray)
-                }
-                .contextMenu {
-                    Button { editing = .rename(c) } label: { Label("Rename", systemImage: "pencil") }
-                    Button { deleting = c } label: { Label("Delete category", systemImage: "trash") }
                 }
             }
-            .onMove { store.move(from: $0, to: $1) }
+            .accessibilityIdentifier("category-list")
+            // The results start 8 pt under the switch, not under a second margin of their own.
+            .contentMargins(.top, showSwitch ? 0 : nil, for: .scrollContent)
+            .scrollDismissesKeyboard(.immediately)
+            // A fresh list when a search opens or closes, so both start at the top with the title in place (MD9-B20).
+            .id(searching)
+            // A new search starts at the top, where the best matches are. Only while searching (MD9-B20).
+            .onChange(of: text) { if searching, typed, let first = hits.first { proxy.scrollTo(first.id, anchor: .top) } }
+            .onChange(of: scope) { if searching, typed, let first = hits.first { proxy.scrollTo(first.id, anchor: .top) } }
         }
-        .accessibilityIdentifier("category-list")
+        // Stays at the top while the results scroll under it.
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if showSwitch {
+                ScopeSwitch(scope: $scope)
+                    .padding(.horizontal, 16).padding(.vertical, 8)
+                    .background(Color(.systemGroupedBackground))
+            }
+        }
+        .searchable(text: $text, isPresented: $searching,
+                    placement: .navigationBarDrawer(displayMode: .always),
+                    prompt: scope == .names ? "Search all categories" : "Search all columns")
+        .autocorrectionDisabled()                 // a drug name must not be "corrected"
+        .textInputAutocapitalization(.never)
+        // A category deleted while the search is open takes its rows out of the results (MD9-B31).
+        .onChange(of: categories.map(\.id)) { if index != nil { reload() } }
+        .onChange(of: searching) {
+            if searching {
+                if text.isEmpty { scope = .names }
+                editMode = .inactive
+                reload()
+            } else if text.isEmpty {
+                index = nil
+                scope = .names
+            }
+        }
+    }
+
+    private var categoryRows: some View {
+        ForEach(categories) { c in
+            NavigationLink {
+                RowsView(category: c)
+                    .autocorrectionDisabled(false).textInputAutocapitalization(nil)
+            } label: {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(c.name).font(.body)
+                    let n = store.rowCount(c)
+                    Text(n == 1 ? "1 row" : "\(n) rows").font(.subheadline).foregroundStyle(.secondary)
+                }
+                .padding(.vertical, 4)
+            }
+            .accessibilityIdentifier("cat-\(c.name)")
+            .accessibilityAction(named: "Rename") { editing = .rename(c) }
+            .accessibilityAction(named: "Delete category") { deleting = c }
+            .swipeActions(edge: .trailing) {
+                Button { deleting = c } label: { Label("Delete category", systemImage: "trash") }.tint(Theme.fill)
+                Button { editing = .rename(c) } label: { Label("Rename", systemImage: "pencil") }.tint(.gray)
+            }
+            .contextMenu {
+                Button { editing = .rename(c) } label: { Label("Rename", systemImage: "pencil") }
+                Button { deleting = c } label: { Label("Delete category", systemImage: "trash") }
+            }
+        }
+        .onMove { store.move(from: $0, to: $1) }
+    }
+
+    private func resultButton(_ line: SearchLine, matched: String?) -> some View {
+        Button { opened = Opened(category: line.category, row: line.row) } label: {
+            RowLines(line: line, matched: matched, showsCategory: true)
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("result-\(line.category.name)-\(line.name)")
     }
 }
 
