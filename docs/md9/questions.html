@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MedFieldNote — Stage 2 questions</title>
+<meta name="claude:search" content="A step-by-step questionnaire for planning a small offline iPhone and iPad cheat-sheet app. One question at a time sits beside a live phone mock that changes as options are chosen. Answers are saved. Also known as a design Q&A or planning wizard.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--red:#B3122F;--red-d:#8E0E25;--red-l:#FBE9EC;--ink:#1d1d1f;--mut:#5f6368;--line:#d9dce0;--bg:#f4f5f7;--card:#fff;--ok:#1a7f4b;--blue:#1d5fa8}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+header{padding:16px 24px;background:#fff;border-bottom:1px solid var(--line);display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+header h1{margin:0;font-size:18px}
+header .sub{color:var(--mut);font-size:13px}
+.dots{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+.dot{width:32px;height:32px;border-radius:16px;border:1px solid var(--line);background:#fff;font:600 13px inherit;cursor:pointer;color:var(--mut)}
+.dot.cur{border-color:var(--red);color:var(--red);box-shadow:0 0 0 2px var(--red-l)}
+.dot.done{background:var(--red);color:#fff;border-color:var(--red)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px;padding:24px;max-width:1180px;margin:0 auto}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+h2{margin:0 0 8px;font-size:22px}
+.tag{display:inline-block;font-size:12px;font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0}
+@media(max-width:700px){.two{grid-template-columns:1fr}}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.box h3{margin:0 0 4px;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}
+.box p{margin:0}
+.opts{display:grid;gap:12px;margin-top:8px}
+.opt{display:block;text-align:left;width:100%;background:#fff;border:2px solid var(--line);border-radius:12px;padding:16px;cursor:pointer;font:inherit;color:inherit}
+.opt:hover,.opt:focus-visible{border-color:#9aa0a6;outline:none}
+.opt:focus-visible{box-shadow:0 0 0 3px var(--red-l)}
+.opt.sel{border-color:var(--red);background:var(--red-l)}
+.opt .t{font-weight:700;display:flex;gap:8px;align-items:baseline}
+.opt .badge{font-size:12px;font-weight:700;color:#fff;background:var(--ok);border-radius:8px;padding:0 8px;white-space:nowrap}
+.opt .letter{font-weight:700;color:var(--red)}
+.opt .d{margin:4px 0 8px;color:#333}
+.flow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.chip{background:#eef0f3;border:1px solid var(--line);border-radius:8px;padding:4px 8px;font-size:13px}
+.chip.warn{background:#fff4d6;border-color:#e6c76a}
+.chip.bad{background:var(--red-l);border-color:#e3a3ae}
+.arr{color:var(--mut)}
+.cost{font-size:13px;color:var(--mut);margin-top:8px}
+.nav{display:flex;gap:12px;margin-top:24px;align-items:center;flex-wrap:wrap}
+.btn{min-height:44px;padding:0 20px;border-radius:10px;border:1px solid var(--line);background:#fff;font:600 15px inherit;cursor:pointer}
+.btn.main{background:var(--red);border-color:var(--red);color:#fff}
+.btn:disabled{opacity:.45;cursor:default}
+.link{background:none;border:0;color:var(--blue);cursor:pointer;font:inherit;padding:8px;min-height:44px}
+.status{font-size:13px;color:var(--mut)}
+.note{background:#fff4d6;border:1px solid #e6c76a;border-radius:10px;padding:12px;margin-top:12px;font-size:14px}
+/* phone */
+.side{position:sticky;top:16px;align-self:start}
+.phone{width:320px;margin:0 auto;border:10px solid #1d1d1f;border-radius:44px;background:#fff;height:600px;overflow:hidden;position:relative}
+.phone .bar{height:32px;display:flex;justify-content:space-between;align-items:center;padding:0 24px;font-size:12px;font-weight:600}
+.scr{padding:0 16px 16px;height:548px;overflow:hidden}
+.ptitle{font-size:24px;font-weight:800;margin:8px 0 12px}
+.nb{color:var(--red);font-size:14px;font-weight:600}
+.row{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid #eceef0;font-size:15px;gap:8px}
+.row small{color:#777;font-size:12px}
+.row .pv{display:block;color:#777;font-size:12px;margin-top:2px}
+.srch{background:#eceef0;border-radius:10px;padding:8px 12px;font-size:14px;color:#777;margin-bottom:8px}
+.srch b{color:#000;font-weight:500}
+.fab{display:inline-block;background:var(--red);color:#fff;border-radius:22px;padding:10px 16px;font-weight:700;font-size:14px;margin-top:12px}
+.hl{outline:2px dashed var(--red);outline-offset:4px;border-radius:8px;position:relative}
+.hl::after{content:"this part";position:absolute;right:0;top:-18px;font-size:11px;font-weight:700;color:var(--red);background:#fff;padding:0 4px}
+.empty{text-align:center;color:#777;padding:48px 8px;font-size:14px}
+.sheet{background:#f6f6f8;border:1px solid #ddd;border-radius:14px;padding:12px;font-size:13px;margin-top:12px}
+.field{margin:8px 0}.field b{display:block;font-size:11px;color:#777;text-transform:uppercase;letter-spacing:.04em}
+.banner{background:#fff4d6;border:1px solid #e6c76a;border-radius:8px;padding:8px;font-size:12px;margin-bottom:8px}
+.dlg{background:#fff;border:1px solid #ccc;border-radius:14px;padding:16px;box-shadow:0 8px 24px #0003;margin-top:48px;text-align:center;font-size:14px}
+.dlg .b{display:block;padding:10px;border-top:1px solid #eee;font-weight:600;margin-top:8px}
+.dlg .b.red{color:var(--red)}
+.cap{text-align:center;font-size:12px;color:var(--mut);margin-top:8px}
+.sum{white-space:pre-wrap;background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px;font:13px/1.5 ui-monospace,Menlo,monospace}
+.ic{width:1em;height:1em;vertical-align:-.125em;flex:none}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>MedFieldNote · questions before we design</h1><div class="sub">Stage 2 of the plan. One question at a time. The phone on the right changes when you point at an answer.</div></div>
+  <div class="dots" id="dots" role="tablist" aria-label="Questions"></div>
+</header>
+<main>
+  <section id="left" aria-live="polite"></section>
+  <aside class="side"><div class="phone" aria-label="Mock of the app (example, not final design)"><div class="bar"><span>9:41</span><span><svg class="ic" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="3" cy="8" r="1.6" fill="currentColor" stroke="none"/><circle cx="8" cy="8" r="1.6" fill="currentColor" stroke="none"/><circle cx="13" cy="8" r="1.6" fill="currentColor" stroke="none"/></svg></span></div><div class="scr" id="scr"></div></div><div class="cap">Mock with made-up example text. The look comes later.</div></aside>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+const H=(on,inner)=>on?`<div class="hl">${inner}</div>`:inner;
+const cats=[["Clinical Condition","38"],["Antimicrobials","20"],["Pain Medicine","7"]];
+const home=(hl,extra='')=>`<div class="ptitle">MedFieldNote</div>${extra}${H(hl,cats.map(c=>`<div class="row"><span>${c[0]}</span><small>${c[1]} rows <svg class="ic" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></small></div>`).join(''))}<div class="fab">+ Category</div>`;
+const listScr=(q,rows,hl,pv)=>`<div class="nb"><svg class="ic" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg> Categories</div><div class="ptitle">Clinical Condition</div>${H(hl==='search',`<div class="srch"><svg class="ic" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg> <b>${q}</b></div>`)}${H(hl==='rows',rows.map(r=>`<div class="row"><span>${r[0]}${pv?`<span class="pv">${r[1]||''}</span>`:''}${r[2]?`<span class="pv" style="color:#B3122F">${r[2]}</span>`:''}</span><small><svg class="ic" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></small></div>`).join(''))}`;
+const detail=(banner)=>`<div class="nb"><svg class="ic" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg> Clinical Condition</div><div class="ptitle">Malaria</div>${banner?'<div class="banner">Your own notes. Not medical advice.</div>':''}${['Treatment','Dosage','Route','Observations','Duration'].map(f=>`<div class="field"><b>${f}</b>her note text appears here</div>`).join('')}`;
+const settings=(inner,hl)=>`<div class="nb"><svg class="ic" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg> Categories</div><div class="ptitle">Settings</div>${H(hl,inner)}`;
+
+const Q=[
+{id:"privacy",short:"Whose notes",title:"Whose notes are inside the app?",
+ about:"The doctor types her own conditions, drugs and doses. If another doctor installs MedFieldNote, what do they see when they open it?",
+ why:"You said another doctor must not read her categories. Whatever is built into the app goes to every TestFlight tester and later every App Store user. So her notes can never be part of the app itself.",
+ def:"A",
+ opts:[
+ {k:"A",t:"Empty app. Her notes exist only on her devices.",d:"Every new user starts with a blank list and adds their own categories.",flow:[["Her iPhone: her notes",""],["Other doctor's iPhone: empty",""]],cost:"Least to build. Nothing of hers can leak.",scr:()=>`<div class="ptitle">MedFieldNote</div><div class="empty">No categories yet.<br>Tap + Category to add your first.</div><div class="fab">+ Category</div>`},
+ {k:"B",t:"Empty, plus one example category they can delete.",d:"Helps a new user see how it works. But we would write the example text, and a wrong dose in an example would sit in a medical app.",flow:[["Every phone: 'Example' category",""]],cost:"Small extra work; small safety risk.",scr:()=>`<div class="ptitle">MedFieldNote</div><div class="row"><span>Example (delete me)</span><small>3 rows <svg class="ic" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></small></div><div class="fab">+ Category</div>`},
+ {k:"C",t:"Accounts: she signs in and her notes live on a server.",d:"Works on any phone after sign-in, but it needs a server, passwords and privacy rules, and it is less offline.",flow:[["Her iPhone",""],["Our server","warn"],["Any phone she signs in on",""]],cost:"Much more work; most security gates apply.",scr:()=>`<div class="ptitle">MedFieldNote</div><div class="sheet"><div class="field"><b>Email</b>doctor@…</div><div class="field"><b>Password</b>••••••••</div><div class="fab">Sign in</div></div><div class="empty">Needs internet to start</div>`}
+ ]},
+{id:"import",short:"Import",title:"How do her spreadsheet notes get into the app?",
+ about:"She has already typed 3 sheets in Numbers: Clinical Condition (about 38 rows), Antimicrobials (about 20) and Pain Medicine (7). Each sheet has its own columns.",
+ why:"Typing about 65 rows again by hand costs her hours. But because of the question before, her file cannot be built into the app.",
+ def:"A",
+ opts:[
+ {k:"A",t:"An Import button inside the app. She loads her own file.",d:"In Numbers she exports to CSV or Excel. Each sheet becomes a category; the first column becomes the name. The same button restores a backup file, and any other doctor can import their own notes.",flow:[["Numbers: Export",""],["App: Import",""],["Her categories",""]],cost:"One file reader to build; it also gives us backup and restore.",scr:()=>home(true,'')+`<div class="sheet"><b>Import a file…</b><br>CSV or Excel. Each sheet becomes a category. First column = name.</div>`},
+ {k:"B",t:"We load her notes into her copy only.",d:"Danny builds a special copy for her with her data inside. Only works if she gets a separate build, not the shared one.",flow:[["Her notes inside the app","bad"],["TestFlight: every tester gets them","bad"]],cost:"Breaks the privacy answer unless a separate build is kept for her.",scr:()=>home(false,'<div class="banner">Pre-loaded with her notes</div>')},
+ {k:"C",t:"She types them in again.",d:"Nothing to build. Simple but slow, and a typing error in a dose is easy to make.",flow:[["Blank app",""],["She types row by row",""]],cost:"No building; costs her hours.",scr:()=>`<div class="nb"><svg class="ic" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg> Categories</div><div class="ptitle">New row</div><div class="field"><b>Name</b>Amoxicillin</div><div class="field"><b>Dosage</b>typing…</div><div class="field"><b>Route</b></div>`}
+ ]},
+{id:"backup",short:"Backup",title:"If she loses or changes her phone, are her notes gone?",
+ about:"Her notes are only on her devices. She has an iPhone and may also use an iPad.",
+ why:"Her notes are her own work. Without a copy somewhere, a lost or broken phone loses everything. This also decides whether her iPhone and iPad show the same notes.",
+ def:"A",
+ opts:[
+ {k:"A",t:"iCloud sync, private to her Apple ID.",d:"Her iPhone and iPad share the notes automatically, they work offline and sync when online. No server of ours; no one else can read them. The export file from the import button is a second safety copy.",flow:[["Her iPhone",""],["Her iCloud (Apple)",""],["Her iPad",""]],cost:"Needs the iCloud setting in the app; a bit more building and testing.",scr:()=>settings(`<div class="row"><span>iCloud sync</span><small style="color:#1a7f4b">On <svg class="ic" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3.5 3.5L13 4.5"/></svg></small></div><div class="row"><span>Export all notes</span><small><svg class="ic" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></small></div>`,true)},
+ {k:"B",t:"Only an export file she saves herself.",d:"A button makes a file she can put in Files or AirDrop. Works only if she remembers to do it.",flow:[["Her iPhone",""],["She exports now and then",""],["Files / AirDrop",""]],cost:"Little to build; depends on her habit.",scr:()=>settings(`<div class="row"><span>Export all notes</span><small><svg class="ic" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></small></div>`,true)},
+ {k:"C",t:"No backup.",d:"Lost phone means lost notes.",flow:[["Her iPhone",""],["(nothing else)","bad"]],cost:"Nothing to build; risky.",scr:()=>settings(`<div class="empty">No backup. If this phone is lost, the notes are gone.</div>`,true)}
+ ]},
+{id:"search",short:"Search",title:"What does the search look at inside a category?",
+ about:"She opens a category, types in the search bar, and the list below narrows. Today: which text counts?",
+ why:"You wrote that she wants to search only the names in the first column. The question is whether that should stay strict or have a way to look wider. Scenario 1 looks up a condition, Scenario 2 looks up a drug: both are first-column names.",
+ def:"A",
+ opts:[
+ {k:"A",t:"Only the first column (names). As she said.",d:"Typing 'mal' finds names that contain it. Clean and predictable.",flow:[["Search 'mal'",""],["Names only",""],["Malaria",""]],cost:"Simplest.",scr:()=>listScr('mal',[["Malaria"]],'search')},
+ {k:"B",t:"First column, plus a switch for 'all columns'.",d:"Normally names only. A switch lets her search the notes too; matches from other columns are marked with the column they came from.",flow:[["Search 'mal'",""],["Switch: All columns",""],["Malaria + 'Anemia (in Observations)'",""]],cost:"Extra switch to build and test; more results to read in a hurry.",scr:()=>listScr('mal',[["Malaria"],["Anemia","","matched in Observations"]],'search')}
+ ]},
+{id:"homesearch",short:"Home search",title:"Is there also a search on the first screen?",
+ about:"The first screen lists her categories. She said search lives inside each category.",
+ why:"If she does not remember whether a drug sits under Antimicrobials or Pain Medicine, she must open each category in turn. A search on the first screen would save that. It is something she did not ask for.",
+ def:"A",
+ opts:[
+ {k:"A",t:"No. Search only inside a category, as she described.",d:"The first screen stays a clean list of categories.",flow:[["First screen: categories",""],["Open one",""],["Search",""]],cost:"Nothing extra.",scr:()=>home(true,'')},
+ {k:"B",t:"Yes, one search on the first screen that looks in all categories.",d:"Results show the category beside each name. Same rule as inside: first column only.",flow:[["First screen search",""],["All categories, names only",""]],cost:"A little more to build; can be added later without changing anything else.",scr:()=>`<div class="ptitle">MedFieldNote</div>${H(true,'<div class="srch"><svg class="ic" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg> <b>amox</b></div><div class="row"><span>Amoxicillin<span class="pv">Antimicrobials</span></span><small><svg class="ic" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></small></div>')}`}
+ ]},
+{id:"rows",short:"List rows",title:"What does each line in the list show?",
+ about:"Below the search bar sits the list of names. Tapping a name opens everything she wrote about it (all columns).",
+ why:"In a hurry she wants the dose without extra taps. But her notes are long, several lines each, and a preview line could be cut off mid-sentence.",
+ def:"A",
+ opts:[
+ {k:"A",t:"Names only. Tap to open everything.",d:"Short, tidy list that is easy to scan. One tap to the full card.",flow:[["List: names",""],["Tap",""],["Card with every column",""]],cost:"Simplest.",scr:()=>listScr('',[["Malaria"],["Meningitis"],["Pneumonia"],["Scabies"],["Sepsis"]],'rows')},
+ {k:"B",t:"Names with a short preview line she picks per category.",d:"For Pain Medicine she might pick 'Dosage', so the dose shows under every drug. The preview is cut after one line.",flow:[["List: name + preview",""],["Tap for full card",""]],cost:"A setting per category; more to test with long text.",scr:()=>listScr('',[["Ibuprofen","Dosage: her note…"],["Ketamine","Dosage: her note…"],["Morphine","Dosage: her note…"]],'rows',true)}
+ ]},
+{id:"disclaimer",short:"Notice",title:"Do we tell the user these are personal notes, not medical advice?",
+ about:"The app is her own cheat sheet. It has no medical content of its own. Everything shown is what she typed.",
+ why:"A dosage app can be mistaken for an official reference, especially once another doctor uses it. Apple also looks at medical apps. But a warning repeated on every screen is ignored.",
+ def:"A",
+ opts:[
+ {k:"A",t:"Said once: a first-start notice and an About page.",d:"'Your own notes. Not medical advice. Check against your official guidelines.' Shown on first start and always in About.",flow:[["First start: notice",""],["About: always there",""]],cost:"Small.",scr:()=>`<div class="ptitle">MedFieldNote</div><div class="dlg"><b>Your own notes</b><br>Everything here is what you typed. Not medical advice. Check against official guidelines.<span class="b red">I understand</span></div>`},
+ {k:"B",t:"Shown on every entry.",d:"The line sits at the top of every card. Safest wording, but it repeats on every screen and takes room.",flow:[["Every card shows the line",""]],cost:"Small, but breaks the 'say it once' design rule.",scr:()=>detail(true)},
+ {k:"C",t:"No notice.",d:"Cleanest screens. The app says nothing about what it is.",flow:[["No notice","bad"]],cost:"None. Not advised for a medical app.",scr:()=>detail(false)}
+ ]},
+{id:"delete",short:"Deleting",title:"What happens when she deletes something?",
+ about:"She can delete a category, a column or a row. A category can hold dozens of rows she spent hours writing.",
+ why:"One slip of the thumb must not destroy her work. The rule for all your apps: deleting always asks first and says what will go.",
+ def:"A",
+ opts:[
+ {k:"A",t:"Asks first, then keeps it 30 days in 'Recently deleted'.",d:"She can restore it from Settings within 30 days. After that it is gone for good.",flow:[["Delete",""],["Asks: really?",""],["Recently deleted 30 days",""],["Gone",""]],cost:"A little more to build; a real safety net.",scr:()=>`<div class="dlg"><b>Delete Pain Medicine and its 7 rows?</b><span class="b red">Delete category</span><span class="b">Cancel</span></div><div class="sheet" style="margin-top:12px">Settings <svg class="ic" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg> Recently deleted: restore within 30 days</div>`},
+ {k:"B",t:"Asks first, then it is gone.",d:"Simple. A mistake that gets confirmed cannot be undone (except from her own export or iCloud copy).",flow:[["Delete",""],["Asks: really?",""],["Gone","bad"]],cost:"Simplest.",scr:()=>`<div class="dlg"><b>Delete Pain Medicine and its 7 rows?</b><span class="b red">Delete category</span><span class="b">Cancel</span></div>`}
+ ]},
+{id:"apple",short:"TestFlight",title:"Which Apple account puts the app on TestFlight?",
+ about:"TestFlight is Apple's way to hand a test version to a few people before the App Store. Someone's Apple developer account has to own the app.",
+ why:"Whoever's account owns it holds the app name 'MedFieldNote' and can release it. Your other apps are under your team. Apple may review the first build before outside testers can install it.",
+ def:"A",
+ opts:[
+ {k:"A",t:"Your developer team. The doctor is added as a tester.",d:"Same place as your other apps. I will need the Apple ID email of the doctor later; you click in App Store Connect.",flow:[["Your Apple team",""],["App Store Connect",""],["TestFlight",""],["Her iPhone",""]],cost:"No new cost.",scr:()=>`<div class="ptitle">TestFlight</div><div class="sheet"><b>MedFieldNote</b><br>You've been invited to test.<div class="fab">Install</div></div>`},
+ {k:"B",t:"Her own Apple developer account.",d:"She owns the app. Needs her own paid account and her own setup; harder to hand over later.",flow:[["Her Apple developer account",""],["Same steps",""]],cost:"New yearly fee for her; more setup.",scr:()=>`<div class="ptitle">TestFlight</div><div class="sheet"><b>MedFieldNote</b><br>from the doctor's own account<div class="fab">Install</div></div>`}
+ ]},
+{id:"reach",short:"REACH",title:"Is MedFieldNote linked to the REACH Medical Suite?",
+ about:"MD9 sits in the Medical Suite family (Inventory MD1, Library MD5). The Suite is a desktop app with a shared server later.",
+ why:"A link means shared data and shared rules. But her notes are private, offline and personal. Linking now would also bring in accounts and a server.",
+ def:"A",
+ opts:[
+ {k:"A",t:"Stands alone. No data goes between the two.",d:"A name and a family code only. We can link it later if you want, for example a drug list from the Library.",flow:[["MedFieldNote",""],["no line",""],["Medical Suite",""]],cost:"Nothing to build.",scr:()=>`<div class="nb"><svg class="ic" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg> Settings</div><div class="ptitle">About</div><div class="row"><span>MedFieldNote</span><small>MD9</small></div><div class="row"><span>Stands alone: no account, no server</span></div>`},
+ {k:"B",t:"Linked: shares with the Medical Suite.",d:"Her categories could appear in the desktop Suite and the Library. Needs accounts, a server and rules about who sees what.",flow:[["MedFieldNote",""],["Server","warn"],["Medical Suite",""]],cost:"Large; undoes the privacy answer.",scr:()=>`<div class="nb"><svg class="ic" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg> Settings</div><div class="ptitle">About</div><div class="row"><span>Share with Medical Suite</span><small>On</small></div>`}
+ ]},
+{id:"scope",short:"Not included",title:"Confirm what version 1 does not do.",
+ about:"A short list, so nothing surprising is expected later.",
+ why:"Anything not listed here would otherwise creep in. Danny's rule: nothing outside the plan is built without a GO.",
+ def:"A",
+ opts:[
+ {k:"A",t:"Yes, version 1 does NOT have: patient data, accounts or a server, sharing between doctors, built-in medical content, Android or Mac, or other languages than English.",d:"Patient names or records are never entered into the app. It is only her cheat sheet. Anything from this list can be added later as its own request.",flow:[["iPhone + iPad only",""],["English",""],["Her notes only",""]],cost:"Keeps version 1 small and safe.",scr:()=>home(false,'')},
+ {k:"B",t:"No, something on that list should be in version 1.",d:"Tell me which one and we go back one step for it.",flow:[["Back to a question",""]],cost:"Depends on what.",scr:()=>home(false,'')}
+ ]}
+];
+
+let cur=0,ans={},prev=null,dbh=null;
+const key="md9-answers";
+try{ans=JSON.parse(localStorage.getItem(key)||"{}")}catch(e){}
+function save(id){
+  try{localStorage.setItem(key,JSON.stringify(ans))}catch(e){}
+  if(dbh){const q=Q.find(x=>x.id===id),a=ans[id];dbh.doc("answers/"+id).set({choice:a.choice,notSure:!!a.notSure,question:q.title,answer:a.choice?(q.opts.find(o=>o.k===a.choice)||{}).t:"",at:new Date().toISOString()}).then(()=>stat("Saved "+new Date().toLocaleTimeString()),()=>stat("Saved on this device only"));}
+}
+function stat(t){const s=$("#st");if(s)s.textContent=t}
+function dots(){$("#dots").innerHTML=Q.map((q,i)=>`<button class="dot ${i===cur?'cur':''} ${ans[q.id]&&ans[q.id].choice?'done':''}" onclick="go(${i})" aria-label="Question ${i+1}: ${q.short}" title="${q.short}">${i+1}</button>`).join('')+`<button class="dot ${cur===Q.length?'cur':''}" onclick="go(${Q.length})" aria-label="Summary" title="Summary"><svg class="ic" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3.5 3.5L13 4.5"/></svg></button>`}
+function go(i){cur=i;prev=null;render();window.scrollTo(0,0)}
+function choose(k){const q=Q[cur];ans[q.id]={choice:k,notSure:false};save(q.id);prev=null;render()}
+function notSure(){const q=Q[cur];ans[q.id]={choice:null,notSure:true};save(q.id);render()}
+function show(k){prev=k;paint()}
+function paint(){
+  if(cur>=Q.length){$("#scr").innerHTML=home(false);return}
+  const q=Q[cur],a=ans[q.id],k=prev||(a&&a.choice)||q.def,o=q.opts.find(x=>x.k===k);
+  $("#scr").innerHTML=o.scr();
+}
+function render(){
+  dots();
+  const L=$("#left");
+  if(cur>=Q.length){
+    const lines=Q.map((q,i)=>{const a=ans[q.id];const o=a&&a.choice&&q.opts.find(x=>x.k===a.choice);return `${i+1}. ${q.title}\n   Answer: ${o?o.k+") "+o.t:(a&&a.notSure?"NOT SURE — explain better":"(not answered)")}`}).join("\n");
+    L.innerHTML=`<div class="tag">Summary</div><h2>Your answers</h2><div class="sum" id="sum">${lines.replace(/&/g,"&amp;").replace(/</g,"&lt;")}</div>
+    <div class="note"><b>Connections this app has:</b> Numbers/Excel/CSV files (import and export), iCloud (only if you chose iCloud sync), Apple TestFlight and App Store Connect. Nothing else. <b>Security gates that apply</b> are decided from your answers; with an empty app, no server and no accounts, most of the 20 gates fall away, and I list which in the plan.</div>
+    <div class="nav"><button class="btn" onclick="go(${Q.length-1})">Back</button><button class="btn main" onclick="copySum()">Copy answers</button><span class="status" id="st"></span></div>`;
+    paint();return;
+  }
+  const q=Q[cur],a=ans[q.id]||{},sel=a.choice;
+  const opts=q.opts.map(o=>`<button class="opt ${sel===o.k?'sel':''}" onclick="choose('${o.k}')" onmouseenter="show('${o.k}')" onfocus="show('${o.k}')" onmouseleave="show(null)" aria-pressed="${sel===o.k}">
+    <div class="t"><span class="letter">${o.k}</span><span>${o.t}</span>${o.k===q.def?'<span class="badge">Proposed</span>':''}</div>
+    <div class="d">${o.d}</div>
+    <div class="flow">${o.flow.map((f,i)=>(i?'<span class="arr"><svg class="ic" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4"/></svg></span>':'')+`<span class="chip ${f[1]}">${f[0]}</span>`).join('')}</div>
+    <div class="cost">${o.cost}</div></button>`).join('');
+  L.innerHTML=`<div class="tag">Question ${cur+1} of ${Q.length}</div><h2>${q.title}</h2>
+  <div class="two"><div class="box"><h3>What this is about</h3><p>${q.about}</p></div><div class="box"><h3>Why it matters</h3><p>${q.why}</p></div></div>
+  <div class="opts" role="group" aria-label="Answers">${opts}</div>
+  ${a.notSure?'<div class="note">Marked "not sure". I will explain this one better and ask again.</div>':''}
+  <div class="nav"><button class="btn" ${cur?'':'disabled'} onclick="go(${cur-1})">Back</button><button class="btn main" onclick="go(${cur+1})">${cur===Q.length-1?'Summary':'Next'}</button><button class="link" onclick="notSure()">Not sure — explain better</button><span class="status" id="st"></span></div>`;
+  paint();
+}
+function copySum(){const t=$("#sum").textContent;navigator.clipboard.writeText(t).then(()=>stat("Copied"),()=>stat("Copy not allowed here; select the text"))}
+render();
+(async()=>{try{const db=await claude.use("db");if(!db)return;dbh=db;const t=setTimeout(()=>{},10000);const s=await db.collection("answers").get();clearTimeout(t);if(!s.metadata||!s.metadata.fromCache){s.docs.forEach(d=>{const v=d.data();if(!ans[d.id])ans[d.id]={choice:v.choice,notSure:!!v.notSure}})}render()}catch(e){}})();
+</script>
+</body>
+</html>

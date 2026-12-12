@@ -659,3 +659,57 @@ No accounts, no server, no network of our own, no AI (answers Q1, Q10, Q11).
 | D5 | Every card shows a **"last edited" date**. |
 | D6 | Import reads **CSV only, several files at once**. (Excel later if wanted.) |
 All 11 take-ideas and 6 avoid-items in RESEARCH.md are accepted with these decisions.
+
+## MD9 — Additional thoughts
+- **12 Dec 2026, Danny (Stage 4):** "Sidenote. Only use SVG Icons." Classified tiny (§0.9). **Rule for MedFieldNote: every icon on every screen is an SVG, never an emoji, a text symbol (arrows, chevrons, ticks) or an icon font.** Applied the same day to the three question pages (24 glyphs replaced; checked that none is left in the rendered text). For the app itself this goes into the Stage 6 design rules (`docs/design/LAYOUT-RULES.md`) with a screen-check measure: no emoji or symbol characters in any screen's text. Danny: "All apps" (12 Dec 2026) → added to `~/.claude/DESIGN-RULES.md` as **C6** with a dated lesson.
+
+## MD9 — Feature list (Stage 5, 12 Dec 2026; draft until Danny approves on the demo page)
+| ID | Feature | From |
+|---|---|---|
+| F1 | Categories | her brief |
+| F2 | Columns | her brief, Q6 |
+| F3 | Rows | her brief |
+| F4 | Category screen and search | her brief, Q4, Q6, D4, HIG |
+| F5 | Card (one entry in full) | her brief, D5 |
+| F6 | Search on the first screen | Q5, D4 |
+| F7 | Recently deleted | Q8 |
+| F8 | Import | Q2, D6, research |
+| F9 | Export | Q2, Q3 |
+| F10 | iCloud sync and backup | Q3, research |
+| F11 | Notice, About and privacy | Q7, Apple 1.4.1, 5.1 |
+| F12 | Settings screen | holds F7–F11 |
+| F13 | iPad layout | her brief (iPhone / iPad) |
+
+**Small details settled as proposals inside the criteria (Danny sees them marked `new` on the demo page):** the first-screen search has the same Names | All columns switch, starting on Names (F6.2); with no preview column picked, rows show names only (F2.5); the preview is one line cut with an ellipsis (F4.7).
+**Other rules I added that Danny did not state:** the first column is the name column and cannot be deleted or moved (F2.1); two categories cannot share a name (F1.3); search order (F4.2); 5 recent searches (F4.5); no-results button (F4.6); empty columns hidden on the card (F5.1); import preview, name-clash question and a 20 MB limit (F8.3, F8.6, F8.8); export is one CSV per category and dates are not kept in it (F9.1, F9.4); About shows no plan codes such as "MD9" (F11.2, design rule D14.1).
+**Still to decide in Stage 6:** the contact email shown in About (Apple asks for an easy way to contact the maker), the device list (smallest and largest iPhone, iPad). (Light and dark appearance was decided 12 Dec 2026, see Additional thoughts.)
+- **12 Dec 2026, Danny (Stage 5, while he reviewed the demos):** "Can you add a dark mode?" Classified: not a tiny typo-level change (touches every screen and the colour choices), but it was already an open Stage 6 item and fits inside Stage 5, so it went through the Stage 5 mini-loop instead of a new project. Done: Appearance entry in Settings (F12.4: System, Light, Dark; System is the default and follows the device; each device keeps its own choice), new whole-app criterion A.11 (both appearances meet the contrast rule, photographed and measured in both), and the demo page has Light and Dark buttons under every phone. Colours: in dark the red text is lighter (#FF5A6E, 6.9 to 1 on black) and the red buttons a deeper cherry (#D62F4B, white text 4.8 to 1), because Cherry Red #B3122F is too dark to read on black; both are proposals for Stage 6. Measured on the demo itself: 72 states (36 light, 36 dark), 538 text elements; one miss found (light grey placeholder 4.36 to 1) and fixed (now 5.2 to 1).
+- **12 Dec 2026, Danny (Stage 5, on the demo page):** "The Card layout looks good. Only thing I would change is for example the "Primary Use" "Dosage" "Route" "Side effect" can you change the color to Cherry red so it gets highlighted just a little bit. Rest looks good." Tiny change (§0.9): on the card the column names are Cherry Red (light #B3122F; dark #FF5A6E), the text under them stays normal, and the edit form's labels stay grey. Added as criterion F5.7; demo page updated. Danny pressed no Approve buttons yet (the `demos` collection is empty); "Rest looks good" is taken as his view, not as the formal approval, until he confirms.
+
+## MD9 — Stage 5 approval (Danny, 12 Dec 2026)
+"Yes, approve all": F1–F13 and the whole-app list (A.1–A.11), 81 feature criteria + 11 whole-app, including F5.7 (card labels in Cherry Red), dark mode (F12.4, A.11) and the 25 rules marked `new`. Master Checklist is in CHECKLIST.md and is **locked** from this date. Approval came in chat, not through the page's buttons (its `demos` collection is empty).
+
+## MD9 — Stage 6 answers (Danny, 12 Dec 2026, in chat: "Done, all proposed. Email address, check in Chart Analyst. Email should be there.")
+The page's `stage6` collection is empty, so the answers come from his chat message, not from the page's buttons.
+| # | Question | Answer |
+|---|---|---|
+| 1 | Minimum iOS | **A** iOS 18 or newer. Still to check: the doctor's real iOS version (Settings, General, About). If it is older than 18, the app cannot install and this goes back to Danny. |
+| 2 | Contact email in About | **reachflightapps@gmail.com**: the address on Danny's existing support and privacy pages (`danielfuchsnuernberg.github.io`, for E6B and Fuel; its README says "Contact address on all pages"). Chart Analyst's own code holds no email, so the address was taken from that site. |
+| 3 | Privacy policy page | **A** a tiny separate public repo (as proposed). **Found afterwards:** Danny already has `danielfuchsnuernberg.github.io` with `/e6b` and `/fuel` pages (`privacy.html`, `support.html`). A `/medfieldnote/` folder there would match his other apps and needs no new repo. Asked Danny to confirm which. |
+| 4 | Delete button | **B, Cherry Red for everything (Danny, 12 Dec 2026, confirmed in chat).** Replaces the proposed A. (Earlier text kept:) **OPEN.** Chat said "all proposed" (A), but the page saved **B, Cherry Red for everything** (12 Dec 2026, 05:29). Needs one illustrated question. Page also saved: q1 A, q3 A (separate repo; later replaced by his chat decision, existing site), q5 A, q6 A, q7 A; q2 (email) not answered on the page, address from his chat. Approvals ap_ui and ap_arch pressed OK. |
+| 5 | App icon | **A** note with a magnifier on Cherry Red (sketch only; real icon drawn from it). |
+| 6 | Real devices | **A** register his iPhone and iPad on the Apple team (steps given in Stage 7, before the F10 sync tests). |
+| 7 | App identity | **A** `com.danielfuchs.medfieldnote`, name MedFieldNote (to be reserved in App Store Connect; if taken, back to Danny). |
+
+## MD9 — Stage 6 approval (Danny, 12 Dec 2026)
+"Yes, approve both": (1) the look and the structure (Stage 6 page sections 1–4: colours light and dark, type, spacing, the architecture, the data model, connections, security placement, decisions M1–M10); (2) the privacy and support pages go on his existing site, `danielfuchsnuernberg.github.io/medfieldnote/` (`privacy.html`, `support.html`), the same pattern as `/e6b` and `/fuel`, not in a new repo. Pushing to that site's repo needs a separate yes from Danny when the pages are ready.
+
+**12 Dec 2026, Danny confirmed in chat:** question 2 (contact email) = `reachflightapps@gmail.com`; question 4 = B, Cherry Red for everything.
+
+## MD9 F1: open points for later features (found by the fresh checker, 12 Dec 2026)
+- **Deleted names can be used again** (add "Pain" after deleting "Pain"). When F7 (Recently deleted) restores the old "Pain" there will be two. Proposal for F7: restore renames the second to "Pain (2)" (the same rule as after a sync). To confirm with Danny when F7 is shown.
+- The delete question will mention the 30 days and Recently deleted only when F7 exists.
+- Rename keeping columns and rows, and row counts "1 row" and after adds/deletes, can only be proven in the app once F2 (columns) and F3 (rows) exist; the unit tests cover the data side now.
+- Wrapped long names get automatic hyphens (sev 1, left as is).
+
+**12 Dec 2026 (Danny):** the doctor's iPhone meets the iOS 18 minimum. The tester's details are kept outside this public repo.

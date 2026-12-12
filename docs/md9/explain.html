@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MedFieldNote — the whole project, explained back</title>
+<meta name="claude:search" content="An explain-back page for a small offline iPhone and iPad notes app: two walk-throughs with phone mock screens, a screen map, where data lives, a feature map, what changed from research, and what is left out. The reader can confirm or flag a problem; the answer is saved.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--red:#B3122F;--red-l:#FBE9EC;--ink:#1d1d1f;--mut:#5f6368;--line:#d9dce0;--bg:#f4f5f7;--ok:#1a7f4b;--okl:#e6f4ec;--warn:#fff4d6}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg)}
+header{padding:16px 24px;background:#fff;border-bottom:1px solid var(--line)}header h1{margin:0;font-size:18px}.sub{color:var(--mut);font-size:13px}
+nav{display:flex;gap:8px;flex-wrap:wrap;padding:12px 24px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2}
+nav a{min-height:44px;display:inline-flex;align-items:center;padding:0 16px;border-radius:22px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600;font-size:14px;background:#fff}
+nav a:hover,nav a:focus-visible{border-color:var(--red);color:var(--red);outline:none}
+main{max-width:1040px;margin:0 auto;padding:24px}section{margin-bottom:48px}h2{font-size:22px;margin:0 0 8px}.lead{color:var(--mut);margin:0 0 16px}
+.box{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px}
+.steps{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}.step{width:216px}.step .cap{font-size:13px;margin-top:8px}.step .n{font-weight:700;color:var(--red)}
+.ph{width:216px;height:380px;border:7px solid #1d1d1f;border-radius:32px;background:#fff;overflow:hidden;padding:20px 10px 8px;font-size:11px}
+.pt{font-size:16px;font-weight:800;margin:4px 0 6px}.nb{color:var(--red);font-size:10px;font-weight:600}
+.sr{background:#eceef0;border-radius:8px;padding:5px 8px;margin-bottom:6px;font-size:11px;color:#777}.sr b{color:#000;font-weight:500}
+.rw{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #eceef0}.rw small{color:#777}.pv{display:block;color:#777;font-size:10px}
+.fl{margin:5px 0}.fl b{display:block;font-size:9px;color:#777;text-transform:uppercase}.sw{display:flex;gap:2px;margin-bottom:6px}.sw span{flex:1;text-align:center;padding:3px;border-radius:6px;background:#eceef0;font-size:10px}.sw .on{background:var(--red);color:#fff}
+.fab{display:inline-block;background:var(--red);color:#fff;border-radius:14px;padding:5px 10px;font-weight:700;font-size:10px;margin-top:6px}
+.arrow{align-self:center;font-size:24px;color:var(--mut)}
+.map{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.node{background:#fff;border:2px solid var(--line);border-radius:12px;padding:12px;font-size:14px}.node b{display:block}.node.main{border-color:var(--red);background:var(--red-l)}
+.flow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.chip{background:#eef0f3;border:1px solid var(--line);border-radius:8px;padding:6px 12px;font-size:14px}.chip.r{background:var(--red-l);border-color:#e3a3ae}.chip.g{background:var(--okl);border-color:#a9d6bd}.ar{color:var(--mut)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:760px){.cols{grid-template-columns:1fr}}
+table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:14px}th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{background:#eef0f3;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}
+.tag{font-size:11px;font-weight:700;border-radius:6px;padding:0 6px;background:#eef0f3;color:var(--mut)}.tag.n{background:var(--warn);color:#8a6100}
+ul{margin:0;padding-left:20px}li{margin-bottom:4px}
+.btn{min-height:44px;padding:0 20px;border-radius:10px;border:1px solid var(--line);background:#fff;font:600 15px inherit;cursor:pointer}.btn.main{background:var(--red);border-color:var(--red);color:#fff}
+textarea{width:100%;min-height:88px;border:1px solid var(--line);border-radius:10px;padding:12px;font:inherit;margin:8px 0}
+.st{font-size:13px;color:var(--mut);margin-top:8px}
+.ic{width:1em;height:1em;vertical-align:-.125em;flex:none}
+</style></head>
+<body>
+<header><h1>MedFieldNote · the whole project, shown back</h1><div class="sub">Stage 4. Everything you and I have decided so far, in pictures. Screens are made-up examples; the look comes later (Cherry Red as the base colour).</div></header>
+<nav><a href="#a">1 · Two moments</a><a href="#b">2 · Screen map</a><a href="#c">3 · Where notes live</a><a href="#d">4 · Features</a><a href="#e">5 · Changed by research</a><a href="#f">6 · Left out</a><a href="#g">7 · Is this it?</a></nav>
+<main>
+
+<section id="a"><h2>1 · The two moments she uses it</h2><p class="lead">Both start the same way: she opens the app, with no internet, patient in front of her.</p>
+<div class="box"><b>Moment 1: she knows the illness, not the medicine</b>
+<div class="steps">
+<div class="step"><div class="ph"><div class="pt">MedFieldNote</div><div class="sr"><svg class="ic" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg> <b>mal</b></div><div class="rw"><span>Clinical Condition<span class="pv">Malaria · Malnutrition</span></span></div><div style="color:#777;margin-top:6px">Search on the first screen looks in every category</div></div><div class="cap"><span class="n">1.</span> Types "mal" on the first screen</div></div>
+<div class="arrow"><svg class="ic" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4"/></svg></div>
+<div class="step"><div class="ph"><div class="nb"><svg class="ic" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg> Categories</div><div class="pt">Clinical Condition</div><div class="sr"><svg class="ic" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg> Search names</div><div class="rw"><span>Malaria<span class="pv">Treatment: her note…</span></span><small><svg class="ic" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></small></div><div class="rw"><span>Meningitis<span class="pv">Treatment: her note…</span></span><small><svg class="ic" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></small></div></div><div class="cap"><span class="n">2.</span> Or opens the category: names with a one-line preview</div></div>
+<div class="arrow"><svg class="ic" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4"/></svg></div>
+<div class="step"><div class="ph"><div class="nb"><svg class="ic" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg> Clinical Condition</div><div class="pt">Malaria</div><div class="fl"><b>Treatment</b>her note, in full</div><div class="fl"><b>Dosage</b>her note</div><div class="fl"><b>Route</b>her note</div><div class="fl"><b>Duration</b>her note</div><div class="fl" style="color:#777"><b>Last edited</b>3 Nov 2026</div></div><div class="cap"><span class="n">3.</span> Taps the name: every column, and when she last edited it</div></div>
+</div></div>
+<div class="box"><b>Moment 2: she knows the medicine, not the dose</b>
+<div class="steps">
+<div class="step"><div class="ph"><div class="nb"><svg class="ic" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg> Categories</div><div class="pt">Antimicrobials</div><div class="sw"><span class="on">Names</span><span>All columns</span></div><div class="sr"><svg class="ic" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg> <b>amox</b></div><div class="rw"><span>Amoxicillin</span><small><svg class="ic" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></small></div><div class="rw"><span>Amoxicillin + Clavulanate</span><small><svg class="ic" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></small></div></div><div class="cap"><span class="n">1.</span> Opens Antimicrobials, types the first letters (names only by default)</div></div>
+<div class="arrow"><svg class="ic" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4"/></svg></div>
+<div class="step"><div class="ph"><div class="nb"><svg class="ic" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg> Antimicrobials</div><div class="pt">Amoxicillin</div><div class="fl"><b>Primary use</b>her note</div><div class="fl"><b>Dosage</b>her note, in full</div><div class="fl"><b>Route</b>her note</div><div class="fl"><b>Side effect</b>her note</div><div class="fl" style="color:#777"><b>Last edited</b>3 Nov 2026</div></div><div class="cap"><span class="n">2.</span> Taps the name and reads the dosage</div></div>
+</div></div></section>
+
+<section id="b"><h2>2 · Map of the screens</h2><p class="lead">Small on purpose: she should never wonder where she is.</p>
+<div class="map">
+<div class="node main"><b>Categories (first screen)</b>List of her categories, one search across all of them, add a category.</div>
+<div class="node main"><b>Category</b>Search bar, Names / All columns switch, recent searches, the list of rows with preview line.</div>
+<div class="node main"><b>Card (one row)</b>Every column in full, last edited date, edit, delete.</div>
+<div class="node"><b>Edit a category</b>Rename, add / rename / reorder / delete columns, pick the preview column.</div>
+<div class="node"><b>Edit a row</b>One field per column.</div>
+<div class="node"><b>Settings</b>iCloud status, Import, Export, Recently deleted, About, privacy policy.</div>
+<div class="node"><b>First-start notice</b>"Your own notes. Not medical advice." Shown once; always in About.</div>
+</div>
+<p class="lead" style="margin-top:12px">Every delete asks first and says what will go (design rule D6.3). A deleted category, column or row sits 30 days in Recently deleted.</p></section>
+
+<section id="c"><h2>3 · Where her notes live (and where they never do)</h2>
+<div class="box"><div class="flow"><span class="chip r">Her iPhone</span><span class="ar"><svg class="ic" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5h11M10 2l3 3-3 3M14 11H3M6 8l-3 3 3 3"/></svg> iCloud (her Apple ID only)</span><span class="chip r">Her iPad</span></div><p>The app works fully offline. iCloud only copies her notes between her own devices and keeps a backup. We have no server and can never read her notes.</p></div>
+<div class="cols"><div class="box"><b>Import (once, by her)</b><div class="flow"><span class="chip">Numbers <svg class="ic" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4"/></svg> export CSV</span><span class="ar"><svg class="ic" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4"/></svg></span><span class="chip g">App: Import (several files)</span></div><p>Each file becomes a category, its first column the name. The same button restores an export file.</p></div>
+<div class="box"><b>What is NOT inside the app we send</b><div class="flow"><span class="chip">The app (TestFlight)</span><span class="ar">≠</span><span class="chip r">her notes</span></div><p>Another doctor installs the same app and sees an empty list. Her notes are not in the app, not in Git, not on our side.</p></div></div>
+<div class="box"><b>How the app reaches her phone</b><div class="flow"><span class="chip">Your Apple team</span><span class="ar"><svg class="ic" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4"/></svg></span><span class="chip">App Store Connect</span><span class="ar"><svg class="ic" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4"/></svg></span><span class="chip">TestFlight (external tester, email invite)</span><span class="ar"><svg class="ic" viewBox="0 0 16 16" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4"/></svg></span><span class="chip">Her iPhone</span></div><p>A test build lasts 90 days: a fresh one goes up about every 60 days.</p></div></section>
+
+<section id="d"><h2>4 · The features (a first map; the numbered list and demos come in Stage 5)</h2>
+<table><tr><th>Part</th><th>What it does</th><th>Comes from</th></tr>
+<tr><td>Categories</td><td>Add, rename, reorder, delete (with Recently deleted)</td><td>her brief</td></tr>
+<tr><td>Columns</td><td>Each category has its own; add, rename, reorder, delete; the first is the name</td><td>her brief, her spreadsheet</td></tr>
+<tr><td>Rows</td><td>Add, edit, delete; long multi-line text</td><td>her brief</td></tr>
+<tr><td>Search inside a category</td><td>Names by default; switch to all columns; recent searches</td><td>her brief, Q4, research</td></tr>
+<tr><td>Search on the first screen</td><td>One search over all categories (names)</td><td>Q5</td></tr>
+<tr><td>List lines</td><td>Name plus a one-line preview of a column she picks per category</td><td>Q6</td></tr>
+<tr><td>Card</td><td>All columns in full, "last edited" date</td><td>brief, D5</td></tr>
+<tr><td>Import and export</td><td>CSV, several files at once; export doubles as backup</td><td>Q2, D6</td></tr>
+<tr><td>iCloud sync</td><td>Between her iPhone and iPad; works without it</td><td>Q3</td></tr>
+<tr><td>Notice and About</td><td>Said once at first start; always in About; privacy policy link</td><td>Q7, Apple 1.4.1</td></tr></table></section>
+
+<section id="e"><h2>5 · What the research changed</h2>
+<div class="box"><ul>
+<li>Columns and cells are stored as ordinary data in one fixed layout, because iCloud's database can only grow after release.</li>
+<li>"Last edited" on every card (D5), so an old dose note looks old.</li>
+<li>A strict CSV reader for her long multi-line cells.</li>
+<li>The 90-day TestFlight clock is part of the plan: a fresh build about every 60 days.</li>
+<li>We tell Apple it is a note-taking reference, with no calculations and no medical content of its own.</li></ul></div></section>
+
+<section id="f"><h2>6 · Left out of version 1 (confirmed in Q11)</h2>
+<div class="box"><ul><li>Patient data of any kind.</li><li>Accounts, a server, sharing between doctors.</li><li>Built-in medical content or dose calculations.</li><li>Android, Mac, or languages other than English.</li><li>Any link to the REACH Medical Suite.</li><li>Excel import (CSV only for now), and an App Store listing (TestFlight only for now).</li></ul></div></section>
+
+<section id="g"><h2>7 · Is this it?</h2>
+<div class="box"><p>If something is missing or wrong, say what and where. Your answer is saved.</p>
+<button class="btn main" onclick="send('yes')">Yes, that's it</button> <button class="btn" onclick="send('no')">Something is wrong or missing</button>
+<textarea id="nt" aria-label="What is wrong or missing" placeholder="Optional: what is wrong or missing?"></textarea><div class="st" id="st"></div></div></section>
+</main>
+<script>
+let dbh=null;
+function send(v){const st=document.getElementById("st"),note=document.getElementById("nt").value;
+ try{localStorage.setItem("md9-explain",JSON.stringify({v,note}))}catch(e){}
+ if(dbh){dbh.doc("explain/answer").set({choice:v,note:note,at:new Date().toISOString()}).then(()=>st.textContent="Saved "+new Date().toLocaleTimeString()+(v==="yes"?": confirmed.":": your note is saved."),()=>st.textContent="Saved on this device only")}else st.textContent="Saved on this device only"}
+(async()=>{try{const db=await claude.use("db");if(db)dbh=db}catch(e){}})();
+</script></body></html>

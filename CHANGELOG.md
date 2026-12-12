@@ -1,5 +1,11 @@
 # CHANGELOG — REACH Medical Suite
 
+## 12 Dec 2026 — MD9 F2 Columns: column name field (MD9-B1, B2, B8)
+- The column name field is now a small UIKit text view (`NameField.swift`): Return or Done saves, pasted line breaks become spaces, autocorrect off, long names wrap.
+- The first version lost typed letters (B8); the checker found it, the screen tests did not. Fixed and re-checked: F2.6 passed.
+- Tests: 19 + 3 package, 16 app, 13 screen, 0 failures.
+- Models: Sonnet 5.5 built; Opus checked (2 rounds; rework needed once).
+
 ## 12 Dec 2026 — B509 and B511 (0.3.16 installed 12 Dec, not committed)
 - **B509:** a doctor's delete meeting a booking from another computer is named in red on Home, the register and the item page, in plain words, until it is put right.
 - **B511:** the restore box lists controlled drugs the restore leaves as they are now.

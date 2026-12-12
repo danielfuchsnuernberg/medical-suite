@@ -1,0 +1,69 @@
+import Foundation
+import FieldNoteCore
+
+/// Used only by `init.sh` (-selftest, in-memory store): proves screen, store, data and CSV together.
+@MainActor enum SelfTest {
+    static func run(_ store: CategoryStore) {
+        var report: String
+        do {
+            let c = try store.add(name: "Self test")
+            let columns = ColumnStore(context: store.context)
+            let dose = try columns.add("Dosage", to: c), name = columns.active(c)[0]
+            for (n, d) in [("Amoxicillin", "500 mg"), ("Paracetamol, oral", "1 g \"max\"")] {
+                let r = Row(); store.context.insert(r); r.category = c
+                for (col, t) in [(name, n), (dose, d)] {
+                    let cell = Cell(text: t); store.context.insert(cell); cell.row = r; cell.column = col
+                }
+            }
+            try? store.context.save()
+            let cols = [name, dose]
+            let rows = (c.rows ?? []).map { r in cols.map { col in (r.cells ?? []).first { $0.column === col }?.text ?? "" } }
+            let table = CSVTable(header: cols.map(\.name), rows: rows)
+            let back = try parseCSV(writeCSV(table))
+            let hits = search(back.rows.map { SearchRow(id: UUID(), name: $0[0], otherCells: Array($0.dropFirst())) }, text: "amox", scope: .names)
+            let duplicate: Bool = { if case .failure(.duplicate) = checkCategoryName("self TEST", existing: store.active().map(\.name)) { return true } else { return false } }()
+            let ok = back == table && hits.count == 1 && store.rowCount(c) == 2 && duplicate
+            report = ok ? "Round trip OK: \(store.active().count) category, \(store.rowCount(c)) rows, search found \(hits.count), duplicate refused"
+                        : "Round trip FAILED"
+        } catch { report = "Round trip FAILED: \(error)" }
+        if let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first {
+            try? report.write(to: dir.appendingPathComponent("selftest.txt"), atomically: true, encoding: .utf8)
+        }
+    }
+}
+
+/// Test data for the screen tests (-uitest only). Made-up words, never real notes.
+@MainActor enum UITestSeed {
+    static func run(_ store: CategoryStore) {
+        let args = CommandLine.arguments
+        if let i = args.firstIndex(of: "-uitest-seed"), i + 1 < args.count, let n = Int(args[i + 1]) {
+            for k in 1...max(n, 1) where n > 0 { _ = try? store.add(name: "Category \(k)") }
+        }
+        if args.contains("-uitest-sample") {
+            if let c = try? store.add(name: "Sample") {
+                for _ in 0..<3 { let r = Row(); store.context.insert(r); r.category = c }
+                try? store.context.save()
+            }
+        }
+        if args.contains("-uitest-columns") { seedColumns(store) }
+        if args.contains("-uitest-long") {
+            _ = try? store.add(name: String(repeating: "Very long category name ", count: 4).trimmingCharacters(in: .whitespaces))
+        }
+    }
+
+    /// One category with three more columns and 7 rows; 6 of them have text under Route. Made up.
+    private static func seedColumns(_ store: CategoryStore) {
+        guard let c = try? store.add(name: "Sample medicines") else { return }
+        let columns = ColumnStore(context: store.context)
+        let extra = ["Dosage", "Route", "Side effect"].compactMap { try? columns.add($0, to: c) }
+        let all = [columns.active(c)[0]] + extra
+        for i in 1...7 {
+            let r = Row(); store.context.insert(r); r.category = c
+            let texts = ["Sample \(i)", "Dose text \(i)\nsecond line", i == 7 ? "" : "Route text \(i)", "Effect text \(i)"]
+            for (col, t) in zip(all, texts) {
+                let cell = Cell(text: t); store.context.insert(cell); cell.row = r; cell.column = col
+            }
+        }
+        try? store.context.save()
+    }
+}

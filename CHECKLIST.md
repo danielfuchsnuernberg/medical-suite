@@ -1,5 +1,5 @@
 # CHECKLIST — REACH Medical Suite
-**Now:** Workflow B · Cherry Red built, 0.3.17 installing · waiting for Danny: look at it and the shade; the other Mac; print one page; make GitHub private (Q58)
+**Now:** Workflow B · Cherry Red built, 0.3.17 installing · waiting for Danny: look at it and the shade; the other Mac; print one page; make GitHub private (Q58) · MD9 Stage 7 — F2 Columns checked (F2.6 passed 12 Dec) · waiting for Danny: new chat for F3 Rows
 ### STEP 5 — Workflow B, Inventory reports (11 Dec 2026)
 **Goal:** fix B504–B508 with B502/B503.
 **Checklist:**
@@ -820,6 +820,248 @@ Status per block: 🔴 not built · 🟡 building · 🟢 built and tested. Feat
 ### STAGE 4 — MD9 MedFieldNote, Explain it back (12 Dec 2026)
 **Goal:** show the whole project back visually; Danny says "yes, that's it".
 **Checklist:**
-- [ ] Explain-back page published
-- [ ] Danny confirms
-**Status:** 🟡 IN PROGRESS
+- [x] Explain-back page published 12 Dec 2026: https://claude.ai/artifact/68yqLi7w454EJHYF56LGhL (source docs/md9/explain.html; answer in its `explain` collection)
+- [x] Danny confirms ("Yes, that's it", 12 Dec 2026, read back from the page)
+**Status:** 🟢 SIGNED OFF (12 Dec 2026)
+
+### STAGE 5 — MD9 MedFieldNote, Demo version (12 Dec 2026)
+**Goal:** a demo and a how-to for every feature; Master Checklist approved.
+**Checklist:**
+- [x] Feature list F1–F13 written (PLAN.md → "MD9 — Feature list")
+- [x] Demo page published: https://claude.ai/artifact/8FxLofLYgWjpD5ZRNJ6jrm (source docs/md9/features.html; decisions in its `demos` collection), 13 features + whole-app list
+- [x] Master Checklist drafted below (81 feature criteria + 11 whole-app; 25 marked `new`; dark mode added 12 Dec 2026)
+- [x] Danny approves all of F1–F13 and the whole-app list (12 Dec 2026, in chat: "Yes, approve all"; asked with the card colour change F5.7 and the 25 `new` rules named)
+- [x] Criteria LOCKED from 12 Dec 2026: never deleted, reworded or loosened to fit the code; a wrong one goes back to Danny as a question; status changes only after a test run by a fresh checker (§0.12)
+**Status:** 🟢 SIGNED OFF (12 Dec 2026)
+
+### STAGE 6 — MD9 MedFieldNote, UI / Architecture / Structure (12 Dec 2026)
+**Goal:** design values, architecture, connections and security placement approved before any code.
+**Checklist:**
+- [x] UI: colours, type scale, spacing, states, light and dark written (docs/md9/design/LAYOUT-RULES.md)
+- [x] Architecture: folders, data model, signatures, dependencies (ARCHITECTURE.md → "MD9 MedFieldNote")
+- [x] Connections written first (CONTRACTS.md, new file)
+- [x] Security gates placed in the design (ARCHITECTURE.md table)
+- [x] Alternatives named (DECISIONS.md M1–M10)
+- [x] Stage 6 page published 12 Dec 2026: https://claude.ai/artifact/7WrzfGqkn5AJ4rQefmMhWD (source docs/md9/stage6.html; answers in its `stage6` collection)
+- [x] Danny answered questions 1–7 (all proposed; email taken from his existing site), 12 Dec 2026
+- [x] Danny approves the look and the structure and the policy-page change (12 Dec 2026, in chat: "Yes, approve both")
+**Status:** 🟢 SIGNED OFF (12 Dec 2026)
+
+### STAGE 7 — MD9 MedFieldNote, Execution (12 Dec 2026)
+**Goal:** build exactly what Stages 5–6 defined, walking skeleton first.
+**Checklist:**
+- [x] (12 Dec 2026) `apps/fieldnote/Packages/FieldNoteCore`: CSV reader and writer, search; 14 tests pass (`swift test`), incl. 500 random round trips. Found and fixed 2 bugs on the way (`\r\n` counts as one Swift character; empty rows were dropped)
+- [x] (12 Dec 2026) Walking skeleton runs: `apps/fieldnote/MedFieldNote.xcodeproj` (SwiftUI, SwiftData local store, FieldNoteCore linked), one screen, sample category and rows, CSV out and back, name-only search, light and dark photographed on iPhone 17 Pro; `./init.sh` = 14 package tests + build + launch + smoke check, prints SMOKE CHECK PASSED. iCloud sync is not switched on yet (F10). Danny has not yet seen it run.
+- [ ] (old line, superseded) Walking skeleton: Xcode project in apps/fieldnote, FieldNoteCore package, one category and one row through every layer, CSV out and back, light and dark photograph, `init.sh` (Danny sees it run)
+- [ ] F1 → F13 one at a time: build, self-check, fresh checker (§0.12), commit on Danny's ask, update this file, propose a new chat
+- [ ] Danny's iPhone and iPad registered on the Apple team (before F10 sync tests)
+- [ ] Privacy and support pages written (pushed only on Danny's yes)
+**Status:** 🔴 OPEN (builder model per rule book: Sonnet 5.5, effort medium)
+
+
+### MD9 MedFieldNote — Master Checklist (Stage 5, 12 Dec 2026; DRAFT until Danny approves; criteria are locked after approval, §Stage 5)
+Proof tags: U unit test · S screen test · D real devices · W walkthrough as the doctor · X attack test. `new` = a rule Claude added that Danny did not state. Status: ⬜ not built · 🟡 built, not checked · ✅ passed by a fresh checker (§0.12).
+
+#### F1 · Categories  — 🟡 built and checked; 5 of 8 lines ✅, 3 wait for F2/F3 and a real device
+The first screen lists her categories. She can add, rename, reorder and delete them. (from: her brief)
+
+| ID | Criterion | Proof | Status |
+|---|---|---|---|
+| F1.1 | A first start with no data shows an empty message and one button, Add category. Nothing else. | S | ✅ 12 Dec 2026, fresh checker (hand-run in the app, iPhone 17 simulator); builder tests 16/16 |
+| F1.2 | A category is added with a name. An empty name is refused with a message beside the field. | U | ✅ 12 Dec 2026, fresh checker (hand-run in the app, iPhone 17 simulator); builder tests 16/16 |
+| F1.3 | Two categories cannot have the same name: refused with "That name is already used". `new` | U | ✅ 12 Dec 2026, fresh checker (hand-run in the app, iPhone 17 simulator); builder tests 16/16 |
+| F1.4 | Rename keeps every column and row. | U | 🟡 data side proven (unit test); in the app only after F2/F3 |
+| F1.5 | Reordering is kept after closing and reopening the app. | D | 🟡 order kept on the simulator (checker and screen test); real device still needed |
+| F1.6 | Each line shows its row count; the count is right after adds and deletes. | U | 🟡 "0 rows" and "3 rows" seen; adds/deletes only after F3 |
+| F1.7 | Delete asks first, names the category and its row count, and its button says "Delete category" (red, not the main button). | S | ✅ 12 Dec 2026, fresh checker (hand-run in the app, iPhone 17 simulator); builder tests 16/16 |
+| F1.7 note | **Danny changed the look of delete (12 Dec 2026, question 4 = B):** the button is Cherry Red like everything else, not a separate red; it stays different from the main button by the trash icon, the words and an outlined look. The rest of F1.7 stands. | S | ⬜ |
+| F1.8 | With 0, 1 and 200 categories the list shows fully and scrolls; no name is cut without an ellipsis. | S | ✅ 12 Dec 2026, fresh checker (hand-run in the app, iPhone 17 simulator); builder tests 16/16 |
+
+Test steps: (1) Fresh install: look at the empty screen. · (2) Add 3 categories, rename one, reorder, quit the app, reopen. · (3) Delete one: read the question, cancel, then confirm. · (4) Add 200 by script on a copy and scroll.
+
+#### F2 · Columns  — 🟡 built and checked; 4 of 6 lines ✅, 2 wait for later features
+Each category has its own columns. She can add, rename, reorder and delete them, and pick which column shows as the one-line preview under each name. (from: her brief, Q6)
+
+| ID | Criterion | Proof | Status |
+|---|---|---|---|
+| F2.1 | A new category starts with one column, Name. The first column is always the name column: it can be renamed, but not deleted or moved. `new` | U | ✅ 12 Dec 2026, fresh checker (hand-run, iPhone 17 simulator), rounds 1 and 2 |
+| F2.2 | Columns can be added, renamed and reordered (except the first). The order is the same on the card, in the edit form and in the export. | U | 🟡 add, rename, reorder, kept after restart (checker); order on card, form and export only after F3/F4/F9 |
+| F2.3 | Deleting a column asks first, names it, and says how many rows have text in it. Button: "Delete column". | S | ✅ 12 Dec 2026, fresh checker (hand-run, iPhone 17 simulator), all 3 rounds |
+| F2.4 | A deleted column and its text can be restored from Recently deleted (F7) within 30 days. | U | 🟡 column is kept when deleted (unit test); Recently deleted screen and 30 days only with F7 |
+| F2.5 | One preview column can be picked per category, or None. With None, rows show names only. `new` | U | ✅ 12 Dec 2026, fresh checker (hand-run, iPhone 17 simulator), round 2; code unchanged since |
+| F2.6 | A column name stays on one line; a long one is cut with an ellipsis and shown in full when edited. | S | ✅ 12 Dec 2026, fresh checker (real keys and paste, iPhone 17 simulator, default and largest text): 9 long names exact, Return/Done 13 of 13, paste 6 of 6 |
+
+Test steps: (1) Add, rename, reorder 3 columns; check card and form follow the order. · (2) Try to delete or move the first column: it is not offered. · (3) Delete a column that has text; read the question; restore it from Recently deleted. · (4) Pick a preview column, then None; look at the list.
+
+#### F3 · Rows  — ⬜
+Each row is one entry (a condition or a drug). She can add, edit and delete rows, with long text that keeps its line breaks. (from: her brief)
+
+| ID | Criterion | Proof | Status |
+|---|---|---|---|
+| F3.1 | A row needs a name (first column). All other fields are optional. | U | ⬜ |
+| F3.2 | Every field accepts long text with line breaks; what is typed is exactly what is shown and exported (tested with 10,000 characters and numbered lines). `new` | U | ⬜ |
+| F3.3 | Leaving the form with changes asks Save / Discard / Keep editing. Nothing is lost silently. `new` | S | ⬜ |
+| F3.4 | Delete asks first, names the row, button "Delete row"; the row goes to Recently deleted (F7). | S | ⬜ |
+| F3.5 | Two rows may have the same name in a category; no warning. `new` | U | ⬜ |
+| F3.6 | Saving sets the row's "last edited" date to today. | U | ⬜ |
+
+Test steps: (1) Add a row with a 5-line numbered text; reopen: identical. · (2) Type, then go back without saving: read the question, test all three answers. · (3) Delete a row, find it in Recently deleted. · (4) Paste 10,000 characters into one field.
+
+#### F4 · Category screen and search  — ⬜
+Opening a category shows a search bar above the list of names. The list has a one-line preview. Search looks at names by default; a switch widens it to all columns. (from: her brief, Q4, Q6, D4, HIG)
+
+| ID | Criterion | Proof | Status |
+|---|---|---|---|
+| F4.1 | The search bar sits above the list with the placeholder "Search names". | S | ⬜ |
+| F4.2 | Typing narrows the list as it is typed. Capitals and accents are ignored. Names that start with the text come first, then names that contain it. `new` | U | ⬜ |
+| F4.3 | Each time a category is opened the switch starts on Names. | U | ⬜ |
+| F4.4 | With All columns on, text in other columns also matches; such a result says which column ("matched in Observations"). | U | ⬜ |
+| F4.5 | Tapping the empty search bar shows up to 5 recent searches for this category, with a Clear button. `new` | U | ⬜ |
+| F4.6 | No match shows "Nothing matches ..."; with Names on it offers the button "Search all columns". `new` | S | ⬜ |
+| F4.7 | The list is A to Z by name. The preview shows the picked column's text, one line, cut with an ellipsis. | S | ⬜ |
+| F4.8 | Everything works in airplane mode. | D | ⬜ |
+| F4.9 | At the largest text size (200 %) no text overlaps or is cut without an ellipsis. | S | ⬜ |
+| F4.10 | With 2,000 rows the list narrows within 200 ms of each key press on her phone. `new` | D | ⬜ |
+
+Test steps: (1) Search 'mal' on Names, then All columns; check the extra result names its column. · (2) Tap the empty bar: recents appear; Clear. · (3) Search 'xyz': read the no-results text and use its button. · (4) Airplane mode; text size 200 %; a copy with 2,000 rows, time the keystrokes.
+
+#### F5 · Card (one entry in full)  — ⬜
+Tapping a name opens the card: every column with its full text, and when it was last edited. (from: her brief, D5)
+
+| ID | Criterion | Proof | Status |
+|---|---|---|---|
+| F5.1 | The card shows each column's name and its full text, in column order. Empty columns are hidden on the card (they still show when editing). `new` | S | ⬜ |
+| F5.2 | "Last edited" shows the date as 3 Nov 2026 (one date style across the app). | S | ⬜ |
+| F5.3 | Edit is at the top right; Delete is inside Edit, in red, and asks first. `new` | S | ⬜ |
+| F5.4 | Long text wraps fully and the card scrolls; line breaks are kept. | S | ⬜ |
+| F5.5 | Text can be selected and copied. | D | ⬜ |
+| F5.6 | Back returns to the list with the same scroll position and the same search text. | W | ⬜ |
+| F5.7 | On the card the column names (Primary use, Dosage, Route, Side effect ...) are in Cherry Red, a light highlight; the text under them stays in the normal text colour. In dark mode the lighter red is used. Both meet 4.5 to 1. Column names in the edit form stay grey. | S | ⬜ |
+
+Test steps: (1) Open a long entry; scroll; copy a paragraph and paste it elsewhere. · (2) Search, open a card, go back: search and position unchanged. · (3) Edit then Delete from the card.
+
+#### F6 · Search on the first screen  — ⬜
+One search bar on the first screen looks through every category at once (names by default), and shows which category each result belongs to. (from: Q5, D4)
+
+| ID | Criterion | Proof | Status |
+|---|---|---|---|
+| F6.1 | The first screen has a search bar; it searches names in all categories. | U | ⬜ |
+| F6.2 | It has the same Names | All columns switch as F4 and starts on Names. `new` | U | ⬜ |
+| F6.3 | Each result shows its category beside the name. Tapping opens the card; Back returns to the results. | W | ⬜ |
+| F6.4 | No match shows the same message as F4.6. | S | ⬜ |
+| F6.5 | When the bar is empty the category list shows as usual. | S | ⬜ |
+
+Test steps: (1) Search a name that exists in two categories: both listed with their category. · (2) Open one, go Back: results still there. · (3) Clear the bar: categories return.
+
+#### F7 · Recently deleted  — ⬜
+Anything deleted (category, column or row) waits 30 days in Recently deleted, where she can restore it. (from: Q8)
+
+| ID | Criterion | Proof | Status |
+|---|---|---|---|
+| F7.1 | The list shows each deleted item with its kind, its name, when it was deleted and how many days are left. | S | ⬜ |
+| F7.2 | Restore brings back exactly what was deleted: a column returns with its text in every row; a category returns with its rows. | U | ⬜ |
+| F7.3 | Restoring a row whose category was also deleted asks to restore the category too. `new` | U | ⬜ |
+| F7.4 | After 30 days an item is removed for good (tested by moving the clock). | U | ⬜ |
+| F7.5 | Delete now asks first, names the item and says it cannot be undone. | S | ⬜ |
+| F7.6 | With nothing deleted it shows an empty message. | S | ⬜ |
+
+Test steps: (1) Delete a row, a column, a category; restore each; compare to the original. · (2) Move the clock 31 days: items gone. · (3) Delete now: read the question.
+
+#### F8 · Import  — ⬜
+She loads her own CSV files from Numbers or Excel. Each file becomes a category: the first row holds the column names, the first column the names. (from: Q2, D6, research)
+
+| ID | Criterion | Proof | Status |
+|---|---|---|---|
+| F8.1 | Import accepts one or several .csv files at once from Files. | D | ⬜ |
+| F8.2 | Each file becomes a category named after the file. First row = column names. First column = names. | U | ⬜ |
+| F8.3 | A preview shows, per file, the category name, the number of columns and rows. Nothing is saved until she taps Import. `new` | S | ⬜ |
+| F8.4 | Cells with line breaks, commas and quote marks stay in one cell, unchanged. | U | ⬜ |
+| F8.5 | Files with or without a byte-order mark, with CR/LF or LF line ends, read correctly. A file that is not UTF-8 text is refused with a plain message. | U | ⬜ |
+| F8.6 | An empty file, a non-text file or a file over 20 MB is refused with a plain message and nothing changes. `new` | X | ⬜ |
+| F8.7 | Cell text that starts with = + - or @ is kept as plain text and never run. | X | ⬜ |
+| F8.8 | A file whose name matches an existing category asks: Add as new, or Skip. `new` | S | ⬜ |
+| F8.9 | A test file shaped like her three sheets imports with the exact row and column counts of the file (checked on a copy, never her real notes). | U | ⬜ |
+
+Test steps: (1) Import 3 CSV files at once; compare counts to the files. · (2) Import a file with multi-line quoted cells; compare text byte for byte. · (3) Try an empty file, a photo renamed .csv, a 25 MB file, a file with =cmd| in a cell. · (4) Import a second file with an existing name.
+
+#### F9 · Export  — ⬜
+Export all notes to CSV files she can keep in Files, AirDrop or mail. They import back with Import. It is her second safety copy. (from: Q2, Q3)
+
+| ID | Criterion | Proof | Status |
+|---|---|---|---|
+| F9.1 | Export creates one CSV file per category, shared together through the iPhone share sheet. `new` | D | ⬜ |
+| F9.2 | Before exporting, the screen shows the number of categories and rows. | S | ⬜ |
+| F9.3 | Round trip: export, delete everything on a copy, import the files: every name, column and text is identical (counts and text compared). | U | ⬜ |
+| F9.4 | After a restore from export, "last edited" shows the import date (the dates are not in the files). The Import screen says so. `new` | S | ⬜ |
+| F9.5 | Export works with 0 categories (a message, no empty file). | U | ⬜ |
+
+Test steps: (1) Export, wipe a test copy, import, compare. · (2) Export with nothing in the app.
+
+#### F10 · iCloud sync and backup  — ⬜
+With iCloud on, her notes copy between her iPhone and iPad and are backed up in her private iCloud. The app works fully without it. (from: Q3, research)
+
+| ID | Criterion | Proof | Status |
+|---|---|---|---|
+| F10.1 | With iCloud on, a change on the iPhone appears on the iPad (two real devices). | D | ⬜ |
+| F10.2 | In airplane mode everything works; changes sync when the connection returns. | D | ⬜ |
+| F10.3 | With iCloud off or signed out, everything works and Settings shows once: "Not backed up". `new` | S | ⬜ |
+| F10.4 | A new phone signed in with the same Apple ID receives all categories, columns and rows. | D | ⬜ |
+| F10.5 | The same row edited on both devices: the later edit wins; nothing crashes and no duplicate category, column or row appears. `new` | D | ⬜ |
+| F10.6 | A second Apple ID on another device sees none of her notes. | X | ⬜ |
+| F10.7 | A restore from the iCloud copy is tested and the counts compared (a backup is only real once restored). | D | ⬜ |
+
+Test steps: (1) iPhone + iPad: edit on one, watch the other. · (2) Airplane mode edits on both, reconnect. · (3) Sign out of iCloud: use the app; sign in again. · (4) New phone or a reset test phone with the same Apple ID.
+
+#### F11 · Notice, About and privacy  — ⬜
+A short notice on first start ("Your own notes. Not medical advice"), and an About page that always shows it, with the privacy policy. (from: Q7, Apple 1.4.1, 5.1)
+
+| ID | Criterion | Proof | Status |
+|---|---|---|---|
+| F11.1 | The notice shows once at first start with one button, I understand. It is not shown again. | S | ⬜ |
+| F11.2 | About shows the same sentence, the app name and version. It shows no plan codes (no "MD9"). `new` | S | ⬜ |
+| F11.3 | About links to a privacy policy page that says the app collects nothing, and shows a contact email (which email: your decision in Stage 6). `new` | W | ⬜ |
+| F11.4 | The notice and About carry the wording that checks with official guidelines are the doctor's job. | S | ⬜ |
+
+Test steps: (1) Fresh install: read the notice. · (2) Open About; open the policy link.
+
+#### F12 · Settings screen  — ⬜
+One place for iCloud status, Appearance (light or dark), Import, Export, Recently deleted and About. (from: holds F7–F11; Danny asked for dark mode, 12 Dec 2026)
+
+| ID | Criterion | Proof | Status |
+|---|---|---|---|
+| F12.1 | Settings is reachable from the first screen in one tap and holds: iCloud, Appearance, Import, Export, Recently deleted, About. | S | ⬜ |
+| F12.2 | Each entry says in plain words what it does. No builder words, no codes. | S | ⬜ |
+| F12.3 | The Settings button is in the same place on the first screen at every size. | S | ⬜ |
+| F12.4 | Appearance offers System, Light and Dark. System is the default and follows the device setting live; the choice is kept after a restart and, with iCloud on, is NOT copied to the other device (each device keeps its own). `new` | U | ⬜ |
+
+Test steps: (1) Open each entry from Settings. · (2) Switch Appearance to Dark, Light, System; change the device setting while the app is open; restart.
+
+#### F13 · iPad layout  — ⬜
+On iPad the app uses the space: categories, the list and the card side by side in landscape; two columns in portrait. (from: her brief (iPhone / iPad))
+
+| ID | Criterion | Proof | Status |
+|---|---|---|---|
+| F13.1 | In landscape the iPad shows categories, list and card side by side; in portrait, two columns. `new` | S | ⬜ |
+| F13.2 | Rotating keeps the open category, search text and card. | W | ⬜ |
+| F13.3 | Every feature F1 to F12 works on iPad. | W | ⬜ |
+| F13.4 | On the smallest and the largest supported iPhone and on iPad (device list set in Stage 6) no screen has cut or overlapping text. | S | ⬜ |
+
+Test steps: (1) Rotate the iPad with a card open. · (2) Run the F1–F12 walkthrough on iPad.
+
+#### A · Whole app — ⬜
+
+| ID | Criterion | Proof | Status |
+|---|---|---|---|
+| A.1 | The app works fully in airplane mode (no screen waits for the internet). | D | ⬜ |
+| A.2 | Every tap target is at least 44 x 44 pt. | S | ⬜ |
+| A.3 | Text follows the user's text size up to 200 %; nothing under 11 pt. | S | ⬜ |
+| A.4 | Every control has a VoiceOver name; focus order follows the screen. | D | ⬜ |
+| A.5 | Every list and panel has an empty, loading and error state. | S | ⬜ |
+| A.6 | Icons are SVG or SF Symbols only; no emoji or symbol characters in any screen's text. | S | ⬜ |
+| A.7 | Every delete asks first and says what happens; its button names the action; destructive buttons are red, never the main button. | S | ⬜ |
+| A.8 | No real note of hers is in the app, in Git, or in any test file; tests use made-up data. | X | ⬜ |
+| A.9 | Screens follow the design rule book (steady frame, say it once, no builder words, nothing jumps). | S | ⬜ |
+| A.10 | Short labels never break onto two lines; long names wrap or end with an ellipsis inside their own box. | S | ⬜ |
+| A.11 | Both light and dark appearance meet the contrast rule on their real backgrounds: text 4.5 to 1, large text and icons 3 to 1. Every screen is photographed and measured in both; nothing stays in light colours in dark mode. | S | ⬜ |
+
+**F1 check record (12 Dec 2026).** Builder: 16 app tests + 19 package tests pass; 2 deliberate rule-breaks made the tests fail. Fresh checker (Opus, separate session, ~190 hand actions, ~110 screenshots in two rounds): first round found F1.7 failing at the largest text size and a false "30 days" promise; both fixed; second round PASS. Not observed by anyone: VoiceOver (no way to drive it on the simulator), real device. Open sev 1: the Add category button wraps to two lines at the largest text size; the delete button needs a scroll at half height with 3 rows at the largest text size.

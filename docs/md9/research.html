@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MedFieldNote — research</title>
+<meta name="claude:search" content="A research summary page for planning a small offline iPhone and iPad notes app. It compares existing apps, lists what Apple's rules and iCloud require, sorts ideas into take and avoid, and asks six decisions whose answers are saved.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--red:#B3122F;--red-l:#FBE9EC;--ink:#1d1d1f;--mut:#5f6368;--line:#d9dce0;--bg:#f4f5f7;--ok:#1a7f4b;--okl:#e6f4ec;--warn:#fff4d6}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg)}
+header{padding:16px 24px;background:#fff;border-bottom:1px solid var(--line)}header h1{margin:0;font-size:18px}.sub{color:var(--mut);font-size:13px}
+nav{display:flex;gap:8px;flex-wrap:wrap;padding:12px 24px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2}
+nav a{min-height:44px;display:inline-flex;align-items:center;padding:0 16px;border-radius:22px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600;font-size:14px;background:#fff}
+nav a:hover,nav a:focus-visible{border-color:var(--red);color:var(--red);outline:none}
+main{max-width:1000px;margin:0 auto;padding:24px}
+section{margin-bottom:48px}h2{font-size:22px;margin:0 0 8px}h3{font-size:15px;margin:16px 0 8px}
+.lead{color:var(--mut);margin:0 0 16px}
+.box{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px}
+table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:14px}
+th,td{padding:12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{background:#eef0f3;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}
+tr.me td{background:var(--red-l);font-weight:600}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:760px){.cols{grid-template-columns:1fr}}
+.take,.avoid{border-radius:12px;padding:16px;border:1px solid}
+.take{background:var(--okl);border-color:#a9d6bd}.avoid{background:var(--red-l);border-color:#e3a3ae}
+.take h3,.avoid h3{margin-top:0}ol{margin:0;padding-left:20px}li{margin-bottom:8px}
+.src{font-size:12px;color:var(--mut)}
+.p,.s{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:0 6px;margin-right:4px}.p{background:var(--okl);color:var(--ok)}.s{background:var(--warn);color:#8a6100}
+.note{background:var(--warn);border:1px solid #e6c76a;border-radius:10px;padding:12px;font-size:14px;margin:12px 0}
+.opt{display:block;width:100%;text-align:left;background:#fff;border:2px solid var(--line);border-radius:12px;padding:12px 16px;margin-top:8px;cursor:pointer;font:inherit;color:inherit}
+.opt:hover,.opt:focus-visible{border-color:#9aa0a6;outline:none}.opt.sel{border-color:var(--red);background:var(--red-l)}
+.badge{font-size:12px;font-weight:700;color:#fff;background:var(--ok);border-radius:8px;padding:0 8px;margin-left:8px}
+.st{font-size:13px;color:var(--mut);margin-top:8px}
+.tl{display:flex;gap:4px;align-items:stretch;margin:12px 0;flex-wrap:wrap}.tl div{flex:1;min-width:120px;border-radius:8px;padding:8px;font-size:13px;background:#eef0f3;border:1px solid var(--line)}.tl .x{background:var(--red-l);border-color:#e3a3ae}
+.ic{width:1em;height:1em;vertical-align:-.125em;flex:none}
+</style></head>
+<body>
+<header><h1>MedFieldNote · research</h1><div class="sub">Stage 3. What exists, what Apple and iCloud require, what to take and avoid. Read 12 Dec 2026. Full source list with links is in RESEARCH.md.</div></header>
+<nav><a href="#exists">1 · What exists</a><a href="#rules">2 · Rules and limits</a><a href="#take">3 · Take and avoid</a><a href="#choose">4 · Your six choices</a></nav>
+<main>
+<section id="exists"><h2>1 · What already exists</h2>
+<p class="lead">Nobody sells "her own notes, sorted in her own categories, names first". The big dose apps are written by publishers; the database apps are general tools.</p>
+<table><tr><th>App</th><th>Whose content</th><th>Her own notes</th><th>Offline</th><th>Cost</th></tr>
+<tr><td>Johns Hopkins ABX, Sanford Guide</td><td>Publisher's</td><td>None found</td><td>Yes</td><td>Paid (maker's figure: $39.95 for ABX)</td></tr>
+<tr><td>Tap Forms</td><td>None</td><td>Yes, any columns, CSV and Excel import, iCloud</td><td>Yes</td><td>Subscription</td></tr>
+<tr><td>Numbers on iPhone</td><td>None</td><td>Yes: her file already</td><td>Yes</td><td>Free</td></tr>
+<tr class="me"><td>MedFieldNote</td><td>None</td><td>Yes</td><td>Yes</td><td>None</td></tr></table>
+<div class="note"><b>Honest note:</b> Tap Forms already does much of this. We still recommend building, because she wants one simple screen made for two moments (condition to medicine, medicine to dose), without a subscription and without a general database to learn. Review evidence for all of these apps is thin (store snippets), so no ranking is claimed.</div>
+</section>
+
+<section id="rules"><h2>2 · Rules and limits that shape the design</h2>
+<div class="box"><h3>Apple's medical-app rules <span class="p">primary</span></h3>
+<p><b>1.4.1:</b> medical apps may get extra scrutiny and should remind users to check with a doctor: this is our once-only notice. <b>1.4.2:</b> <i>drug dosage calculators</i> must come from a manufacturer, hospital, university, insurer or similar, or have regulator approval. MedFieldNote calculates nothing and ships no content, so it should not be a calculator. <b>Not verified:</b> how a reviewer treats a column named "Dosage"; developers on Apple's forums report vague answers. We explain this plainly in the review notes.</p></div>
+<div class="box"><h3>iCloud sync limits <span class="p">primary</span></h3>
+<p>No unique rows, all links optional, and the live database layout can only <b>grow</b> after release, never shrink. Her columns are free-form, so we store columns and cells as plain data inside one fixed layout. Apple's page does not say what happens offline; we test two real devices with airplane mode. A forum report says sync broke on iOS 26 <span class="s">secondary, unverified</span>.</p></div>
+<div class="box"><h3>TestFlight clock <span class="p">primary, via summary</span></h3>
+<p>A test build works for <b>90 days</b>. After that the app stops opening for the doctor (her notes stay safe in iCloud).</p>
+<div class="tl"><div>Upload build</div><div>Day 60: upload a fresh one</div><div class="x">Day 90: old build stops</div></div></div>
+<div class="box"><h3>Her file: CSV pitfalls <span class="s">secondary</span></h3>
+<p>Her notes are long, numbered, multi-line cells. Weak readers split them into extra rows, and a hidden mark at the start of the file can spoil the first column name. The importer needs a proper CSV reader, tested on a file shaped like hers.</p></div>
+<div class="box"><h3>Screen rules from Apple <span class="p">primary</span></h3>
+<p>Search sits above the list; the placeholder says what is searched; a scope control switches between names and all columns; show recent searches; tap targets 44 pt; text enlarges to 200 %; long text goes to a detail card, list rows stay short. <b>One tension:</b> Apple advises the <i>broader</i> scope by default, but she asked for names only.</p></div>
+</section>
+
+<section id="take"><h2>3 · Take and avoid</h2>
+<div class="cols"><div class="take"><h3>Take</h3><ol>
+<li>Notice said once: "your own notes, not medical advice".</li>
+<li>Tell Apple it is a note-taking reference: no calculations, no built-in content.</li>
+<li>Store columns and cells as plain data in one fixed layout.</li>
+<li>Our own de-duplication (iCloud cannot enforce unique rows).</li>
+<li>Works fully without iCloud; one line says "not backed up" when off.</li>
+<li>Search above the list, clear placeholder, names / all columns control, recent searches.</li>
+<li>Short list rows; preview cut at one or two lines; long text in the card.</li>
+<li>44 pt targets, text to 200 %, nothing under 11 pt.</li>
+<li>A real CSV reader, tested on a multi-line file.</li>
+<li>"Last edited" date on every card <span class="src">(my idea, no source)</span>.</li>
+<li>A fresh TestFlight build before day 90.</li></ol></div>
+<div class="avoid"><h3>Avoid</h3><ol>
+<li>Her notes in the app or in Git (the repo is public).</li>
+<li>Dose maths or built-in drug content: that makes it a calculator and us the publisher.</li>
+<li>A warning banner on every card.</li>
+<li>Unique constraints, required links or "deny" deletes in the data model.</li>
+<li>Reading the .numbers file directly (closed format).</li>
+<li>Assuming sync "just works": test two devices, airplane mode and a restore.</li></ol>
+<div class="note">Her notes may differ from official guidance: the PNG adult treatment guide is from 2012 and a newer antimicrobial guide was in the works (not confirmed published). That is another reason for the notice.</div></div></div>
+</section>
+
+<section id="choose"><h2>4 · Your six choices</h2>
+<p class="lead">Proposed answer marked. Choices are saved when you click.</p><div id="ch"></div><div class="st" id="st"></div></section>
+</main>
+<script>
+const D=[
+{id:"D1",t:"D1 · Build, or first try Tap Forms with her?",o:[["A","Build MedFieldNote (proposed).","Made for her two moments, no subscription."],["B","Try Tap Forms with her for a week first.","Costs a subscription and her time; might show she needs less than we plan."]],def:"A"},
+{id:"D2",t:"D2 · Which kind of TestFlight tester is the doctor?",o:[["A","External tester by email (proposed).","No extra access to your App Store Connect. Apple reviews the first build before she can install (time not verified)."],["B","Internal: add her as a user in your App Store Connect.","No review; faster. But she becomes a user on your team account."]],def:"A"},
+{id:"D3",t:"D3 · TestFlight only, or an App Store listing later?",o:[["A","TestFlight only for now, fresh build every 60 days (proposed).","Matches what you said (at minimum TestFlight). The dosage-calculator question only comes up at a store review."],["B","Plan an App Store release soon after testing.","No 90-day clock. Brings the full store review, including the 1.4.2 question."]],def:"A"},
+{id:"D4",t:"D4 · Search starts with names only, or the broader scope?",o:[["A","Names only (proposed), the switch widens it.","Her words; predictable. Differs from Apple's advice."],["B","All columns by default.","Follows Apple's advice; more results to read in a hurry."]],def:"A"},
+{id:"D5",t:"D5 · Show a \"last edited\" date on every card?",o:[["A","Yes (proposed).","An old dose note looks old."],["B","No.","Cleaner card."]],def:"A"},
+{id:"D6",t:"D6 · Which files can Import read?",o:[["A","CSV only, several files at once (proposed).","Numbers can export CSV. Simplest and safest."],["B","CSV and Excel (.xlsx).","One more file reader to build and test."]],def:"A"}];
+let ans={},dbh=null;try{ans=JSON.parse(localStorage.getItem("md9-research")||"{}")}catch(e){}
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");
+function draw(){document.getElementById("ch").innerHTML=D.map(d=>`<div class="box"><b>${esc(d.t)}</b>${d.o.map(o=>`<button class="opt ${ans[d.id]===o[0]?'sel':''}" onclick="pick('${d.id}','${o[0]}')" aria-pressed="${ans[d.id]===o[0]}"><b>${o[0]}</b> ${esc(o[1])}${o[0]===d.def?'<span class="badge">Proposed</span>':''}<br><span class="src">${esc(o[2])}</span></button>`).join('')}</div>`).join('')}
+function pick(id,k){ans[id]=k;try{localStorage.setItem("md9-research",JSON.stringify(ans))}catch(e){}draw();const d=D.find(x=>x.id===id),o=d.o.find(x=>x[0]===k);const st=document.getElementById("st");if(dbh){dbh.doc("research/"+id).set({choice:k,question:d.t,answer:o[1],at:new Date().toISOString()}).then(()=>st.textContent="Saved "+new Date().toLocaleTimeString(),()=>st.textContent="Saved on this device only")}else st.textContent="Saved on this device only"}
+draw();
+(async()=>{try{const db=await claude.use("db");if(!db)return;dbh=db;const s=await db.collection("research").get();if(!s.metadata||!s.metadata.fromCache){s.docs.forEach(d=>{if(!ans[d.id])ans[d.id]=d.data().choice});draw()}}catch(e){}})();
+</script></body></html>

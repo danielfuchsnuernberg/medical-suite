@@ -1,0 +1,308 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		A10000000000000000000001 /* FieldNoteCore in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000002 /* FieldNoteCore */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		A10000000000000000000003 /* MedFieldNote.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MedFieldNote.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A20000000000000000000001 /* MedFieldNoteTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MedFieldNoteTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A20000000000000000000002 /* MedFieldNoteUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MedFieldNoteUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		A10000000000000000000004 /* MedFieldNote */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = MedFieldNote;
+			sourceTree = "<group>";
+		};
+		A20000000000000000000003 /* MedFieldNoteTests */ = {isa = PBXFileSystemSynchronizedRootGroup; path = MedFieldNoteTests; sourceTree = "<group>"; };
+		A20000000000000000000004 /* MedFieldNoteUITests */ = {isa = PBXFileSystemSynchronizedRootGroup; path = MedFieldNoteUITests; sourceTree = "<group>"; };
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		A10000000000000000000005 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000000000000000000001 /* FieldNoteCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A20000000000000000000005 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		A20000000000000000000006 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		A10000000000000000000006 = {
+			isa = PBXGroup;
+			children = (
+				A10000000000000000000004 /* MedFieldNote */,
+				A20000000000000000000003 /* MedFieldNoteTests */,
+				A20000000000000000000004 /* MedFieldNoteUITests */,
+				A10000000000000000000007 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		A10000000000000000000007 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				A10000000000000000000003 /* MedFieldNote.app */,
+				A20000000000000000000001 /* MedFieldNoteTests.xctest */,
+				A20000000000000000000002 /* MedFieldNoteUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		A10000000000000000000008 /* MedFieldNote */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A10000000000000000000009 /* Build configuration list for PBXNativeTarget "MedFieldNote" */;
+			buildPhases = (
+				A1000000000000000000000A /* Sources */,
+				A10000000000000000000005 /* Frameworks */,
+				A1000000000000000000000B /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				A10000000000000000000004 /* MedFieldNote */,
+			);
+			name = MedFieldNote;
+			packageProductDependencies = (
+				A10000000000000000000002 /* FieldNoteCore */,
+			);
+			productName = MedFieldNote;
+			productReference = A10000000000000000000003 /* MedFieldNote.app */;
+			productType = "com.apple.product-type.application";
+		};
+		A20000000000000000000007 /* MedFieldNoteTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A2000000000000000000000B;
+			buildPhases = (A20000000000000000000009 /* Sources */, A20000000000000000000005 /* Frameworks */, A2000000000000000000000D /* Resources */);
+			buildRules = ();
+			dependencies = (A20000000000000000000011 /* PBXTargetDependency */);
+			fileSystemSynchronizedGroups = (A20000000000000000000003);
+			name = MedFieldNoteTests;
+			productName = MedFieldNoteTests;
+			productReference = A20000000000000000000001;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		A20000000000000000000008 /* MedFieldNoteUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A2000000000000000000000C;
+			buildPhases = (A2000000000000000000000A /* Sources */, A20000000000000000000006 /* Frameworks */, A2000000000000000000000E /* Resources */);
+			buildRules = ();
+			dependencies = (A20000000000000000000012 /* PBXTargetDependency */);
+			fileSystemSynchronizedGroups = (A20000000000000000000004);
+			name = MedFieldNoteUITests;
+			productName = MedFieldNoteUITests;
+			productReference = A20000000000000000000002;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXContainerItemProxy section */
+		A20000000000000000000013 = {isa = PBXContainerItemProxy; containerPortal = A1000000000000000000000C; proxyType = 1; remoteGlobalIDString = A10000000000000000000008; remoteInfo = MedFieldNote; };
+		A20000000000000000000014 = {isa = PBXContainerItemProxy; containerPortal = A1000000000000000000000C; proxyType = 1; remoteGlobalIDString = A10000000000000000000008; remoteInfo = MedFieldNote; };
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXTargetDependency section */
+		A20000000000000000000011 = {isa = PBXTargetDependency; target = A10000000000000000000008; targetProxy = A20000000000000000000013; };
+		A20000000000000000000012 = {isa = PBXTargetDependency; target = A10000000000000000000008; targetProxy = A20000000000000000000014; };
+/* End PBXTargetDependency section */
+
+/* Begin PBXProject section */
+		A1000000000000000000000C /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2720;
+				LastUpgradeCheck = 2720;
+				TargetAttributes = {
+					A10000000000000000000008 = {
+						CreatedOnToolsVersion = 27.2;
+					};
+					A20000000000000000000007 = {CreatedOnToolsVersion = 27.2; TestTargetID = A10000000000000000000008;};
+					A20000000000000000000008 = {CreatedOnToolsVersion = 27.2; TestTargetID = A10000000000000000000008;};
+				};
+			};
+			buildConfigurationList = A1000000000000000000000D /* Build configuration list for PBXProject "MedFieldNote" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = A10000000000000000000006;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				A1000000000000000000000E /* XCLocalSwiftPackageReference "Packages/FieldNoteCore" */,
+			);
+			productRefGroup = A10000000000000000000007 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				A10000000000000000000008 /* MedFieldNote */,
+				A20000000000000000000007 /* MedFieldNoteTests */,
+				A20000000000000000000008 /* MedFieldNoteUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		A1000000000000000000000B /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A2000000000000000000000D /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		A2000000000000000000000E /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		A1000000000000000000000A /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A20000000000000000000009 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		A2000000000000000000000A /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		A1000000000000000000000F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		A10000000000000000000010 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		A10000000000000000000011 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = AT2R24XRL4;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = MedFieldNote;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.danielfuchs.medfieldnote;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		A10000000000000000000012 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = AT2R24XRL4;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = MedFieldNote;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.danielfuchs.medfieldnote;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		A2000000000000000000000F /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; DEVELOPMENT_TEAM = AT2R24XRL4; GENERATE_INFOPLIST_FILE = YES; MARKETING_VERSION = 1.0; SWIFT_VERSION = 6.0; TARGETED_DEVICE_FAMILY = "1,2"; PRODUCT_BUNDLE_IDENTIFIER = com.danielfuchs.medfieldnote.tests; PRODUCT_NAME = "$(TARGET_NAME)"; TEST_HOST = "$(BUILT_PRODUCTS_DIR)/MedFieldNote.app/MedFieldNote"; BUNDLE_LOADER = "$(TEST_HOST)"; }; name = Debug; };
+		A20000000000000000000010 /* Release */ = {isa = XCBuildConfiguration; buildSettings = {CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; DEVELOPMENT_TEAM = AT2R24XRL4; GENERATE_INFOPLIST_FILE = YES; MARKETING_VERSION = 1.0; SWIFT_VERSION = 6.0; TARGETED_DEVICE_FAMILY = "1,2"; PRODUCT_BUNDLE_IDENTIFIER = com.danielfuchs.medfieldnote.tests; PRODUCT_NAME = "$(TARGET_NAME)"; TEST_HOST = "$(BUILT_PRODUCTS_DIR)/MedFieldNote.app/MedFieldNote"; BUNDLE_LOADER = "$(TEST_HOST)"; }; name = Release; };
+		A20000000000000000000015 /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; DEVELOPMENT_TEAM = AT2R24XRL4; GENERATE_INFOPLIST_FILE = YES; MARKETING_VERSION = 1.0; SWIFT_VERSION = 6.0; TARGETED_DEVICE_FAMILY = "1,2"; PRODUCT_BUNDLE_IDENTIFIER = com.danielfuchs.medfieldnote.uitests; PRODUCT_NAME = "$(TARGET_NAME)"; TEST_TARGET_NAME = MedFieldNote; }; name = Debug; };
+		A20000000000000000000016 /* Release */ = {isa = XCBuildConfiguration; buildSettings = {CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; DEVELOPMENT_TEAM = AT2R24XRL4; GENERATE_INFOPLIST_FILE = YES; MARKETING_VERSION = 1.0; SWIFT_VERSION = 6.0; TARGETED_DEVICE_FAMILY = "1,2"; PRODUCT_BUNDLE_IDENTIFIER = com.danielfuchs.medfieldnote.uitests; PRODUCT_NAME = "$(TARGET_NAME)"; TEST_TARGET_NAME = MedFieldNote; }; name = Release; };
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		A1000000000000000000000D /* Build configuration list for PBXProject "MedFieldNote" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A1000000000000000000000F /* Debug */,
+				A10000000000000000000010 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A10000000000000000000009 /* Build configuration list for PBXNativeTarget "MedFieldNote" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A10000000000000000000011 /* Debug */,
+				A10000000000000000000012 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A2000000000000000000000B = {isa = XCConfigurationList; buildConfigurations = (A2000000000000000000000F, A20000000000000000000010); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		A2000000000000000000000C = {isa = XCConfigurationList; buildConfigurations = (A20000000000000000000015, A20000000000000000000016); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		A1000000000000000000000E /* XCLocalSwiftPackageReference "Packages/FieldNoteCore" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/FieldNoteCore;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		A10000000000000000000002 /* FieldNoteCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = FieldNoteCore;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = A1000000000000000000000C /* Project object */;
+}

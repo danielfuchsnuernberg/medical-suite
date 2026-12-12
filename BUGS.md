@@ -764,3 +764,19 @@ Fixed (Sonnet 5.5), kept by new measures in tests/app/layout-rules.spec.mjs: **B
 
 - **B514** · fixed 11 Dec 2026 (0.3.15, installed) · Danny · making a drug controlled or ordinary was a tick box in its own strip (“complicated, not intuitive, not in line”): now one button on the item page and on the register (Danny: A, GO).
 - **B515** · fixed 11 Dec 2026 (0.3.15, installed) · Danny · register, Item list and Store and bags rows looked messy: cells now top-aligned, register columns fold when room is short (D4.4); the expiry under a register row uses the set date style.
+
+## MD9 MedFieldNote — F2 Columns (12 Dec 2026)
+| ID | Symptom | Cause / files | Status |
+|---|---|---|---|
+| MD9-B1 | Return or Done in the column name field often does not save (end of name: 0 of 4 by the checker); in the middle of a name it can insert a space | The wrapping SwiftUI field lets the key into the text; likely autocorrect changes the text in the same step (not proven). `ColumnsView.swift` ColumnSheet, `Validation.swift` NameInput | FIXED 12 Dec: UIKit name field (`NameField.swift`). Checker: 13 of 13 saves, nothing added |
+| MD9-B2 | Pasting several lines into an empty New column field shows them as lines; Save stores one line with spaces | The field does not redraw after the text is cleaned. Same code | FIXED 12 Dec, same field. Checker: 6 of 6 pastes on one line |
+| MD9-B3 | App crashed on Return with the cursor inside a column name | The field was rebuilt while it held the keyboard | FIXED 12 Dec (no crash in 5 presses by the checker). No automatic test: the screen tests cannot press that key the same way |
+| MD9-B4 | Drag handles are faint (about 1.5 to 1.8 to 1 in light, 2.8 to 1 in dark) | The iOS standard handle | OPEN, minor |
+| MD9-B5 | Dropping a column above Name silently puts it back | iOS behaviour for a row that cannot move | OPEN, minor |
+| MD9-B6 | Swiping the name sheet down drops the typed text without asking | No unsaved-change guard | OPEN, minor |
+| MD9-B7 | The delete question does not say the text is kept | Wording; decide with Recently deleted (F7) | OPEN, minor |
+| MD9-B8 | The new name field lost and moved typed letters on a hardware keyboard, and the wrong text was saved (5 of 7 names) | The field wrote the saved copy of the text back into itself, a keystroke behind. `NameField.swift`. The screen tests did not catch it (they type differently) | FIXED 12 Dec: nothing is written back. Checker: 9 long names exact. No automatic test |
+| MD9-B9 | At the largest text size the last line of a very long name is below the sheet or behind the on-screen keyboard until a key is pressed | Half-height sheet with a growing field | OPEN, minor |
+| MD9-B10 | Pasting text that starts with a line break right after a space stores two spaces | Only the outer spaces are trimmed | OPEN, minor |
+
+Seen on F1 screens while checking F2 (minor, open): at the largest text size the title reads "MedFieldNo…"; the New category sheet has a blue cursor and black Cancel / Save instead of Cherry Red.

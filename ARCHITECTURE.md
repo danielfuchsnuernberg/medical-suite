@@ -296,3 +296,100 @@ STORE = {
 
 ### Screens
 Home · Personnel (directory → profile) · Inventory (Overview | By location → item page; Stock takes → stock take detail) · Activity Log · Settings · placeholders: Patient Archive, Roster, Calendar, Library, Dispatch.
+
+
+---
+
+# MD9 MedFieldNote (iPhone and iPad app) — architecture (Stage 6, APPROVED by Danny 12 Dec 2026, chat 1.0 Dictionary (MD9))
+
+Built from PLAN.md → "MD9" (brief, Q1–Q11, D1–D6, F1–F13) and the locked Master Checklist in CHECKLIST.md. Alternatives are in DECISIONS.md (M1–M10); the connections are in CONTRACTS.md.
+
+## Shape
+One app, no server, no accounts. Her notes live in a database on the device and are copied between her own devices by her private iCloud.
+```
+SwiftUI screens  →  Repository (the only door to the data)  →  SwiftData store  ⇄  her private iCloud (CloudKit, Apple's side)
+       ↓                    ↓
+ Design tokens        FieldNoteCore (Swift package, plain logic, tested on the Mac in seconds):
+                      CSV reader/writer · Search (fold case and accents, rank) · Validation (names, limits) · Dedupe
+```
+- **Device-only settings** (not in iCloud): Appearance, recent searches per category, "notice shown" flag, in UserDefaults.
+- **Network use by the app itself: none.** iCloud syncing is done by the system. The privacy policy and the contact address open outside the app (Safari, Mail).
+
+## Folders (new, inside this repo; the repo is public, so no real notes ever)
+```
+apps/fieldnote/
+  MedFieldNote.xcodeproj
+  MedFieldNote/                 the app target
+    App/                        entry point, ModelContainer, appearance
+    Model/                      SwiftData classes: Category, Column, Row, Cell
+    Store/                      Repository, Trash (30 days), Dedupe on launch and on remote change
+    Features/                   Categories · Category (list, search) · Card · EditRow · EditCategory (columns, preview)
+                                · FirstSearch · Settings · Import · Export · RecentlyDeleted · Notice · About
+    DesignSystem/               tokens, button styles, row, search bar, states (empty, loading, error)
+    Resources/                  Assets (app icon, colours for light and dark), Info.plist, entitlements
+  Packages/FieldNoteCore/       Sources/ (CSV, Search, Validation, Dedupe) · Tests/ (unit and attack tests)
+  UITests/                      screen check (photographs and measures), click-logic walkthroughs
+  Fixtures/                     MADE-UP test data only (a file shaped like her three sheets, no real text)
+  init.sh                       builds, runs the unit tests, launches in a simulator, runs the smoke check
+```
+Bundle id `com.danielfuchs.medfieldnote` (approved 12 Dec 2026), team `AT2R24XRL4`, iCloud container `iCloud.com.danielfuchs.medfieldnote`.
+
+## Data model (built to what iCloud sync allows: every field has a default or is optional, no unique rules, links optional with inverse, no "deny" delete; the live layout can only grow after release, so it is planned once)
+| Type | Fields |
+|---|---|
+| Category | `id: UUID`, `name`, `sortOrder: Int`, `previewColumnID: UUID?`, `deletedAt: Date?`, links: `columns`, `rows` |
+| Column | `id`, `name`, `sortOrder`, `isName: Bool` (true for the first column; F2.1), `deletedAt: Date?`, links: `category`, `cells` |
+| Row | `id`, `lastEdited: Date`, `deletedAt: Date?`, links: `category`, `cells` |
+| Cell | `id`, `text: String`, links: `row`, `column` |
+- **One record per cell** so two devices editing different columns of the same row both survive (F10.5).
+- **Soft delete:** deleting sets `deletedAt`; nothing is removed. The Recently deleted list shows everything with `deletedAt`; restore clears it; a purge removes items older than 30 days (F7). A deleted column keeps its cells, so a restore brings its text back (F2.4).
+- **The name of a row** is its cell in the name column. Lists are built in memory when a category opens (2,000 rows is small) and narrowed by `Search`.
+- **No unique rules** (iCloud cannot enforce them): `Dedupe` merges records that share an `id` after a sync, and renames a second category with the same name to "Name (2)" (F1.3, F10.5).
+- **Future fields** are added only as optional with a default (additive).
+
+## Key signatures (Swift; names fixed now, bodies in Stage 7)
+```swift
+// FieldNoteCore
+public func parseCSV(_ data: Data) throws -> CSVTable          // BOM, CR/LF, quoted line breaks; throws CSVError
+public func writeCSV(_ table: CSVTable) -> Data                // UTF-8, quoted when needed
+public func search(_ rows: [SearchRow], text: String, scope: Scope) -> [SearchHit]   // Scope: .names, .allColumns
+public func normalize(_ s: String) -> String                    // fold case and accents
+public enum ImportLimits { static let maxBytes = 20 * 1024 * 1024 }
+// App
+protocol Repository {
+  func categories() -> [Category]
+  func addCategory(name: String) throws -> Category
+  func rename(_ c: Category, to: String) throws
+  func softDelete(_ item: Trashable); func restore(_ item: Trashable); func purgeExpired(now: Date)
+  func importPreview(files: [URL]) throws -> [ImportPreview]; func commit(_ p: [ImportPreview]) throws
+  func exportAll() throws -> [URL]
+}
+```
+
+## Dependencies
+**None from outside** (Swift, SwiftUI, SwiftData, CloudKit by system, SF Symbols). Own CSV code (about 100 lines, heavily tested). Xcode 27.2, Swift 6.4, tested on iOS 26.5 simulators. Minimum iOS: **18** (Danny, 12 Dec 2026; the doctor's real iOS version still to be checked).
+
+## Tests (how each criteria tag is proven)
+U: `swift test` in FieldNoteCore plus app unit tests (seconds, no simulator). S: XCUITest screen check, five sizes, light and dark, two text sizes. X: attack tests on Import (empty, binary, 25 MB, `=cmd|`, bad encoding, quotes) and on search and names. D: real devices, needs Danny's iPhone and iPad registered on the Apple team (approved 12 Dec 2026). W: walkthrough as the doctor, by a fresh session.
+
+## Where each applicable security gate is handled (SECURITY.md, Stage 2 list)
+| Gate | Where |
+|---|---|
+| 1 Access (partly) | No server. Data is in her private iCloud (private CloudKit database); another Apple ID sees nothing (F10.6) |
+| 2 Secrets | No keys in the app at all; secret scan before each commit; `.gitignore` for real data |
+| 4 Input | `FieldNoteCore.parseCSV` is the only way in: type, size 20 MB, encoding checked; cell text is data, never run (F8.5–F8.7); name and field length limits in `Validation` |
+| 5 Data protection | iOS file protection on the store; iCloud private database; no HTTP at all |
+| 6 Safe settings | No sample data, debug switches or test accounts in release; Fixtures are not in the app target |
+| 7 Borrowed parts | None to check; nothing added without Danny's yes |
+| 8 Failing safely | Every import and sync error becomes a plain message; an import is all-or-nothing |
+| 9 Logging (partly) | No analytics; the app never writes note text into any log |
+| 10 Burglar test | Attack tests above, kept in the project |
+| 11 Traffic limits (partly) | Import size cap; search text length cap; result list is paged by the list view |
+| 15 Spare copy | iCloud plus Export; Recently deleted; a restore from both is tested and the counts compared (F9.3, F10.7) |
+| 18 Builders' keys | Two-step login on the Apple developer account and GitHub (Danny's accounts); repo has no real notes |
+| 19 Privacy | Privacy label "Data not collected"; policy page on Danny's existing site, `/medfieldnote/` (M11); delete all data inside the app (delete categories, then purge Recently deleted) and Export; no patient data (Q11) |
+| 20 Fire drill (partly) | No server to shut off; a platform-update schedule; the 60-day TestFlight build refresh (research) |
+Gates 3, 12, 13, 14, 16, 17 do not apply (no accounts, sessions, paid calls or AI); Danny confirms at Stage 9.
+
+## Walking skeleton (first thing in Stage 7, before F1)
+The thinnest slice through every layer and every outside connection: add one category and one row (SwiftUI → Repository → SwiftData), see it in iCloud on a second device, export it to CSV, import it back (FieldNoteCore), photograph the screen in light and dark, all started by `init.sh`. Danny sees it run before F1 begins.

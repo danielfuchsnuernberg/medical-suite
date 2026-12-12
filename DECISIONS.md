@@ -222,3 +222,23 @@
 | 2026-12-09 | B476: a link may be up to 2,000 letters (was 500); the round-1 test's “too long” example went from 600 to 2,600 letters with it | keep 500 and say “too long” | addresses copied from email are often longer than 500 |
 | 2026-12-11 | Q121–Q123: "Take out" is the one word; a doctor does every controlled-drug action alone with the PIN, no witness field (replaces Q15 / F12.5 for doctors; nurses unchanged) | witness always; optional witness link | Danny: a doctor is the highest authority |
 | 2026-12-11 | Q124 = A, Q125 = B: doctors and nurses "Delete item" in one step, kept in history and restorable (Core rule R4/Q38 holds); a controlled drug with stock is taken out by a doctor in the same step, with reason and PIN | erase for good; take out by hand first | easy to use, and the register still says where the stock went |
+
+
+---
+
+## MD9 MedFieldNote — Stage 6 decisions (12 Dec 2026, proposed; Danny approves at the Stage 6 gate)
+| # | Decision | Rejected alternative, and why |
+|---|---|---|
+| M1 | **Native SwiftUI app** | *Capacitor / Expo (web in a wrapper):* needs add-on code for iCloud sync, files and SF Symbols, and feels less like iPhone. *Flutter:* same, plus a new toolchain. *Web app:* no private iCloud without a server, no TestFlight. |
+| M2 | **SwiftData with iCloud (CloudKit private database)** | *Core Data with CloudKit:* same engine, more code, kept as the fallback if SwiftData sync misbehaves in the first spike (research found reports of sync problems). *A file in iCloud Drive:* syncs the whole file, two devices overwrite each other. *Our own server:* Q1, Q10, Q11. *Realm or GRDB:* no iCloud sync built in. |
+| M3 | **One record per cell** | *A row as one text blob:* editing two columns on two devices loses one. *Columns as database fields:* her columns are free, the live layout can only grow. |
+| M4 | **Soft delete (`deletedAt`) for Recently deleted** | *A separate trash table:* more records to sync and restore by hand. |
+| M5 | **Own CSV reader and writer** | *A third-party package:* gate 7 (borrowed parts); the need is small and fully testable. |
+| M6 | **Core logic in a Swift package (`FieldNoteCore`)** | *All in the app:* tests need a simulator, minutes instead of seconds. |
+| M7 | **Inside this repo at `apps/fieldnote`** | *A new repo:* you said "in here". Keep in mind Q58 (making the repo private) does not affect TestFlight; it would stop GitHub Pages (see question 3). |
+| M8 | **CHANGED 12 Dec 2026 by Danny (question 4 = B): delete buttons are Cherry Red like the rest, no separate red. Kept to tell them apart: the trash icon, the action in words ("Delete category"), an outlined look instead of the filled main button. Replaces:** Destructive buttons use the system destructive role (system red, trash icon, action in words) | *Same Cherry Red as the main button:* "delete" and "go on" would look alike (C5, D9.2). |
+| M9 | **Appearance, recent searches and the notice flag are per device** (UserDefaults), not synced | *Synced:* her iPad could not stay light while the iPhone is dark (F12.4). |
+| M10 | **No third-party code at all** | Anything added needs Danny's yes and the gate 7 checks. |
+| M11 | **12 Dec 2026, Danny: privacy and support pages on his existing site, `danielfuchsnuernberg.github.io/medfieldnote/`** (changes the page's question 3) | *A new tiny public repo:* one more thing to keep, and his other apps already use the existing site. *This repo's web page:* would vanish if the repo goes private (Q58). |
+| M12 | **12 Dec 2026, Danny: contact address in About is `reachflightapps@gmail.com`** (the one on his existing support and privacy pages) | A personal address (public to every user). |
+| M13 | **12 Dec 2026: the column name field is a UIKit text view** (`NameField`), written from the field to the screen only | *SwiftUI wrapping TextField:* lets Return and pasted line breaks into the text first; two fixes failed. |

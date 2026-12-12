@@ -1,5 +1,7 @@
 # HANDOVER — REACH Medical Suite
 
+**MD9 MedFieldNote (iPhone/iPad Medical Dictionary) has its own handover: `docs/md9/HANDOVER.md`.**
+
 ## 12 Dec 2026, 11.0 Inventory: Cherry Red
 - **Stage:** [Workflow B · Cherry Red — built, 0.3.17, evening pass pending]. Danny chose option B: cherry red `#B3112F` for the accent (tokens.css); danger buttons are an outline with ⚠ and words. Not committed.
 - **Tested:** 19 program tests (requests, layout-rules, design-scan) pass; screens looked at (Home, item page).

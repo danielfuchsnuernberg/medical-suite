@@ -4,6 +4,67 @@ Stage 3 of the rule book (added 8 Dec 2026). One section per part or feature, ne
 
 ---
 
+## MD9 MedFieldNote (Stage 3, 12 Dec 2026, chat 1.0 Dictionary (MD9))
+
+All sources read 12 Dec 2026. **P** = primary (Apple's own pages, the maker's own page). **S** = secondary (blogs, forums, search snippets). Pages marked *via summary* were returned as a model summary, not verbatim; check them in a browser before relying on a number.
+
+### Sources
+| # | Source | Tag | What it gave |
+|---|---|---|---|
+| 1 | [App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/) (date shown "16 Oct 2026" is unconfirmed) | P | 1.4.1 medical apps: greater scrutiny, remind users to check with a doctor. 1.4.2 drug dosage calculators must come from a manufacturer, hospital, university, insurer or similar, or have regulator approval. 2.1 final version, no placeholder text. 4.2 must be more than a repackaged website. Privacy: policy link, deletion on request (5.1.1, *via summary*) |
+| 2 | [SwiftData: syncing across devices](https://developer.apple.com/documentation/swiftdata/syncing-model-data-across-a-persons-devices.md) | P | Needs iCloud + Background Modes capabilities. No unique constraints. All relationships optional. No "deny" delete rule. Production schema can only grow (no deleting or changing attributes). Private database. Page does not say what happens offline or signed out |
+| 3 | [HIG: Search fields](https://developer.apple.com/design/human-interface-guidelines/search-fields.md) | P | Search at the bottom if room, inline above the list; placeholder says what can be searched; scope bar to filter between clear categories; **defaults to the broader scope**; show recent searches |
+| 4 | [HIG: Accessibility](https://developer.apple.com/design/human-interface-guidelines/accessibility.md) | P | iPhone/iPad control 44 pt default (28 pt minimum); text must enlarge at least 200 %; body 17 pt, never under 11 pt |
+| 5 | [HIG: Lists and tables](https://developer.apple.com/design/human-interface-guidelines/lists-and-tables.md) | P | Keep row text short; if items hold a lot of text, show titles and open the rest in a detail view; middle ellipsis keeps start and end |
+| 6 | [TestFlight overview](https://developer.apple.com/help/app-store-connect/test-a-beta-version/testflight-overview) (*via summary*) and [invite external testers](https://developer.apple.com/help/app-store-connect/test-a-beta-version/invite-external-testers) | P | Internal testers up to 100 App Store Connect users; external up to 10,000. Outside testers need Beta App Review (first build a full review). **A build can be tested for 90 days, then it is unavailable.** An internal group must exist before an external one |
+| 7 | [Tap Forms (App Store)](https://apps.apple.com/app/tap-forms-database-pro/id1527890083) | P | Database app: iPhone, iPad, Mac; custom forms; iCloud sync; CSV and XLSX import/export; now a subscription (a reviewer's note, S) |
+| 8 | [Johns Hopkins ABX](https://apps.apple.com/app/id429504851), [Sanford Guide](https://apps.apple.com/app/id863196620), [Unbound Medicine](https://www.unboundmedicine.com/solutions/jhu_abx) | P (maker) / S (reviews) | Publisher-written content, paid (the vendor lists the full guide at $39.95: maker's number, not checked); sign-in complaints; **no personal notes or own entries found**; reviews thin |
+| 9 | Apple developer forums: [dosage calculators](https://developer.apple.com/forums/thread/774177), [medical calculator approval](https://developer.apple.com/forums/thread/802978), [SwiftData sync broken on iOS 26](https://developer.apple.com/forums/thread/811675) | S | Developers confused what counts as a "drug dosage calculator"; Apple's answers vague. A report that sync broke on iOS 26 (unverified) |
+| 10 | [CSV import pitfalls](https://hilton.org.uk/blog/csv-excel), [Excel compatibility notes (W3C)](https://www.w3.org/2013/csvw/wiki/MS_Excel_compatibility_tests.html) | S | Byte-order mark on the first column; quoted cells with line breaks split into rows by weak parsers; CR/LF endings differ |
+| 11 | [Guatemala dose-app study (BMJ Innovations)](https://innovations.bmj.com/node/135462) | S (search snippet only, article not read) | Dose accuracy rose from about 65 % to 92 % with an app; clinicians still said none of its answers were "always accurate" |
+| 12 | [PNG adult Standard Treatment Guidelines](https://extranet.who.int/ncdccs/Data/PNG_D1_Standard-Treatment-Guidelines-for-Common-Illness-of-Adults-in-PNG.pdf), [Burnet antimicrobial guideline project](https://burnet.edu.au/research/projects/development-of-the-papua-new-guinea-antimicrobial-guidelines) | S (snippets) | The adult guide's 6th edition is from 2012; a project to write national antimicrobial guidelines ran 2022–23; whether it was published was **not found** |
+
+**Not verified:** how App Review treats an app that only stores the user's own dose text (no sources say); whether TestFlight's internal testers really skip review (summary only); what iCloud sync does while offline (Apple's page is silent); whether Numbers exports one CSV per sheet; any review rating of Medscape or Epocrates.
+
+### Comparison (what exists, and what it means for MedFieldNote)
+| | Publisher content | Her own notes | Offline | Cost | Fits her two scenarios |
+|---|---|---|---|---|---|
+| Johns Hopkins ABX / Sanford | yes (theirs) | no | yes (after download) | paid | reference, not her notes |
+| Tap Forms | none | yes, any columns | yes | subscription | closest; heavy, general-purpose database |
+| Apple Numbers on iPhone | none | yes (her file already) | yes | free | no category screen, search only inside a sheet |
+| **MedFieldNote** | none | yes | yes | none | made for the two scenarios |
+
+### TAKE (idea, where from)
+1. **Say "your own notes, not medical advice" once** (first start + About). Apple 1.4.1 asks apps to remind users to check with a doctor; matches Q7.
+2. **Describe the app to Apple as a personal note-taking reference: no calculations, no built-in medical content.** Rule 1.4.2 is about dosage *calculators*; MedFieldNote calculates nothing. Not verified how a reviewer sees a column called "Dosage": the App Review notes must say it plainly. (Apple 1.4.2, forums)
+3. **Store categories, columns, rows and cells as ordinary data, not as fields of the database.** CloudKit's production schema can only grow, and her columns are free. One fixed schema for all (Apple SwiftData page).
+4. **Own de-duplication and optional links** because iCloud cannot enforce unique rows (Apple SwiftData page).
+5. **App works fully without iCloud; one line says "not backed up" when it is off** (said once, per design rule 13). Apple's page does not describe offline behaviour, so it is tested on real devices.
+6. **Search placed inline above the list, placeholder naming what is searched ("Search names"), a scope control for names / all columns, recent searches** (HIG search fields).
+7. **List rows short; long text only in the card; preview cut at one or two lines, middle ellipsis if needed** (HIG lists). Her cells are long numbered texts, so the cut matters.
+8. **Targets 44 pt, text scales to 200 %, nothing under 11 pt** (HIG; same as `DESIGN-RULES.md` D6.2, D2.2).
+9. **A real CSV reader:** accepts UTF-8 with and without a byte-order mark, quoted cells with line breaks, CR/LF and LF. Tested on a file shaped like hers (long, multi-line cells). (CSV sources)
+10. **Show "last edited" on every card** (my idea, not from a source): a dose note she wrote a year ago should look like one.
+11. **Fresh TestFlight build before the 90 days run out**, or the app stops opening for the doctor (her notes stay in iCloud).
+
+### AVOID (and why)
+1. **Her notes inside the app, or inside Git.** The repo is public; TestFlight builds reach every tester.
+2. **Dose maths or built-in drug content.** That would make it a "dosage calculator" (1.4.2) and make us the publisher of medical content.
+3. **A banner on every card.** Apple asks for a reminder, not repetition; ignored warnings protect nobody.
+4. **Unique constraints, required relationships and "deny" delete rules in the data model** (not supported by iCloud sync).
+5. **Reading the .numbers file directly.** It is a closed package; importing from CSV/Excel is safer.
+6. **Trusting that sync "just works".** One report of sync breaking on iOS 26 (unverified); test two real devices, airplane mode, and a restore.
+
+### Open questions for Danny (shown on the research page)
+- D1 Build, or first try Tap Forms with her?
+- D2 TestFlight testers: internal (she becomes a user in your App Store Connect) or external (no extra access; Apple reviews the first build)?
+- D3 TestFlight only, or an App Store listing later?
+- D4 Search default: names only (her words) or the broader scope (Apple's advice)?
+- D5 "Last edited" date on every card?
+- D6 Import: CSV only, or CSV and Excel?
+
+---
+
 ## MD5 Medical Library (Stage 3, 8 Dec 2026, chat 8.0)
 
 **Asked:** what libraries like this already exist and what works, before anything is designed. Scope: Danny's brief and the Stage 2 answers Q102–Q115 (PLAN.md › MD5).
