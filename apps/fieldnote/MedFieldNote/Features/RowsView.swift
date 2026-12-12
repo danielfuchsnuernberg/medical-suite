@@ -2,62 +2,45 @@ import SwiftUI
 import SwiftData
 import FieldNoteCore
 
-/// The screen of one category: its rows; tap one to edit it (F3). Search and the card come in F4 and F5.
+/// The screen of one category: search (F4) above the list of rows; tap one to edit it (F3). The card comes in F5.
 struct RowsView: View {
     let category: Category
     @Environment(\.modelContext) private var context
+    @Environment(\.dynamicTypeSize) private var textSize
     @State private var text = ""
+    @State private var scope: Scope = .names   // every time a category is opened (F4.3)
+    @State private var searching = false
+    @State private var recents: [String] = []
     @State private var editing: Target?
+    /// Read once when the screen appears and after an edit, not at every key press (F4.10).
+    @State private var index: Index?
 
     /// What the edit screen is open for: a row, or nil for a new one.
     private struct Target: Identifiable { let id = UUID(); let row: Row? }
     private struct Line: Identifiable { let id: UUID; let row: Row; let name: String; let preview: String }
-
-    private var lines: [Line] {
-        let store = ColumnStore(context: context)
-        let name = store.active(category).first { $0.isName }
-        let preview = store.preview(category)
-        return RowStore(context: context).active(category).map { r in
-            // Blank lines around a name are kept in the data but not shown in the list.
-            let text = name.map { store.text(of: $0, in: r).trimmingCharacters(in: .whitespacesAndNewlines) } ?? ""
-            return Line(id: r.id, row: r, name: text, preview: store.previewLine(of: r, preview: preview))
-        }
-        // A to Z, so the order is the same every time.
-        .sorted {
-            let order = $0.name.localizedStandardCompare($1.name)
-            return order == .orderedSame ? $0.id.uuidString < $1.id.uuidString : order == .orderedAscending
-        }
+    private struct Index {
+        var lines: [UUID: Line] = [:]
+        var rows: [SearchRow] = []       // A to Z
+        var columns: [String] = []       // names of the columns after the name column, as in `SearchRow.otherCells`
     }
 
+    private var recentStore: RecentSearches { RecentSearches() }
+
     var body: some View {
-        let lines = lines
-        let hits = Set(search(lines.map { SearchRow(id: $0.id, name: $0.name) }, text: text, scope: .names).map(\.id))
         Group {
-            if lines.isEmpty { emptyState } else {
-                List(lines.filter { hits.contains($0.id) }) { line in
-                    Button { editing = Target(row: line.row) } label: {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(line.name).foregroundStyle(.primary)
-                            if !line.preview.isEmpty {
-                                Text(line.preview).font(.subheadline).foregroundStyle(.secondary)
-                                    .lineLimit(1).truncationMode(.tail)
-                            }
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("row-\(line.name)")
-                }
+            if let index {
+                if index.rows.isEmpty { emptyState } else { searchableList(index) }
+            } else {
+                Color.clear
             }
         }
         .navigationTitle(category.name)
-        .searchable(text: $text, prompt: "Search \(category.name) by name")
-        .fullScreenCover(item: $editing) { target in
+        .onAppear(perform: reload)
+        .fullScreenCover(item: $editing, onDismiss: reload) { target in
             EditRowView(category: category, row: target.row, context: context)
         }
         .toolbar {
-            if !lines.isEmpty {
+            if index?.rows.isEmpty == false {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Add row", systemImage: "plus") { editing = Target(row: nil) }
                         .accessibilityIdentifier("add-row")
@@ -70,6 +53,164 @@ struct RowsView: View {
                 .accessibilityIdentifier("columns")
             }
         }
+    }
+
+    private func reload() {
+        let store = ColumnStore(context: context)
+        let columns = store.active(category)
+        let preview = store.preview(category)
+        var lines: [Line] = [], cells: [UUID: [String]] = [:]
+        for r in RowStore(context: context).active(category) {
+            let texts = Dictionary((r.cells ?? []).compactMap { c in c.column.map { ($0.id, c.text) } },
+                                   uniquingKeysWith: { first, _ in first })
+            // Blank lines around a name are kept in the data but not shown in the list.
+            let name = columns.first(where: \.isName).flatMap { texts[$0.id] }?
+                .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            lines.append(Line(id: r.id, row: r, name: name, preview: store.previewLine(of: r, preview: preview)))
+            cells[r.id] = columns.filter { !$0.isName }.map { texts[$0.id] ?? "" }
+        }
+        // A to Z, so the order is the same every time.
+        lines.sort {
+            let order = $0.name.localizedStandardCompare($1.name)
+            return order == .orderedSame ? $0.id.uuidString < $1.id.uuidString : order == .orderedAscending
+        }
+        index = Index(lines: Dictionary(lines.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first }),
+                      rows: lines.map { SearchRow(id: $0.id, name: $0.name, otherCells: cells[$0.id] ?? []) },
+                      columns: columns.filter { !$0.isName }.map(\.name))
+        recents = recentStore.list(category.id)
+    }
+
+    private func searchableList(_ index: Index) -> some View {
+        let typed = !searchKey(text).isEmpty
+        let showRecents = searching && !typed && !recents.isEmpty
+        let hits = showRecents ? [] : search(index.rows, text: text, scope: scope)
+        let nothing = typed && !showRecents && hits.isEmpty
+        // At the large text sizes there is no room for both above the keyboard, and the button does what the switch does.
+        let showSwitch = !(nothing && scope == .names && textSize.isAccessibilitySize)
+        // One list for every state: swapping one scrolling view for another lost the title after a search (MD9-B20).
+        return ScrollViewReader { proxy in
+            List {
+                Section {
+                    if showRecents {
+                        ForEach(recents, id: \.self, content: recentButton)
+                    } else if nothing {
+                        noMatch.listRowSeparator(.hidden)
+                    } else {
+                        ForEach(hits, id: \.id) { hit in
+                            if let line = index.lines[hit.id] {
+                                rowButton(line, matched: hit.matchedCell.map { index.columns[$0] })
+                            }
+                        }
+                    }
+                } header: {
+                    // A header stays at the top while the rows scroll under it.
+                    if showRecents {
+                        recentHeader
+                    } else if showSwitch {
+                        ScopeSwitch(scope: $scope).padding(.vertical, 8).textCase(nil)
+                            .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
+                    }
+                }
+            }
+            .listStyle(.plain)
+            .scrollDismissesKeyboard(.immediately)
+            // A fresh list when a search opens or closes, so both start at the top with the title in place.
+            // Scrolling back by hand hid the title on long lists (MD9-B20).
+            .id(searching)
+            // A new search starts at the top, where the best matches are. Only while searching: the same jump
+            // on a closed search pushes the title off the screen (MD9-B20).
+            .onChange(of: text) { if searching, typed, let first = hits.first { proxy.scrollTo(first.id, anchor: .top) } }
+            .onChange(of: scope) { if searching, typed, let first = hits.first { proxy.scrollTo(first.id, anchor: .top) } }
+        }
+        .searchable(text: $text, isPresented: $searching,
+                    placement: .navigationBarDrawer(displayMode: .always), prompt: "Search names")
+        .autocorrectionDisabled()                 // a drug name must not be "corrected"
+        .textInputAutocapitalization(.never)
+        .onSubmit(of: .search) { remember(found: !hits.isEmpty) }
+    }
+
+    /// A search is remembered when she presses Search or opens a result, not at every letter.
+    private func remember(found: Bool) {
+        guard found else { return }
+        recentStore.add(text, to: category.id)
+        recents = recentStore.list(category.id)
+    }
+
+    private func rowButton(_ line: Line, matched: String?) -> some View {
+        Button {
+            remember(found: true)
+            editing = Target(row: line.row)
+        } label: {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(line.name).foregroundStyle(.primary)
+                if !line.preview.isEmpty {
+                    Text(line.preview).font(.subheadline).foregroundStyle(Theme.muted)
+                        .lineLimit(1).truncationMode(.tail)
+                }
+                if let matched {
+                    Text("matched in \(matched)").font(.footnote).foregroundStyle(Theme.accent)
+                        .lineLimit(2).truncationMode(.tail)
+                }
+            }
+            .padding(.vertical, 4)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("row-\(line.name)")
+    }
+
+    private var recentHeader: some View {
+        HStack {
+            Text("Recent").font(.headline).foregroundStyle(Color.primary)
+            Spacer()
+            Button("Clear") { recentStore.clear(category.id); recents = [] }
+                .font(.body).frame(minWidth: 44, minHeight: 44)
+                .accessibilityIdentifier("recent-clear")
+        }
+        .textCase(nil)
+    }
+
+    private func recentButton(_ term: String) -> some View {
+        Button { text = term } label: {
+            Label { Text(term).foregroundStyle(.primary).lineLimit(1) } icon: {
+                Image(systemName: "clock").foregroundStyle(Theme.muted)
+            }
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("recent-\(term)")
+    }
+
+    private var noMatch: some View {
+        VStack(spacing: textSize.isAccessibilitySize ? 8 : 16) {
+            // At the large text sizes the words come first: the picture would push them behind the keyboard.
+            if !textSize.isAccessibilitySize {
+                Image(systemName: "magnifyingglass").font(.system(size: 44)).foregroundStyle(Theme.muted)
+                    .accessibilityHidden(true)
+            }
+            Text("Nothing matches \"\(shortened(text))\"")
+                .font(.title3.weight(.semibold)).multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)   // a list row would otherwise cut it to one line
+                .accessibilityIdentifier("no-match")
+            if scope == .names {
+                Button { scope = .allColumns } label: {
+                    Text("Search all columns").multilineTextAlignment(.center).padding(.horizontal, 8)
+                }
+                .buttonStyle(PrimaryButtonStyle()).padding(.horizontal, 32)
+                .accessibilityIdentifier("search-all")
+            }
+        }
+        .padding(.vertical, textSize.isAccessibilitySize ? 0 : 24).frame(maxWidth: .infinity)
+        // Still over twice the normal size (F4.9 asks for 200 %), and the button stays above the keyboard.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility3)
+    }
+
+    /// The search words as the message repeats them: at most 40 characters, with "…" when cut.
+    private func shortened(_ s: String) -> String {
+        let words = s.trimmingCharacters(in: .whitespaces)
+        return words.count > 40 ? words.prefix(40).trimmingCharacters(in: .whitespaces) + "…" : words
     }
 
     private var emptyState: some View {

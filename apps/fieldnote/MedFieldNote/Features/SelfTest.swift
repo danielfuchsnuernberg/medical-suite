@@ -46,6 +46,8 @@ import FieldNoteCore
             }
         }
         if args.contains("-uitest-columns") { seedColumns(store) }
+        if args.contains("-uitest-search") { seedSearch(store) }
+        if let i = args.firstIndex(of: "-uitest-many"), i + 1 < args.count, let n = Int(args[i + 1]) { seedMany(store, n) }
         if args.contains("-uitest-long") {
             _ = try? store.add(name: String(repeating: "Very long category name ", count: 4).trimmingCharacters(in: .whitespaces))
         }
@@ -64,6 +66,38 @@ import FieldNoteCore
                 let cell = Cell(text: t); store.context.insert(cell); cell.row = r; cell.column = col
             }
         }
+        try? store.context.save()
+    }
+
+    /// Conditions for the search tests (F4). Made up.
+    private static func seedSearch(_ store: CategoryStore) {
+        add(store, "Sample conditions", columns: ["Treatment", "Observations"], rows: [
+            ["Malaria", "Treatment note one", "note"],
+            ["Anemia", "Treatment note two", "can follow malaria"],
+            ["Cerebral malaria", "Treatment note three", ""],
+            ["Pénicilline allergy", "Avoid it", ""],
+            ["Crohn's disease", "Treatment note four", ""],
+        ], preview: true)
+    }
+
+    private static func seedMany(_ store: CategoryStore, _ n: Int) {
+        let long = String(repeating: "a made-up line of notes\n", count: 8)
+        add(store, "Many rows", columns: ["Dosage", "Route", "Side effect"],
+            rows: (1...max(n, 1)).map { ["Entry \($0)", long, "by mouth", long] }, preview: true)
+    }
+
+    private static func add(_ store: CategoryStore, _ name: String, columns names: [String], rows: [[String]], preview: Bool) {
+        guard let c = try? store.add(name: name) else { return }
+        let columns = ColumnStore(context: store.context)
+        let extra = names.compactMap { try? columns.add($0, to: c) }
+        let all = [columns.active(c)[0]] + extra
+        for texts in rows {
+            let r = Row(); store.context.insert(r); r.category = c
+            for (col, t) in zip(all, texts) where !t.isEmpty {
+                let cell = Cell(text: t); store.context.insert(cell); cell.row = r; cell.column = col
+            }
+        }
+        if preview { c.previewColumnID = extra.first?.id }
         try? store.context.save()
     }
 }

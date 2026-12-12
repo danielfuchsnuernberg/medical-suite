@@ -75,6 +75,40 @@ final class SearchTests: XCTestCase {
         XCTAssertEqual(Set(search(r, text: "amox", scope: .allColumns).map(\.id)), [r[0].id, r[2].id])
         XCTAssertEqual(search(r, text: "amox", scope: .names).map(\.id), [r[0].id])
     }
+    // F4.2, F4.4: order of the three groups, and which column matched
+    func testOrderAndMatchedColumn() {
+        let r = [SearchRow(id: UUID(), name: "Anemia", otherCells: ["", "seen with Malaria"]),
+                 SearchRow(id: UUID(), name: "Cerebral malaria"),
+                 SearchRow(id: UUID(), name: "Malaria", otherCells: ["malaria"])]
+        let hits = search(r, text: "mal", scope: .allColumns)
+        XCTAssertEqual(hits.map(\.id), [r[2].id, r[1].id, r[0].id])
+        XCTAssertEqual(hits.map(\.matchedCell), [nil, nil, 1])
+        XCTAssertEqual(search(r, text: "mal", scope: .names).map(\.id), [r[2].id, r[1].id])
+    }
+    // What a keyboard writes differently from what is stored
+    func testQuotesDashesAndLineBreaks() {
+        let r = [SearchRow(id: UUID(), name: "Crohn's disease", otherCells: ["first line\n\nsecond  line"]),
+                 SearchRow(id: UUID(), name: "Co\u{2011}trimoxazole"),
+                 SearchRow(id: UUID(), name: "Ae\u{0301}vre")]
+        XCTAssertEqual(search(r, text: "crohn\u{2019}s", scope: .names).map(\.id), [r[0].id])
+        XCTAssertEqual(search(r, text: "co-tri", scope: .names).map(\.id), [r[1].id])
+        XCTAssertEqual(search(r, text: "aev", scope: .names).map(\.id), [r[2].id])
+        XCTAssertEqual(search(r, text: "line second", scope: .allColumns).map(\.id), [r[0].id])
+    }
+    func testOddInput() {
+        let r = rows()
+        for q in [".*", "%", "\\", "(", "\u{0000}", String(repeating: "a", count: 100_000), "\u{1F600}"] {
+            XCTAssertTrue(search(r, text: q, scope: .allColumns).isEmpty, q.prefix(20).description)
+        }
+    }
+    // F4.10, the part a Mac can measure: 2,000 long rows, one key press
+    func testTwoThousandRowsAreFast() {
+        let long = String(repeating: "1. a made-up line of notes\n", count: 40)
+        let r = (0..<2000).map { SearchRow(id: UUID(), name: "Entry \($0)", otherCells: [long, long, long]) }
+        let start = Date()
+        XCTAssertTrue(search(r, text: "zzz", scope: .allColumns).isEmpty)
+        XCTAssertLessThan(Date().timeIntervalSince(start), 0.2)
+    }
     func testEmptyReturnsAllInOrder() {
         let r = rows()
         XCTAssertEqual(search(r, text: "  ", scope: .names).map(\.id), r.map(\.id))

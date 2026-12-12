@@ -1,5 +1,5 @@
 # CHECKLIST — REACH Medical Suite
-**Now:** Workflow B · Cherry Red built, 0.3.17 installing · waiting for Danny: look at it and the shade; the other Mac; print one page; make GitHub private (Q58) · MD9 Stage 7 — F3 Rows built and checked, with the draft (12 Dec) · waiting for Danny: new chat for F4
+**Now:** Workflow B · Cherry Red built, 0.3.17 installing · waiting for Danny: look at it and the shade; the other Mac; print one page; make GitHub private (Q58) · MD9 Stage 7 — F4 search built, checked, committed and pushed (12 Dec) · waiting for Danny: the search bar words on All columns (MD9-B23); new chat for F5
 ### STEP 5 — Workflow B, Inventory reports (11 Dec 2026)
 **Goal:** fix B504–B508 with B502/B503.
 **Checklist:**
@@ -908,21 +908,21 @@ Each row is one entry (a condition or a drug). She can add, edit and delete rows
 
 Test steps: (1) Add a row with a 5-line numbered text; reopen: identical. · (2) Type, then go back without saving: read the question, test all three answers. · (3) Delete a row, find it in Recently deleted. · (4) Paste 10,000 characters into one field.
 
-#### F4 · Category screen and search  — ⬜
+#### F4 · Category screen and search  — 🟡 built and checked 12 Dec 2026; 8 of 10 lines ✅, F4.8 and F4.10 wait for a real device
 Opening a category shows a search bar above the list of names. The list has a one-line preview. Search looks at names by default; a switch widens it to all columns. (from: her brief, Q4, Q6, D4, HIG)
 
 | ID | Criterion | Proof | Status |
 |---|---|---|---|
-| F4.1 | The search bar sits above the list with the placeholder "Search names". | S | ⬜ |
-| F4.2 | Typing narrows the list as it is typed. Capitals and accents are ignored. Names that start with the text come first, then names that contain it. `new` | U | ⬜ |
-| F4.3 | Each time a category is opened the switch starts on Names. | U | ⬜ |
-| F4.4 | With All columns on, text in other columns also matches; such a result says which column ("matched in Observations"). | U | ⬜ |
-| F4.5 | Tapping the empty search bar shows up to 5 recent searches for this category, with a Clear button. `new` | U | ⬜ |
-| F4.6 | No match shows "Nothing matches ..."; with Names on it offers the button "Search all columns". `new` | S | ⬜ |
-| F4.7 | The list is A to Z by name. The preview shows the picked column's text, one line, cut with an ellipsis. | S | ⬜ |
-| F4.8 | Everything works in airplane mode. | D | ⬜ |
-| F4.9 | At the largest text size (200 %) no text overlaps or is cut without an ellipsis. | S | ⬜ |
-| F4.10 | With 2,000 rows the list narrows within 200 ms of each key press on her phone. `new` | D | ⬜ |
+| F4.1 | The search bar sits above the list with the placeholder "Search names". | S | ✅ 12 Dec 2026, fresh checker (iPhone Air simulator, real keys): light, dark, largest text |
+| F4.2 | Typing narrows the list as it is typed. Capitals and accents are ignored. Names that start with the text come first, then names that contain it. `new` | U | ✅ 12 Dec 2026, fresh checker: fast bursts, accents, apostrophes; names starting with the text first |
+| F4.3 | Each time a category is opened the switch starts on Names. | U | ✅ 12 Dec 2026, fresh checker: after All columns, another category and a restart start on Names |
+| F4.4 | With All columns on, text in other columns also matches; such a result says which column ("matched in Observations"). | U | ✅ 12 Dec 2026, fresh checker: "matched in Observations", follows a renamed column |
+| F4.5 | Tapping the empty search bar shows up to 5 recent searches for this category, with a Clear button. `new` | U | ✅ 12 Dec 2026, fresh checker: 5 newest first, no doubles, per category, kept after restart, Clear |
+| F4.6 | No match shows "Nothing matches ..."; with Names on it offers the button "Search all columns". `new` | S | ✅ 12 Dec 2026, fresh checker: message and button; no button on All columns |
+| F4.7 | The list is A to Z by name. The preview shows the picked column's text, one line, cut with an ellipsis. | S | ✅ 12 Dec 2026, fresh checker: A to Z, numbers as numbers, one preview line with ellipsis |
+| F4.8 | Everything works in airplane mode. | D | 🟡 needs a real device (airplane mode). The code makes no network calls |
+| F4.9 | At the largest text size (200 %) no text overlaps or is cut without an ellipsis. | S | ✅ 12 Dec 2026, fresh checker: largest simulator text size; two faults found, fixed and re-checked (MD9-B21, B22) |
+| F4.10 | With 2,000 rows the list narrows within 200 ms of each key press on her phone. `new` | D | 🟡 needs her phone. On the Mac: search of 2,000 rows 0.2 ms (names), 1.5 to 2.3 ms (all columns); in the simulator about 30 to 70 ms extra per key |
 
 Test steps: (1) Search 'mal' on Names, then All columns; check the extra result names its column. · (2) Tap the empty bar: recents appear; Clear. · (3) Search 'xyz': read the no-results text and use its button. · (4) Airplane mode; text size 200 %; a copy with 2,000 rows, time the keystrokes.
 

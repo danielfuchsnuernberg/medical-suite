@@ -1,5 +1,27 @@
 # CHANGELOG — REACH Medical Suite
 
+## 12 Dec 2026 — MD9 F4 Category screen and search (committed and pushed)
+- A category now shows the search bar ("Search names"), a Names | All columns switch that starts on Names, and the list A to Z with a one-line preview. A match in another column says "matched in <column>". No match offers "Search all columns". The last 5 searches of each category show when the empty bar is tapped, with Clear.
+- Search ignores capitals and accents, treats curly and straight quotes and long and short dashes the same, and treats a line break as a space.
+- A search is remembered when she presses Search or opens a result, not at every letter. Recent searches stay on the device (not iCloud).
+- The list is read once when the screen opens and after an edit, not at every key press.
+- New: `ScopeSwitch.swift`, `RecentSearches.swift`; changed `RowsView.swift`, `Search.swift`, `Theme.swift` (two colour tokens), test seeds.
+- Found by the fresh checker and fixed: title gone after closing search (B20), button behind the keyboard at the largest text (B21), long search cut without "…" (B22). Found by the builder while building: the title was missing entirely in the first version.
+- Tests: 23 logic, 28 app, 27 screen, 0 failures; smoke check passed. F4.8 and F4.10 need a real device.
+- Because a search opens a fresh list, a list scrolled down jumps back to the top when the bar is tapped.
+- Models: Sonnet 5.5 built; Opus checked (3 rounds; rework needed twice: title, large text).
+
+| From the Stage 5 demo and criteria | Result |
+|---|---|
+| Search bar above the list, "Search names" | PORTED |
+| Names / All columns switch | PORTED (own two buttons, 44 pt; one under the other at very large text) |
+| List A to Z, one-line preview | PORTED |
+| Names starting with the text first | PORTED; CHANGED: rows matched only in another column come after both name groups |
+| "matched in <column>" | PORTED (on its own line, under the preview) |
+| Recent searches with Clear | PORTED; Clear does not ask first (her search words, not her notes) |
+| "Nothing matches" and "Search all columns" | PORTED; CHANGED: filled button (outlined means delete in this app); switch hidden with it at very large text |
+| Tap a name opens the card | DROPPED here: comes with F5 (a tap still opens the edit form) |
+
 ## 12 Dec 2026 — MD9 F3 Rows (committed and pushed)
 - **Draft (F3.7, Danny "yes, keep a draft"):** text typed in a row and not saved comes back when the app was closed. On this phone only, not in iCloud or its backup. New `DraftStore.swift`. Found by the checker and fixed: the draft missed the last characters typed (B16); cursor hidden after a paste (B17).
 - Add, edit and delete rows: a full-screen form with one growing text field per column; Cancel with changes asks Save / Discard / Keep editing; Delete row asks and keeps the row with a delete date. An empty category shows "No rows yet" with Add row.

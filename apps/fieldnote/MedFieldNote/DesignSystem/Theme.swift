@@ -7,6 +7,10 @@ enum Theme {
     static let accent = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: 0xFF5A6E) : UIColor(hex: 0xB3122F) })
     /// Cherry Red as a button fill (white text on it, 4.5:1 or better).
     static let fill = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: 0xD62F4B) : UIColor(hex: 0xB3122F) })
+    /// Second line of text (previews, hints): 6:1 on the page, where the system's grey is weaker.
+    static let muted = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: 0xA1A1A8) : UIColor(hex: 0x636366) })
+    /// The background of a switch.
+    static let track = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: 0x1C1C1E) : UIColor(hex: 0xECEEF0) })
 }
 
 extension UIColor {
