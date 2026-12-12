@@ -313,6 +313,7 @@ SwiftUI screens  →  Repository (the only door to the data)  →  SwiftData sto
                       CSV reader/writer · Search (fold case and accents, rank) · Validation (names, limits) · Dedupe
 ```
 - **Device-only settings** (not in iCloud): Appearance, recent searches per category, "notice shown" flag, in UserDefaults.
+- **Device-only draft** (F3.7, added 12 Dec 2026): `row-draft.json` in Application Support: category, row and the changed cells of the open row form; protected like the store, excluded from backup.
 - **Network use by the app itself: none.** iCloud syncing is done by the system. The privacy policy and the contact address open outside the app (Safari, Mail).
 
 ## Folders (new, inside this repo; the repo is public, so no real notes ever)

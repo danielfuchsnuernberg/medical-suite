@@ -9,6 +9,15 @@ struct CategoriesView: View {
     @State private var editing: NameSheet.Mode?
     @State private var deleting: Category?
     @State private var editMode: EditMode = .inactive
+    @State private var restoring: RestoredForm?
+
+    /// A row form that was open with unsaved text when the app was closed (F3.7).
+    private struct RestoredForm: Identifiable {
+        let id = UUID()
+        let category: Category
+        let row: Row?
+        let changes: [UUID: String]
+    }
 
     private var store: CategoryStore { CategoryStore(context: context) }
 
@@ -33,6 +42,9 @@ struct CategoriesView: View {
         }
         .tint(Theme.accent)
         .sheet(item: $editing) { mode in NameSheet(mode: mode, store: store) }
+        .fullScreenCover(item: $restoring) { form in
+            EditRowView(category: form.category, row: form.row, context: context, draft: form.changes)
+        }
         .sheet(item: $deleting) { c in
             DeleteCategorySheet(name: c.name, rowCount: store.rowCount(c)) { store.softDelete(c) }
         }
@@ -42,7 +54,16 @@ struct CategoriesView: View {
             #endif
             if CommandLine.arguments.contains("-selftest") { SelfTest.run(store) }
             if CommandLine.arguments.contains("-uitest") && store.active().isEmpty { UITestSeed.run(store) }
+            restoreDraft()
         }
+    }
+
+    /// A row that is gone meanwhile comes back as a new one, so the text is not lost.
+    private func restoreDraft() {
+        guard let draft = DraftStore().load(),
+              let category = store.active().first(where: { $0.id == draft.categoryID }) else { return }
+        let row = RowStore(context: context).active(category).first { $0.id == draft.rowID }
+        restoring = RestoredForm(category: category, row: row, changes: draft.changes)
     }
 
     private var emptyState: some View {

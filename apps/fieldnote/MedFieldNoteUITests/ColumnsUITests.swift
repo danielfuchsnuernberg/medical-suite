@@ -76,19 +76,21 @@ final class ColumnsUITests: XCTestCase {
     // F2.5: None, then a column, then None again
     func testPreviewLine() {
         open()
-        XCTAssertTrue(app.staticTexts["Sample 1"].waitForExistence(timeout: 3))
-        XCTAssertFalse(app.staticTexts["Dose text 1 second line"].exists, "None: names only")
+        let row = app.buttons["row-Sample 1"]
+        XCTAssertTrue(row.waitForExistence(timeout: 3))
+        XCTAssertFalse(row.label.contains("Dose text"), "None: names only")
         openColumns()
         app.buttons["preview-line"].tap(); app.buttons["preview-Dosage"].tap()
         XCTAssertTrue(app.buttons["preview-Dosage"].isSelected)
         app.navigationBars.buttons.element(boundBy: 0).tap()
         app.navigationBars.buttons.element(boundBy: 0).tap()
-        XCTAssertTrue(app.staticTexts["Dose text 1 second line"].waitForExistence(timeout: 3))
+        XCTAssertTrue(row.waitForExistence(timeout: 3))
+        XCTAssertTrue(row.label.contains("Dose text 1 second line"))
         openColumns(); app.buttons["preview-line"].tap(); app.buttons["preview-none"].tap()
         app.navigationBars.buttons.element(boundBy: 0).tap()
         app.navigationBars.buttons.element(boundBy: 0).tap()
-        XCTAssertTrue(app.staticTexts["Sample 1"].waitForExistence(timeout: 3))
-        XCTAssertFalse(app.staticTexts["Dose text 1 second line"].exists)
+        XCTAssertTrue(row.waitForExistence(timeout: 3))
+        XCTAssertFalse(row.label.contains("Dose text"))
     }
     // F2.6
     func testLongColumnNameStaysOnOneLineAndIsWholeWhenEdited() {

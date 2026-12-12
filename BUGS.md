@@ -765,6 +765,19 @@ Fixed (Sonnet 5.5), kept by new measures in tests/app/layout-rules.spec.mjs: **B
 - **B514** · fixed 11 Dec 2026 (0.3.15, installed) · Danny · making a drug controlled or ordinary was a tick box in its own strip (“complicated, not intuitive, not in line”): now one button on the item page and on the register (Danny: A, GO).
 - **B515** · fixed 11 Dec 2026 (0.3.15, installed) · Danny · register, Item list and Store and bags rows looked messy: cells now top-aligned, register columns fold when room is short (D4.4); the expiry under a register row uses the set date style.
 
+## MD9 MedFieldNote — F3 Rows (12 Dec 2026)
+| ID | Symptom | Cause / files | Status |
+|---|---|---|---|
+| MD9-B11 | A long word that wraps in a field shows a hyphen that is not in the text (could read as a minus in a dose) | iOS adds it. `LongTextField.swift` | FIXED 12 Dec: the field refuses hyphen breaks; seen gone on the iPhone 17e simulator by the builder, not re-checked. No automatic test. The same can still happen in list names and column names (not fields of F3) |
+| MD9-B12 | Text typed in a row is lost if the app is closed (by her or by iOS in the background) before Save | The text is only on screen until Save. Outside the wording of F3.3 | FIXED 12 Dec (Danny: keep a draft, F3.7) |
+| MD9-B13 | A downward swipe on the middle of the "Save your changes?" question does not close it (the grab handle does) | iOS sheet with scrolling content | OPEN, minor |
+| MD9-B14 | A tap while a question or the form is still sliding in or out is ignored (seen several times by the checker) | iOS animation (not proven) | OPEN, small |
+| MD9-B15 | Once, in the checker's first run, the app did not react for about 95 seconds after Add row in a new category | Unknown; may be the test tool. Not repeated: 8 tries by the checker, 10 of 10 by the builder (new test `testFirstRowOfNewCategory`) | WATCH |
+| MD9-B16 | The draft missed the last characters typed, or all of them (checker: 4 of 7 bursts short; builder: 48 of 48 characters missing) | Written from `.onChange`, which skips fast typing. The screen tests did not catch it (they type slowly) | FIXED 12 Dec: written from the field at every keystroke. Checker: 11 of 11 exact. No automatic test |
+| MD9-B17 | After a paste into the bottom field the cursor stayed behind the keyboard | The screen scrolled before the new height was laid out (not proven) | FIXED 12 Dec: a second scroll 0.2 s later. Checker: 3 of 3 visible |
+| MD9-B18 | After Save or Discard on a restored form she lands on the first screen, not in the category | The restored form opens over the first screen | OPEN, minor |
+| MD9-B19 | For F10 (iCloud): a draft of a row changed on the other device meanwhile would overwrite the newer text on Save; a draft of a deleted category is silently kept and not shown | The draft holds no date of the text it was based on | OPEN, decide at F10 (code reading only) |
+
 ## MD9 MedFieldNote — F2 Columns (12 Dec 2026)
 | ID | Symptom | Cause / files | Status |
 |---|---|---|---|

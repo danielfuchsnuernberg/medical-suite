@@ -1,5 +1,14 @@
 # CHANGELOG — REACH Medical Suite
 
+## 12 Dec 2026 — MD9 F3 Rows (committed and pushed)
+- **Draft (F3.7, Danny "yes, keep a draft"):** text typed in a row and not saved comes back when the app was closed. On this phone only, not in iCloud or its backup. New `DraftStore.swift`. Found by the checker and fixed: the draft missed the last characters typed (B16); cursor hidden after a paste (B17).
+- Add, edit and delete rows: a full-screen form with one growing text field per column; Cancel with changes asks Save / Discard / Keep editing; Delete row asks and keeps the row with a delete date. An empty category shows "No rows yet" with Add row.
+- The keyboard changes nothing by itself (no autocorrect, curly quotes or long dashes). No hyphens added to long words (B11, found by the checker).
+- New: `RowStore.swift`, `LongTextField.swift`, `EditRowView.swift`; changed `RowsView.swift`, `NameField.swift` (one class shared).
+- One F2 screen test now reads the row button instead of loose text (rows became buttons).
+- Tests: 19 package, 25 app, 18 screen, 0 failures; smoke check passed.
+- Models: Sonnet 5.5 built; Opus checked (3 rounds; rework needed twice: hyphens, short draft).
+
 ## 12 Dec 2026 — MD9 F2 Columns: column name field (MD9-B1, B2, B8)
 - The column name field is now a small UIKit text view (`NameField.swift`): Return or Done saves, pasted line breaks become spaces, autocorrect off, long names wrap.
 - The first version lost typed letters (B8); the checker found it, the screen tests did not. Fixed and re-checked: F2.6 passed.

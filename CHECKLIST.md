@@ -1,5 +1,5 @@
 # CHECKLIST — REACH Medical Suite
-**Now:** Workflow B · Cherry Red built, 0.3.17 installing · waiting for Danny: look at it and the shade; the other Mac; print one page; make GitHub private (Q58) · MD9 Stage 7 — F2 Columns checked (F2.6 passed 12 Dec) · waiting for Danny: new chat for F3 Rows
+**Now:** Workflow B · Cherry Red built, 0.3.17 installing · waiting for Danny: look at it and the shade; the other Mac; print one page; make GitHub private (Q58) · MD9 Stage 7 — F3 Rows built and checked, with the draft (12 Dec) · waiting for Danny: new chat for F4
 ### STEP 5 — Workflow B, Inventory reports (11 Dec 2026)
 **Goal:** fix B504–B508 with B502/B503.
 **Checklist:**
@@ -862,7 +862,7 @@ Status per block: 🔴 not built · 🟡 building · 🟢 built and tested. Feat
 ### MD9 MedFieldNote — Master Checklist (Stage 5, 12 Dec 2026; DRAFT until Danny approves; criteria are locked after approval, §Stage 5)
 Proof tags: U unit test · S screen test · D real devices · W walkthrough as the doctor · X attack test. `new` = a rule Claude added that Danny did not state. Status: ⬜ not built · 🟡 built, not checked · ✅ passed by a fresh checker (§0.12).
 
-#### F1 · Categories  — 🟡 built and checked; 5 of 8 lines ✅, 3 wait for F2/F3 and a real device
+#### F1 · Categories  — 🟡 built and checked; 7 of 8 lines ✅, F1.5 waits for a real device
 The first screen lists her categories. She can add, rename, reorder and delete them. (from: her brief)
 
 | ID | Criterion | Proof | Status |
@@ -870,9 +870,9 @@ The first screen lists her categories. She can add, rename, reorder and delete t
 | F1.1 | A first start with no data shows an empty message and one button, Add category. Nothing else. | S | ✅ 12 Dec 2026, fresh checker (hand-run in the app, iPhone 17 simulator); builder tests 16/16 |
 | F1.2 | A category is added with a name. An empty name is refused with a message beside the field. | U | ✅ 12 Dec 2026, fresh checker (hand-run in the app, iPhone 17 simulator); builder tests 16/16 |
 | F1.3 | Two categories cannot have the same name: refused with "That name is already used". `new` | U | ✅ 12 Dec 2026, fresh checker (hand-run in the app, iPhone 17 simulator); builder tests 16/16 |
-| F1.4 | Rename keeps every column and row. | U | 🟡 data side proven (unit test); in the app only after F2/F3 |
+| F1.4 | Rename keeps every column and row. | U | ✅ 12 Dec 2026, fresh checker (iPhone Air simulator, real keys and screen tests): renamed category kept its row, columns and text |
 | F1.5 | Reordering is kept after closing and reopening the app. | D | 🟡 order kept on the simulator (checker and screen test); real device still needed |
-| F1.6 | Each line shows its row count; the count is right after adds and deletes. | U | 🟡 "0 rows" and "3 rows" seen; adds/deletes only after F3 |
+| F1.6 | Each line shows its row count; the count is right after adds and deletes. | U | ✅ 12 Dec 2026, fresh checker (iPhone Air simulator, real keys and screen tests): 9 → 2 → "1 row"; 0 → 1 |
 | F1.7 | Delete asks first, names the category and its row count, and its button says "Delete category" (red, not the main button). | S | ✅ 12 Dec 2026, fresh checker (hand-run in the app, iPhone 17 simulator); builder tests 16/16 |
 | F1.7 note | **Danny changed the look of delete (12 Dec 2026, question 4 = B):** the button is Cherry Red like everything else, not a separate red; it stays different from the main button by the trash icon, the words and an outlined look. The rest of F1.7 stands. | S | ⬜ |
 | F1.8 | With 0, 1 and 200 categories the list shows fully and scrolls; no name is cut without an ellipsis. | S | ✅ 12 Dec 2026, fresh checker (hand-run in the app, iPhone 17 simulator); builder tests 16/16 |
@@ -885,7 +885,7 @@ Each category has its own columns. She can add, rename, reorder and delete them,
 | ID | Criterion | Proof | Status |
 |---|---|---|---|
 | F2.1 | A new category starts with one column, Name. The first column is always the name column: it can be renamed, but not deleted or moved. `new` | U | ✅ 12 Dec 2026, fresh checker (hand-run, iPhone 17 simulator), rounds 1 and 2 |
-| F2.2 | Columns can be added, renamed and reordered (except the first). The order is the same on the card, in the edit form and in the export. | U | 🟡 add, rename, reorder, kept after restart (checker); order on card, form and export only after F3/F4/F9 |
+| F2.2 | Columns can be added, renamed and reordered (except the first). The order is the same on the card, in the edit form and in the export. | U | 🟡 add, rename, reorder, kept after restart, same order in the row form (checker); order on card and export only after F5/F9 |
 | F2.3 | Deleting a column asks first, names it, and says how many rows have text in it. Button: "Delete column". | S | ✅ 12 Dec 2026, fresh checker (hand-run, iPhone 17 simulator), all 3 rounds |
 | F2.4 | A deleted column and its text can be restored from Recently deleted (F7) within 30 days. | U | 🟡 column is kept when deleted (unit test); Recently deleted screen and 30 days only with F7 |
 | F2.5 | One preview column can be picked per category, or None. With None, rows show names only. `new` | U | ✅ 12 Dec 2026, fresh checker (hand-run, iPhone 17 simulator), round 2; code unchanged since |
@@ -893,17 +893,18 @@ Each category has its own columns. She can add, rename, reorder and delete them,
 
 Test steps: (1) Add, rename, reorder 3 columns; check card and form follow the order. · (2) Try to delete or move the first column: it is not offered. · (3) Delete a column that has text; read the question; restore it from Recently deleted. · (4) Pick a preview column, then None; look at the list.
 
-#### F3 · Rows  — ⬜
+#### F3 · Rows  — 🟡 built and checked 12 Dec 2026; 5 of 7 lines ✅, 2 wait for later features (F7, F9)
 Each row is one entry (a condition or a drug). She can add, edit and delete rows, with long text that keeps its line breaks. (from: her brief)
 
 | ID | Criterion | Proof | Status |
 |---|---|---|---|
-| F3.1 | A row needs a name (first column). All other fields are optional. | U | ⬜ |
-| F3.2 | Every field accepts long text with line breaks; what is typed is exactly what is shown and exported (tested with 10,000 characters and numbered lines). `new` | U | ⬜ |
-| F3.3 | Leaving the form with changes asks Save / Discard / Keep editing. Nothing is lost silently. `new` | S | ⬜ |
-| F3.4 | Delete asks first, names the row, button "Delete row"; the row goes to Recently deleted (F7). | S | ⬜ |
-| F3.5 | Two rows may have the same name in a category; no warning. `new` | U | ⬜ |
-| F3.6 | Saving sets the row's "last edited" date to today. | U | ⬜ |
+| F3.1 | A row needs a name (first column). All other fields are optional. | U | ✅ 12 Dec 2026, fresh checker (iPhone Air simulator, real keys and screen tests): 4 kinds of empty name refused, nothing stored |
+| F3.2 | Every field accepts long text with line breaks; what is typed is exactly what is shown and exported (tested with 10,000 characters and numbered lines). `new` | U | 🟡 stored text exact (checker: 9 names, 7 notes, 10,000 characters byte for byte); export screen only with F9. Hyphen on long words (MD9-B11) fixed after the check, seen gone by the builder only |
+| F3.3 | Leaving the form with changes asks Save / Discard / Keep editing. Nothing is lost silently. `new` | S | ✅ 12 Dec 2026, fresh checker (iPhone Air simulator, real keys and screen tests): all three answers, and swiping the question away |
+| F3.4 | Delete asks first, names the row, button "Delete row"; the row goes to Recently deleted (F7). | S | 🟡 asks, names the row, "Delete row", row kept with a delete date (checker: 8 of 8); Recently deleted screen only with F7 |
+| F3.5 | Two rows may have the same name in a category; no warning. `new` | U | ✅ 12 Dec 2026, fresh checker (iPhone Air simulator, real keys and screen tests) |
+| F3.6 | Saving sets the row's "last edited" date to today. | U | ✅ 12 Dec 2026, fresh checker (iPhone Air simulator, real keys and screen tests): date and time right in the store (shown on screen only with F5) |
+| F3.7 | Text typed in a row and not yet saved is not lost when the app is closed: at the next start the row's form opens again with it. Nothing is saved until Save; Save, Discard and Delete row remove the draft; the draft stays on this device. (added by Danny, 12 Dec 2026) | S | ✅ 12 Dec 2026, fresh checker (real keys, 3rd round): draft equal to the screen in 11 of 11 typing bursts, 4 of 4 kills restored exact, 6 of 6 exits leave no draft |
 
 Test steps: (1) Add a row with a 5-line numbered text; reopen: identical. · (2) Type, then go back without saving: read the question, test all three answers. · (3) Delete a row, find it in Recently deleted. · (4) Paste 10,000 characters into one field.
 

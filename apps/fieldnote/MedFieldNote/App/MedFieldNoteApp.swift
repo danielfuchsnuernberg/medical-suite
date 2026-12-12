@@ -18,6 +18,7 @@ struct MedFieldNoteApp: App {
     private static func wipeStore() {
         guard let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first,
               let files = try? FileManager.default.contentsOfDirectory(atPath: dir.path) else { return }
+        DraftStore().clear()
         for f in files where f.hasPrefix("default.store") { try? FileManager.default.removeItem(at: dir.appendingPathComponent(f)) }
     }
 

@@ -84,7 +84,7 @@ struct NameField: UIViewRepresentable {
 }
 
 /// Takes the keyboard once, as soon as it is on screen.
-private final class FocusingTextView: UITextView {
+final class FocusingTextView: UITextView {
     private var focusedOnce = false
     override func didMoveToWindow() {
         super.didMoveToWindow()

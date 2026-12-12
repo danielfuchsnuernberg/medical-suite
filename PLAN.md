@@ -661,6 +661,7 @@ No accounts, no server, no network of our own, no AI (answers Q1, Q10, Q11).
 All 11 take-ideas and 6 avoid-items in RESEARCH.md are accepted with these decisions.
 
 ## MD9 — Additional thoughts
+- **12 Dec 2026, Danny (Stage 7, F3): "yes, keep a draft"** (MD9-B12, shown with a before/after picture). New criterion F3.7. Paused nothing; part of F3.
 - **12 Dec 2026, Danny (Stage 4):** "Sidenote. Only use SVG Icons." Classified tiny (§0.9). **Rule for MedFieldNote: every icon on every screen is an SVG, never an emoji, a text symbol (arrows, chevrons, ticks) or an icon font.** Applied the same day to the three question pages (24 glyphs replaced; checked that none is left in the rendered text). For the app itself this goes into the Stage 6 design rules (`docs/design/LAYOUT-RULES.md`) with a screen-check measure: no emoji or symbol characters in any screen's text. Danny: "All apps" (12 Dec 2026) → added to `~/.claude/DESIGN-RULES.md` as **C6** with a dated lesson.
 
 ## MD9 — Feature list (Stage 5, 12 Dec 2026; draft until Danny approves on the demo page)
